@@ -69,10 +69,10 @@ update:
 	pnpm update
 
 
-# serve wiht
+.PHONY: s serve
 s: serve
 serve:
-	cd out && python3 -m http.server 3001
+	go run . serve
 
 da: dump dd d2
 # dump extension data to data dir

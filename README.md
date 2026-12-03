@@ -232,7 +232,7 @@ the extension build pipeline.
 
 ```bash
 go test ./...                 # Go unit tests
-node --test server/*_test.cjs  # frontend behavior tests
+node --test server/*_test.mjs  # frontend behavior tests
 make check-stubs              # validate usage Markdown
 make build                    # build the Hugo site
 ```

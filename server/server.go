@@ -4,14 +4,19 @@ Copyright 2018-2026 Ruohang Feng <rh@vonng.com>
 package server
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha1"
 	"embed"
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"html/template"
+	"io/fs"
 	"net/http"
-	"net/url"
+	"path"
+	"regexp"
+	"sort"
 	"strings"
 	"time"
 
@@ -29,6 +34,7 @@ type Options struct {
 	Pool        *pgxpool.Pool // connected database pool (pgext schema expected)
 	ReloadToken string        // enables authenticated POST /api/v1/reload when non-empty
 	VisitsFile  string        // retired file-backed counter path, imported into pgext.counter once
+	SiteURL     string        // public origin for canonical, hreflang and sitemap URLs (default https://pgext.cloud)
 }
 
 // Serve runs the web server until ctx is cancelled.
@@ -56,15 +62,16 @@ func Serve(ctx context.Context, opts Options) error {
 	}
 	counter.prime(bootCtx, names)
 	counter.importLegacy(opts.VisitsFile)
-	counter.startFlusher(ctx, time.Minute)
-	a := &api{store: store, cache: newTTLCache(opts.CacheTTL, 2048), pool: opts.Pool, reloadToken: opts.ReloadToken, counter: counter}
-	go a.warmMatrixCache(ctx)
+	flushCtx, stopFlusher := context.WithCancel(context.Background())
+	counter.startFlusher(flushCtx, time.Minute)
 
-	mux := newMux(a)
+	a := newAPI(store, opts.Pool, opts.CacheTTL, opts.ReloadToken, counter)
+	a.siteURL = strings.TrimRight(opts.SiteURL, "/")
+	go a.warmMatrixCache(ctx)
 
 	srv := &http.Server{
 		Addr:              opts.Listen,
-		Handler:           withLogging(withSecurityHeaders(withCORS(withGzip(withRecover(mux))))),
+		Handler:           withLogging(withSecurityHeaders(withCORS(withGzip(withRecover(newMux(a)))))),
 		ReadHeaderTimeout: 10 * time.Second,
 		WriteTimeout:      120 * time.Second,
 		IdleTimeout:       120 * time.Second,
@@ -80,12 +87,17 @@ func Serve(ctx context.Context, opts Options) error {
 
 	select {
 	case err := <-errCh:
+		stopFlusher()
+		counter.Wait()
 		return err
 	case <-ctx.Done():
 		logrus.Info("shutting down...")
 		shutCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
-		return srv.Shutdown(shutCtx)
+		err := srv.Shutdown(shutCtx)
+		stopFlusher()
+		counter.Wait()
+		return err
 	}
 }
 
@@ -106,148 +118,13 @@ func newMux(a *api) *http.ServeMux {
 	mux.HandleFunc("GET /api/v1/bootstrap", a.handleBootstrap)
 	mux.HandleFunc("POST /api/v1/reload", a.handleReload)
 	mux.HandleFunc("GET /healthz", a.handleHealth)
-	mux.HandleFunc("GET /assets/{file}", handleAsset)
-	// Canonical deep links are /ext/{name}, /pkg/{name} and /cate/{code}; the
-	// short legacy forms redirect permanently so old shared URLs keep working.
-	for _, route := range []struct{ from, to string }{
-		{"/e", "/ext/"}, {"/p", "/pkg/"}, {"/c", "/cate/"},
-	} {
-		mux.HandleFunc("GET "+route.from+"/{name}", redirectPrefix(route.to, http.StatusMovedPermanently))
-		mux.HandleFunc("GET "+route.from+"/{name}/{$}", redirectPrefix(route.to, http.StatusMovedPermanently))
-	}
+	mux.HandleFunc("GET /assets/{path...}", handleAsset)
+	mux.HandleFunc("GET /favicon.ico", handleFavicon)
+	mux.HandleFunc("GET /robots.txt", a.handleRobots)
+	mux.HandleFunc("GET /sitemap.xml", a.handleSitemap)
 	registerLegacyRedirects(mux)
-	mux.HandleFunc("/", handleSPA)
+	mux.HandleFunc("/", a.handleSPA)
 	return mux
-}
-
-/* ---------------- legacy Hugo URL compatibility ---------------- */
-
-// pigSiteURL is where the retired /pig/* CLI handbook lives now.
-const pigSiteURL = "https://pig.pgsty.com"
-
-// legacyRedirects maps retired Hugo-era pages onto their dynamic equivalents.
-// Each entry is registered with and without a trailing slash and answers with
-// a 302 that carries the query string over. Prefix families (/zh, /en, /pig
-// and the taxonomy term pages) are wired in registerLegacyRedirects.
-var legacyRedirects = map[string]string{
-	"/e":          "/",              // full extension table → catalog home
-	"/list/ext":   "/",              // ditto (lang/license are native dims already)
-	"/list/pkg":   "/list/package",  // package family index
-	"/list/cate":  "/list/category", // category index
-	"/os":         "/list/os",       // Linux target index; /os/{target} is a live SPA route
-	"/os/matrix":  "/matrix",        // global build matrix
-	"/categories": "/list/category", // Hugo taxonomy index
-	"/tags":       "/list/tag",      // Hugo taxonomy index
-	"/repo":       "/list/repo",     // repo doc index; /repo/{value} is a live SPA route
-	"/repo/pgsql": "/repo/PIGSTY",   // old Pigsty PGSQL repo doc → its repo page
-}
-
-func registerLegacyRedirects(mux *http.ServeMux) {
-	for from, to := range legacyRedirects {
-		mux.HandleFunc("GET "+from, redirectTo(to))
-		mux.HandleFunc("GET "+from+"/{$}", redirectTo(to))
-	}
-	// The /zh mirror (and a defensive /en) drops its language prefix; the SPA
-	// switches UI language via ?lang= instead.
-	for _, lang := range []string{"/zh", "/en"} {
-		mux.HandleFunc("GET "+lang, redirectStripPrefix(lang))
-		mux.HandleFunc("GET "+lang+"/", redirectStripPrefix(lang))
-	}
-	// The retired pig CLI handbook now has its own bilingual site. Preserve the
-	// old page suffix so bookmarks land on the corresponding new document.
-	mux.HandleFunc("GET /pig", redirectTo(pigSiteURL))
-	mux.HandleFunc("GET /pig/", redirectPigDocs(false))
-	mux.HandleFunc("GET /zh/pig", redirectTo(pigSiteURL+"/zh"))
-	mux.HandleFunc("GET /zh/pig/", redirectPigDocs(true))
-	mux.HandleFunc("GET /release/pig", redirectTo(pigSiteURL+"/release/"))
-	mux.HandleFunc("GET /release/pig/", redirectTo(pigSiteURL+"/release/"))
-	mux.HandleFunc("GET /zh/release/pig", redirectTo(pigSiteURL+"/zh/release/"))
-	mux.HandleFunc("GET /zh/release/pig/", redirectTo(pigSiteURL+"/zh/release/"))
-	// Hugo taxonomy term pages: categories have dedicated landing pages while
-	// tag terms map onto the catalog tag filter.
-	mux.HandleFunc("GET /categories/{name}", redirectPrefix("/cate/", http.StatusFound))
-	mux.HandleFunc("GET /categories/{name}/{$}", redirectPrefix("/cate/", http.StatusFound))
-	mux.HandleFunc("GET /tags/{name}", redirectTagTerm)
-	mux.HandleFunc("GET /tags/{name}/{$}", redirectTagTerm)
-}
-
-// withQuery carries the request's query string over to a redirect target,
-// appending with '&' when the target already has one of its own.
-func withQuery(target string, r *http.Request) string {
-	if q := r.URL.RawQuery; q != "" {
-		sep := "?"
-		if strings.Contains(target, "?") {
-			sep = "&"
-		}
-		return target + sep + q
-	}
-	return target
-}
-
-// redirectPrefix maps a one-segment legacy route onto its canonical prefix.
-func redirectPrefix(prefix string, code int) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		http.Redirect(w, r, withQuery(prefix+url.PathEscape(r.PathValue("name")), r), code)
-	}
-}
-
-// redirectTo answers a retired page with a temporary redirect onto its fixed
-// replacement.
-func redirectTo(target string) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		http.Redirect(w, r, withQuery(target, r), http.StatusFound)
-	}
-}
-
-// redirectPigDocs maps the retired pgext Hugo handbook onto pig.pgsty.com.
-// Old command pages used /pig/cmd/<name>; the dedicated site exposes each
-// command at the root. Other handbook pages retain their original slug.
-func redirectPigDocs(zh bool) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		path := strings.TrimPrefix(r.URL.Path, "/pig/")
-		if zh {
-			path = strings.TrimPrefix(r.URL.Path, "/zh/pig/")
-		}
-		commandIndex := path == "cmd" || path == "cmd/"
-		if !commandIndex {
-			path = strings.TrimPrefix(path, "cmd/")
-		}
-		target := pigSiteURL
-		if zh {
-			target += "/zh"
-		}
-		if commandIndex {
-			target += "/cmd"
-			if strings.HasSuffix(path, "/") {
-				target += "/"
-			}
-		} else if path != "" {
-			target += "/" + path
-		}
-		http.Redirect(w, r, withQuery(target, r), http.StatusFound)
-	}
-}
-
-// redirectStripPrefix drops a legacy language prefix and redirects to the same
-// path on the default site. The target is always a local absolute path (never
-// protocol-relative), and stripping one prefix per hop cannot loop.
-func redirectStripPrefix(prefix string) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		target := strings.TrimPrefix(r.URL.EscapedPath(), prefix)
-		for strings.HasPrefix(target, "//") {
-			target = target[1:]
-		}
-		if !strings.HasPrefix(target, "/") {
-			target = "/" + target
-		}
-		http.Redirect(w, r, withQuery(target, r), http.StatusFound)
-	}
-}
-
-// redirectTagTerm maps a Hugo /tags/{term} taxonomy page onto the catalog tag
-// filter, merging any extra query parameters behind it.
-func redirectTagTerm(w http.ResponseWriter, r *http.Request) {
-	http.Redirect(w, r, withQuery("/?tag="+url.QueryEscape(r.PathValue("name")), r), http.StatusFound)
 }
 
 func displayAddr(listen string) string {
@@ -262,91 +139,191 @@ func displayAddr(listen string) string {
 
 /* ---------------- embedded assets & SPA shell ---------------- */
 
-// assetTypes is the single registry of embedded assets served under /assets/.
-var assetTypes = map[string]string{
-	"style.css":   "text/css; charset=utf-8",
-	"app.js":      "text/javascript; charset=utf-8",
-	"favicon.ico": "image/x-icon",
+type embeddedAsset struct {
+	data        []byte
+	contentType string
+	etag        string
 }
 
-var assetETags = map[string]string{}
+var (
+	assetExtTypes = map[string]string{
+		".css": "text/css; charset=utf-8",
+		".js":  "text/javascript; charset=utf-8",
+		".ico": "image/x-icon",
+	}
+	esmImportRe    = regexp.MustCompile(`(from\s+['"]\./[A-Za-z0-9_-]+\.js)(['"])`)
+	embeddedAssets = map[string]embeddedAsset{}
+	jsBundleVer    string
+	shellTmpl      *template.Template
+	shellStyleURL  string
+	shellScriptURL string
+)
 
 func etagOf(data []byte) string {
 	sum := sha1.Sum(data)
 	return `"` + hex.EncodeToString(sum[:8]) + `"`
 }
 
-func init() {
-	for name := range assetTypes {
-		if b, err := webFS.ReadFile("web/" + name); err == nil {
-			assetETags[name] = etagOf(b)
+// etagMatches checks RFC 9110 If-None-Match headers, handling weak validators
+// (W/"...") and comma-separated ETag lists.
+func etagMatches(header, etag string) bool {
+	if header == "" || etag == "" {
+		return false
+	}
+	want := strings.TrimPrefix(strings.TrimSpace(etag), "W/")
+	for _, part := range strings.Split(header, ",") {
+		tok := strings.TrimSpace(part)
+		if tok == "*" || strings.TrimPrefix(tok, "W/") == want {
+			return true
 		}
 	}
-	// The shell ETag covers its referenced assets as well as its own source.
-	// This makes the fingerprint query strings advance on every UI change.
-	if b, err := webFS.ReadFile("web/index.html"); err == nil {
-		assetETags["index.html"] = etagOf(b)
-	}
-	assetETags["index.html"] = etagOf([]byte(assetETags["index.html"] + assetETags["style.css"] + assetETags["app.js"]))
+	return false
 }
 
-func serveEmbedded(w http.ResponseWriter, r *http.Request, name, ctype string) {
-	b, err := webFS.ReadFile("web/" + name)
+func init() {
+	rawJS := map[string][]byte{}
+	var jsNames []string
+
+	_ = fs.WalkDir(webFS, "web", func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return nil
+		}
+		rel := strings.TrimPrefix(p, "web/")
+		ctype, ok := assetExtTypes[path.Ext(rel)]
+		if !ok {
+			return nil
+		}
+		b, err := webFS.ReadFile(p)
+		if err != nil {
+			return nil
+		}
+		if path.Ext(rel) == ".js" {
+			rawJS[rel] = b
+			jsNames = append(jsNames, rel)
+			return nil
+		}
+		embeddedAssets[rel] = embeddedAsset{data: b, contentType: ctype, etag: etagOf(b)}
+		return nil
+	})
+
+	// Fingerprint the whole ES module graph with one combined content hash and
+	// append ?v=<hash> to relative imports so browser caches never mix modules
+	// from two binary deployments (while keeping strict CSP script-src 'self').
+	sort.Strings(jsNames)
+	h := sha1.New()
+	for _, rel := range jsNames {
+		h.Write([]byte(rel))
+		h.Write([]byte{0})
+		h.Write(rawJS[rel])
+	}
+	jsBundleVer = hex.EncodeToString(h.Sum(nil)[:8])
+	for _, rel := range jsNames {
+		rewritten := esmImportRe.ReplaceAll(rawJS[rel], []byte("${1}?v="+jsBundleVer+"${2}"))
+		embeddedAssets[rel] = embeddedAsset{
+			data:        rewritten,
+			contentType: assetExtTypes[".js"],
+			etag:        etagOf(rewritten),
+		}
+	}
+
+	// The SPA shell is a template: per-URL head metadata is filled at request
+	// time, around asset URLs fingerprinted once at startup.
+	b, err := webFS.ReadFile("web/index.html")
 	if err != nil {
-		http.NotFound(w, r)
+		panic(fmt.Sprintf("read embedded SPA shell: %v", err))
+	}
+	shellTmpl = template.Must(template.New("index.html").Parse(string(b)))
+	shellStyleURL = "/assets/style.css?v=" + strings.Trim(embeddedAssets["style.css"].etag, `"`)
+	shellScriptURL = "/assets/js/main.js?v=" + jsBundleVer
+}
+
+// shellData fills the web/index.html template.
+type shellData struct {
+	HTMLLang, OGLocale      string
+	Title, Description      string
+	NoIndex                 bool
+	Canonical, AltEN, AltZH string
+	StyleURL, ScriptURL     string
+	SSR, Visit              string
+	Nav, Body, Footer       template.HTML
+}
+
+// pageView is one response of the page shell: the head metadata of the URL
+// and, for server-rendered pages, the page body.
+type pageView struct {
+	pageHead
+	Nav, Footer string
+	SSR         string // page type used to start its browser islands
+	Visit       string // extension whose visit counter the page records
+	Body        string // trusted HTML built by the page renderers
+}
+
+// serveShell renders the page shell for one URL. Pages keep "no-cache" with a
+// content ETag, so a new binary or snapshot is picked up on the next
+// revalidation; 404 responses are never conditional.
+func serveShell(w http.ResponseWriter, r *http.Request, v pageView, site string) {
+	data := shellData{
+		HTMLLang: "en", OGLocale: "en_US",
+		Title: v.Title, Description: v.Description,
+		NoIndex:  v.Status != http.StatusOK,
+		StyleURL: shellStyleURL, ScriptURL: shellScriptURL,
+		SSR: v.SSR, Visit: v.Visit, Body: template.HTML(v.Body), Nav: template.HTML(v.Nav), Footer: template.HTML(v.Footer),
+	}
+	if v.Lang == "zh" {
+		data.HTMLLang, data.OGLocale = "zh-CN", "zh_CN"
+	}
+	if v.Path != "" && v.Status == http.StatusOK {
+		data.Canonical = pageURL(site, v.Path, v.Lang)
+		data.AltEN = pageURL(site, v.Path, "en")
+		data.AltZH = pageURL(site, v.Path, "zh")
+	}
+	var buf bytes.Buffer
+	if err := shellTmpl.Execute(&buf, data); err != nil {
+		logrus.Errorf("render page shell for %s: %v", r.URL.Path, err)
+		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
-	etag := assetETags[name]
-	if etag != "" {
+	body := buf.Bytes()
+	w.Header().Set("Cache-Control", "no-cache")
+	if v.Status == http.StatusOK {
+		etag := etagOf(body)
 		w.Header().Set("ETag", etag)
-		if r.Header.Get("If-None-Match") == etag {
+		if etagMatches(r.Header.Get("If-None-Match"), etag) {
 			w.WriteHeader(http.StatusNotModified)
 			return
 		}
 	}
-	w.Header().Set("Content-Type", ctype)
-	w.Header().Set("Cache-Control", "public, max-age=300")
-	w.WriteHeader(200)
-	w.Write(b)
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(v.Status)
+	w.Write(body)
 }
 
 func handleAsset(w http.ResponseWriter, r *http.Request) {
-	name := r.PathValue("file")
-	ctype, ok := assetTypes[name]
+	asset, ok := embeddedAssets[r.PathValue("path")]
 	if !ok {
 		http.NotFound(w, r)
 		return
 	}
-	serveEmbedded(w, r, name, ctype)
-}
-
-// serveIndex keeps the shell revalidated and fingerprints its embedded asset
-// URLs. A newly deployed binary therefore cannot be paired with a five-minute
-// stale app.js from the previous catalog contract.
-func serveIndex(w http.ResponseWriter, r *http.Request) {
-	b, err := webFS.ReadFile("web/index.html")
-	if err != nil {
-		http.NotFound(w, r)
-		return
-	}
-	version := func(name string) string { return strings.Trim(assetETags[name], `"`) }
-	html := string(b)
-	html = strings.ReplaceAll(html, `/assets/style.css`, `/assets/style.css?v=`+version("style.css"))
-	html = strings.ReplaceAll(html, `/assets/app.js`, `/assets/app.js?v=`+version("app.js"))
-	etag := assetETags["index.html"]
-	w.Header().Set("ETag", etag)
-	w.Header().Set("Cache-Control", "no-cache")
-	if r.Header.Get("If-None-Match") == etag {
+	w.Header().Set("ETag", asset.etag)
+	if etagMatches(r.Header.Get("If-None-Match"), asset.etag) {
 		w.WriteHeader(http.StatusNotModified)
 		return
 	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Content-Type", asset.contentType)
+	w.Header().Set("Cache-Control", "public, max-age=300")
 	w.WriteHeader(http.StatusOK)
-	w.Write([]byte(html))
+	w.Write(asset.data)
 }
 
-// handleSPA serves the app shell for any non-API GET; unknown API paths get a JSON 404.
-func handleSPA(w http.ResponseWriter, r *http.Request) {
+// handleFavicon serves the embedded icon at the root path browsers probe.
+func handleFavicon(w http.ResponseWriter, r *http.Request) {
+	r.SetPathValue("path", "favicon.ico")
+	handleAsset(w, r)
+}
+
+// handleSPA serves localized catalog pages with their HTML, metadata and HTTP
+// status. Unknown pages receive an HTML 404 and unknown API paths a JSON 404.
+func (a *api) handleSPA(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(r.URL.Path, "/api/") {
 		writeErr(w, http.StatusNotFound, "no such endpoint: %s %s", r.Method, r.URL.Path)
 		return
@@ -355,5 +332,30 @@ func handleSPA(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusMethodNotAllowed, "method not allowed")
 		return
 	}
-	serveIndex(w, r)
+	lang, path := splitLangPath(r.URL.Path)
+
+	// ?lang=zh|en was the SPA-era language switch (and briefly the hreflang
+	// alternate): move permanently to the language path. Other lang values are
+	// the home page's implementation-language filter and stay.
+	if q := r.URL.Query(); q.Get("lang") == "zh" || q.Get("lang") == "en" {
+		target := q.Get("lang")
+		q.Del("lang")
+		_, rest := splitLangPath(r.URL.EscapedPath())
+		dest := langPath(rest, target)
+		if enc := q.Encode(); enc != "" {
+			dest += "?" + enc
+		}
+		http.Redirect(w, r, dest, http.StatusMovedPermanently)
+		return
+	}
+
+	var snap *Snapshot
+	if a.store != nil {
+		snap = a.store.Get()
+	}
+	view := pageView{pageHead: classifyPage(snap, path, lang)}
+	if snap != nil {
+		a.renderPage(r, snap, path, &view)
+	}
+	serveShell(w, r, view, a.site())
 }

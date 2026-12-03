@@ -57,7 +57,7 @@ jobs:
         run: go test ./... -count=1
 
       - name: Test frontend behavior
-        run: node --test server/*_test.cjs
+        run: node --test server/*_test.mjs
 
       - name: Check build targets and supplement policy
         run: python3 -m unittest -v bin/test_rebuild_manifest.py

@@ -24,6 +24,7 @@ var (
 	serveCacheTTL    time.Duration
 	serveReloadToken string
 	serveVisitsFile  string
+	serveSiteURL     string
 )
 
 // defaultVisitsFile points at the retired file-backed counter location; when
@@ -37,6 +38,14 @@ func defaultVisitsFile() string {
 	return filepath.Join(home, ".pgext", "visits.json")
 }
 
+// siteURLDefault reads $PGEXT_SITE_URL, falling back to the production origin.
+func siteURLDefault() string {
+	if v := os.Getenv("PGEXT_SITE_URL"); v != "" {
+		return v
+	}
+	return "https://pgext.cloud"
+}
+
 // serveCmd runs the pgext.cloud web server
 var serveCmd = &cobra.Command{
 	Use:   "serve",
@@ -45,8 +54,8 @@ var serveCmd = &cobra.Command{
 
 The server connects to a PostgreSQL database that already has the pgext
 schema and catalog loaded (pgext init), keeps an in-memory snapshot of
-the catalog as its cache, and serves both the single-page app and the JSON
-query API under /api/v1. Web assets are embedded — the binary is all you need.`,
+the catalog as its cache, and renders English and Chinese catalog pages.
+The JSON query API lives under /api/v1. Web assets are embedded in the binary.`,
 	Example: `
   pgext serve                                    # local dev: postgres:///data (or $PGURL)
   pgext serve --db postgres://user:pw@host/data  # explicit connection string
@@ -68,6 +77,7 @@ query API under /api/v1. Web assets are embedded — the binary is all you need.
 			Pool:        cli.DB,
 			ReloadToken: serveReloadToken,
 			VisitsFile:  serveVisitsFile,
+			SiteURL:     serveSiteURL,
 		}); err != nil {
 			return fmt.Errorf("server failed: %w", err)
 		}
@@ -82,5 +92,6 @@ func init() {
 	serveCmd.Flags().DurationVar(&serveCacheTTL, "cache-ttl", 5*time.Minute, "catalog snapshot refresh interval")
 	serveCmd.Flags().StringVar(&serveReloadToken, "reload-token", os.Getenv("PGEXT_RELOAD_TOKEN"), "token enabling POST /api/v1/reload (default: $PGEXT_RELOAD_TOKEN; disabled when empty)")
 	serveCmd.Flags().StringVar(&serveVisitsFile, "visits-file", defaultVisitsFile(), "legacy visit counter file imported into pgext.counter once (empty: skip)")
+	serveCmd.Flags().StringVar(&serveSiteURL, "site-url", siteURLDefault(), "public origin for canonical, hreflang and sitemap URLs (default: $PGEXT_SITE_URL or https://pgext.cloud)")
 	rootCmd.AddCommand(serveCmd)
 }
