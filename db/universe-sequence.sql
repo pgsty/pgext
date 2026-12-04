@@ -6,6 +6,8 @@ DECLARE
     reserved bigint;
     called boolean;
     cache_size bigint;
+    increment_by bigint;
+    restart_id bigint;
 BEGIN
     LOCK TABLE pgext.universe IN SHARE ROW EXCLUSIVE MODE;
     seq := pg_get_serial_sequence('pgext.universe', 'id')::regclass;
@@ -14,17 +16,19 @@ BEGIN
         RETURN;
     END IF;
 
+    SELECT seqcache, seqincrement INTO STRICT cache_size, increment_by
+    FROM pg_catalog.pg_sequence WHERE seqrelid = seq;
     EXECUTE format('SELECT last_value, is_called FROM %s', seq) INTO reserved, called;
-    IF reserved > max_id OR (reserved = max_id AND called) THEN
+    IF (NOT called AND reserved > max_id) OR (called AND reserved >= max_id AND cache_size = 1) THEN
         RETURN;
     END IF;
     -- Acquire the sequence DDL lock without changing its cache setting. A
     -- direct nextval() can race the table lock; recheck its reservation here.
-    SELECT seqcache INTO STRICT cache_size FROM pg_catalog.pg_sequence WHERE seqrelid = seq;
     EXECUTE format('ALTER SEQUENCE %s CACHE %s', seq, cache_size);
     EXECUTE format('SELECT last_value, is_called FROM %s', seq) INTO reserved, called;
-    IF reserved < max_id OR (reserved = max_id AND NOT called) THEN
-        EXECUTE format('ALTER SEQUENCE %s RESTART WITH %s', seq, max_id + 1);
-    END IF;
+    -- With caching, another backend may still hold numbers below max(id)
+    -- even when last_value is higher. RESTART discards those reservations.
+    restart_id := greatest(max_id + 1, reserved + CASE WHEN called THEN increment_by ELSE 0 END);
+    EXECUTE format('ALTER SEQUENCE %s RESTART WITH %s', seq, restart_id);
 END
 $repair$;

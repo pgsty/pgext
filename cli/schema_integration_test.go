@@ -207,6 +207,30 @@ func TestUniverseSequenceIntegration(t *testing.T) {
 		t.Fatal(err)
 	}
 	next(maxID + 1)
+
+	// A second backend holds unused values that now overlap the imported IDs.
+	if _, err := ExecSQLContext(ctx, `ALTER SEQUENCE pgext.universe_id_seq RENAME TO imported_ids;
+		ALTER SEQUENCE pgext.imported_ids CACHE 8`); err != nil {
+		t.Fatal(err)
+	}
+	reset(maxID-2, false)
+	holder, err := DB.Acquire(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer holder.Release()
+	heldNext := func(want int64) {
+		t.Helper()
+		var n int64
+		if err := holder.QueryRow(ctx, "SELECT nextval('pgext.imported_ids')").Scan(&n); err != nil || n != want {
+			t.Fatalf("cached nextval %d, want %d: %v", n, want, err)
+		}
+	}
+	heldNext(maxID - 2) // reserves through maxID+5
+	if err := InitSchema(false); err != nil {
+		t.Fatal(err)
+	}
+	heldNext(maxID + 6)
 }
 
 func TestUniverseIDPromotionIntegration(t *testing.T) {

@@ -70,8 +70,8 @@ jobs:
       - name: Test with disposable PostgreSQL
         env:
           PGEXT_TEST_ALLOW_DESTRUCTIVE: "yes"
-          PGEXT_TEST_PGURL: postgresql://postgres:pgext_test@127.0.0.1:${{ job.services.postgres.ports[5432] }}/pgext_test_ci
-          PGEXT_VERSION_TEST_PGURL: postgresql://postgres:pgext_test@127.0.0.1:${{ job.services.postgres.ports[5432] }}/pgext_test_ci
+          PGEXT_TEST_PGURL: postgresql://postgres:pgext_test@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/pgext_test_ci
+          PGEXT_VERSION_TEST_PGURL: postgresql://postgres:pgext_test@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/pgext_test_ci
         run: go test ./... -count=1
 
       - name: Test frontend behavior
