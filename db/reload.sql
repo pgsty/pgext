@@ -34,8 +34,13 @@ UPDATE pgext.pkg SET count = (SELECT COUNT(*) FROM pgext.bin b WHERE b.pg = pkg.
 -- 'step 4/5: update pgext.pkg org and version ...';
 -- PGDG non-free packages are hidden by default, but TimescaleDB remains in the
 -- default extension groups even when its newest RPM comes from PGNF.
-UPDATE pgext.pkg AS p SET org = sub.org, version = sub.version, hide = sub.hide AND p.pkg <> 'timescaledb'
-FROM (SELECT DISTINCT ON (pg,os,name) pg,os,name,org,version,hide FROM pgext.bin b,LATERAL (SELECT org, position('pgnf' in id) > 0 AS hide FROM pgext.repository r WHERE r.id = b.repo) ORDER BY pg,os,name,ver::pgext.version USING OPERATOR (pgext.>)) sub
+-- The first PGDG 2.2.0 EL10 builds used EPEL's removed libbson-1.0 ABI.
+-- PGDG release 2+ ships the ABI via pgdg-libmongoc-libs; Pigsty release 2 uses libbson2.
+UPDATE pgext.pkg AS p SET org = sub.org, version = sub.version,
+    hide = (sub.hide AND p.pkg <> 'timescaledb') OR
+           (p.pkg = 'pgbson' AND p.os LIKE 'el10.%' AND sub.org = 'pgdg'
+            AND coalesce(sub.ver, '') IN ('2.2.0-1PGDG.rhel10.1', '2.2.0-1PGDG.rhel10.2'))
+FROM (SELECT DISTINCT ON (pg,os,name) pg,os,name,org,ver,version,hide FROM pgext.bin b,LATERAL (SELECT org, position('pgnf' in id) > 0 AS hide FROM pgext.repository r WHERE r.id = b.repo) ORDER BY pg,os,name,ver::pgext.version USING OPERATOR (pgext.>)) sub
 WHERE p.pg = sub.pg AND p.os = sub.os AND p.name = sub.name;
 
 -- 'step 5/5: update pgext.pkg state ...';

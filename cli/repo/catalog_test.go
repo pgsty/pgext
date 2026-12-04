@@ -83,7 +83,7 @@ func TestRenderMatchesPigstyPlatformRules(t *testing.T) {
 		{"d13.arm64", "", "docker", "default", "https://download.docker.com/linux/debian trixie stable"},
 		{"u26.amd64", "", "pgdg", "china", "https://mirrors.cloud.tencent.com/postgresql/repos/apt/ resolute-pgdg main"},
 		{"d12.amd64", "", "pigsty", "missing-region", "https://repo.pigsty.io/apt/pgsql/bookworm"},
-		{"d12.arm64", "", "clickhouse", "china", "https://mirrors.aliyun.com/clickhouse/deb/ stable main\n"},
+		{"d12.arm64", "", "clickhouse", "china", "https://mirrors.tuna.tsinghua.edu.cn/clickhouse/deb/ stable main\n"},
 		{"el10.arm64", "10.3", "clickhouse", "china", "baseurl=https://mirrors.aliyun.com/clickhouse/rpm/stable/ https://mirrors.tuna.tsinghua.edu.cn/clickhouse/rpm/stable/\n"},
 	} {
 		t.Run(tt.platform+tt.version+tt.name+tt.region, func(t *testing.T) {

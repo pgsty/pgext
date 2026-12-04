@@ -1453,6 +1453,7 @@ func TestDebTemplateRepoReleaseCompatibility(t *testing.T) {
 		"name: gitlab-ee      ,description: 'Gitlab EE'          ,module: gitlab  ,releases: [11,12,13,22,24   ]",
 		"name: gitlab-ce      ,description: 'Gitlab CE'          ,module: gitlab  ,releases: [11,12,13,22,24   ]",
 		"name: clickhouse     ,description: 'ClickHouse'         ,module: click   ,releases: [11,12,13,22,24,26]",
+		"china: 'https://mirrors.tuna.tsinghua.edu.cn/clickhouse/deb/ stable main'",
 	}
 	for _, fragment := range required {
 		if !strings.Contains(deb, fragment) {
