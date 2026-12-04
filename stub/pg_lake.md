@@ -2,6 +2,10 @@
 
 Sources:
 
+- [Release 3.7.2](https://github.com/Snowflake-Labs/pg_lake/releases/tag/v3.7.2)
+- [Release 3.7.3](https://github.com/Snowflake-Labs/pg_lake/releases/tag/v3.7.3)
+- [Control 3.7.3](https://github.com/Snowflake-Labs/pg_lake/blob/v3.7.3/pg_lake/pg_lake.control)
+
 - [3.7.0 pg_lake.control](https://github.com/Snowflake-Labs/pg_lake/blob/v3.7.0/pg_lake/pg_lake.control)
 - [3.7.0 v3.7.0](https://github.com/Snowflake-Labs/pg_lake/releases/tag/v3.7.0)
 - [3.7.0 table-options.md](https://github.com/Snowflake-Labs/pg_lake/blob/v3.7.0/docs/table-options.md)
@@ -24,10 +28,12 @@ Sources:
 
 - [Upstream 3.6.0](https://github.com/Snowflake-Labs/pg_lake/releases/tag/v3.6.0)
 - [3.5 to 3.6 SQL](https://github.com/Snowflake-Labs/pg_lake/blob/v3.6.0/pg_lake/pg_lake--3.5--3.6.sql)
+- [Release 3.7.4](https://github.com/Snowflake-Labs/pg_lake/releases/tag/v3.7.4)
+- [Control 3.7.4](https://github.com/Snowflake-Labs/pg_lake/blob/v3.7.4/pg_lake/pg_lake.control)
 
 `pg_lake` is the top-level extension for Snowflake's PostgreSQL lakehouse stack. It installs the table, Iceberg, copy, query-engine, extension-base, and map components needed to query object-store files and create transactional Iceberg tables. The PostgreSQL extensions orchestrate planning and transactions while a separate local `pgduck_server` process executes vectorized work with DuckDB.
 
-The packaged startup example below retains the established `3.5.3` paths. The reviewed upstream release is `3.6.0`, with SQL version `3.6` and PostgreSQL 16–19 support; this does not assert that 3.6 packages are available. Keep libraries and the query server from the same release.
+The packaged startup example below retains the established `3.5.3` paths. The reviewed upstream release is `3.7.4`, with SQL version `3.7` and PostgreSQL 16–19 support; this does not assert package availability for that release. Keep libraries and the query server from the same release.
 
 ### Start the Packaged Stack
 
@@ -196,6 +202,14 @@ The 3.6.2 patch corrects byte-by-byte CSV-value transmission in pgduck_server. D
 
 ### Upstream 3.7.0
 
-The current reviewed release is 3.7.0 and this component's control version is 3.7. Earlier version sections describe historical behavior and package examples. Upgrade the complete family with matching libraries and `pgduck_server`, restart processes holding old code, and apply the supplied extension updates to SQL version 3.7. This does not establish package availability.
+Release 3.7.0 introduced control version 3.7 for this component. Earlier version sections describe historical behavior and package examples. Upgrade the complete family with matching libraries and `pgduck_server`, restart processes holding old code, and apply the supplied extension updates to SQL version 3.7. This does not establish package availability.
 
 For newly attached read-only `catalog = 'snowflake'` tables, `lowercase_column_names` defaults to true and is fixed at creation. Case collisions are rejected. `out_of_range_values = 'error'` rejects infinite intervals on PostgreSQL 17+; `clamp` stores them as NULL without a warning. Review this loss of information before enabling it.
+
+### Upstream 3.7.2 and 3.7.3
+
+Version 3.7.2 fixes Iceberg UPDATE/DELETE broken by PostgreSQL 18.7, corrects DELETE RETURNING tuple handling, and backports read/pruning fixes. Version 3.7.3 fixes matching nested fields with a NULL field ID and releases per-row value/null arrays during DELETE. Deploy the matching extension libraries and `pgduck_server`; these patches retain SQL version 3.7, so `extversion` alone does not identify whether the fixes are installed.
+
+### Upstream 3.7.4
+
+Version 3.7.4 rejects nested `SELECT INTO` inside COPY TO queries. Family members keep their independent SQL versions; the ten reviewed controls remain 3.7. Deploy matching libraries and query server rather than requesting a nonexistent SQL version 3.7.4.

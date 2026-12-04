@@ -2,31 +2,23 @@
 
 Sources:
 
-- [Official upstream README](https://gitlab.com/pebble-it/pg_relay/-/blob/main/README.md)
-- [Official extension control file](https://gitlab.com/pebble-it/pg_relay/-/blob/main/pg_relay.control)
-- [Official project page](https://gitlab.com/pebble-it/pg_relay)
+- [Release README](https://gitlab.com/pebble-it/pg_relay/-/blob/5a3c4c14b6679cdbdf9880ae5d7fc7ea87ce5a33/README.md)
+- [Extension control](https://gitlab.com/pebble-it/pg_relay/-/blob/5a3c4c14b6679cdbdf9880ae5d7fc7ea87ce5a33/pg_relay.control)
+- [Initial install SQL](https://gitlab.com/pebble-it/pg_relay/-/blob/5a3c4c14b6679cdbdf9880ae5d7fc7ea87ce5a33/sql/pg_relay--1.0.sql)
+- [Version 1.5 upgrade](https://gitlab.com/pebble-it/pg_relay/-/blob/5a3c4c14b6679cdbdf9880ae5d7fc7ea87ce5a33/sql/pg_relay--1.4--1.5.sql)
 
-`pg_relay` — pg_relay lets your PostgreSQL database run a SQL action in response to an event — reliably, automatically, and with every outcome recorded. Use it when an application needs this specific database capability. Use the pinned upstream revision linked above as the API boundary and test it on the target PostgreSQL build.
+`pg_relay` enqueues events in the caller’s transaction. After commit, a separate Processor polls the queue, executes the SQL registered for the channel and records its outcome. Rolling back the transaction also rolls back the event.
 
-### Core Workflow
+### Basic use
 
 ```sql
 CREATE EXTENSION pg_relay;
-
--- Simple: pass an order ID
-SELECT pgrelay.notify('new_order', NEW.id::text);
--- Action: SELECT warehouse.reserve_stock($1::bigint)
-
--- Complex: pass multiple values as JSON
-SELECT pgrelay.notify('order_shipped',
-    json_build_object('order_id', NEW.id, 'tracking', NEW.tracking_code)::text);
--- Action: SELECT notify_customer.send_shipment_email($1)
+SELECT pgrelay.register('calibration_example', 'SELECT $1::bigint');
+SELECT pgrelay.notify('calibration_example', '42');
 ```
 
-Install the extension in the intended database, run the smallest upstream example above when available, and verify the installed version and returned values before integrating it into application SQL.
+Upstream supports self-managed PostgreSQL 15 and later. Install as an administrator in the fixed `pgrelay` schema and register channels with an authorized role. Release 1.5.0 installs SQL extension version 1.5.
 
-### Requirements and Caveats
+### Runtime behavior
 
-- The reviewed control file declares default version `1.0`.
-- The control file marks the extension as non-relocatable.
-- Confirm privileges, supported PostgreSQL versions, upgrade behavior, and failure cases against the pinned source before production use.
+Run the `pg_relay` executable against the same database with a role authorized to process the queue. Creating the extension alone leaves the Processor stopped. Review completed dispatches in `pgrelay.log`.

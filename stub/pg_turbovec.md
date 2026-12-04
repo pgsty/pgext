@@ -2,9 +2,12 @@
 
 Sources:
 
-- [2.16.4 changelog](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.16.4/CHANGELOG.md)
-- [2.16.4 control](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.16.4/pg_turbovec.control)
-- [2.16.4 README](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.16.4/README.md)
+- [2.17.0 filtering](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.17.0/docs/FILTERING.md)
+
+
+- [2.17.0 changelog](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.17.0/CHANGELOG.md)
+- [2.17.0 control](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.17.0/pg_turbovec.control)
+- [2.17.0 README](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.17.0/README.md)
 - [Threads per query](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.16.0/docs/PRODUCTION.md)
 - [v2.16.0 README](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.16.0/README.md)
 - [v2.16.0 changelog](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.16.0/CHANGELOG.md)
@@ -12,7 +15,7 @@ Sources:
 - [Control file](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.16.0/pg_turbovec.control)
 - [Filtering guide](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.16.0/docs/FILTERING.md)
 
-`pg_turbovec` 2.16.4 provides the `turbovec.vector` type and compact vector indexes with candidate reranking against the original heap vectors. Flat search scans quantized codes; IVF additionally searches selected cells. Both are approximate unless the candidate set contains every true neighbour. **Upgrading any 1.x index to 2.x requires rebuilding it.**
+`pg_turbovec` 2.17.0 provides the `turbovec.vector` type and compact vector indexes with candidate reranking against the original heap vectors. Flat search scans quantized codes; IVF additionally searches selected cells. Both are approximate unless the candidate set contains every true neighbour. **Upgrading any 1.x index to 2.x requires rebuilding it.**
 
 ### Create and Query Vectors
 
@@ -86,7 +89,7 @@ The 2.10.2-to-2.10.3 patch preserves format 8 and does not itself require reinde
 
 ### Compatibility and Maintenance
 
-The control file fixes objects in schema `turbovec`, sets `superuser = false`, and is not relocatable. Upstream 2.16.4 supports PostgreSQL 13–19; package availability must be checked separately. Binary replacement, tuning preload and major-format migration have separate restart/rebuild requirements. Version 2.10.3 parallelizes cold-backend code repacking; it does not change existing index bytes. Budget index-build memory, temporary space, WAL and vacuum work from the actual corpus, rather than treating upstream benchmark numbers as guarantees.
+The control file fixes objects in schema `turbovec`, sets `superuser = false`, and is not relocatable. Upstream 2.17.0 supports PostgreSQL 13–19; package availability must be checked separately. Binary replacement, tuning preload and major-format migration have separate restart/rebuild requirements. Version 2.10.3 parallelizes cold-backend code repacking; it does not change existing index bytes. Budget index-build memory, temporary space, WAL and vacuum work from the actual corpus, rather than treating upstream benchmark numbers as guarantees.
 
 ### 2.11.0 Upgrade
 
@@ -143,3 +146,9 @@ Version 2.16.2 promotes PostgreSQL 19 to supported status and updates the upstre
 ### Transaction Correctness in 2.16.4
 
 Version 2.16.4 fixes missing index rows after savepoint rollback, stale index reads after another session commits, and unlogged-index crash initialization. No format rebuild is required for this upgrade. It does not repair rows already lost from an affected index: after relevant savepoint rollbacks or caught PL/pgSQL exceptions, follow the upstream count check after VACUUM and use REINDEX if rows are missing.
+
+### 2.17.0: Filter Columns and Cancellable Builds
+
+A new index may place one ordinary filter column after the vector column. Equality filters can use a valid, nonpartial, nonexpression B-tree on that column with matching collation/operator family. The value is not stored in the vector index. Up to `turbovec.filter_exact_max` matches (default 1024), every match is scored and exactly reranked; larger sets mask the approximate search. Without a suitable B-tree, or beyond `turbovec.filter_max_matches` (default 1000000), the scan post-filters and may return fewer rows. `turbovec.last_filter_mode()` reports the chosen route. Supported filters include integer, text, UUID, boolean and date types; this is equality support, not a general predicate index.
+
+IVF training now responds promptly to cancellation. This release adds SQL objects but keeps format 8 and does not require routine REINDEX. Install matching files, replace old-library sessions and run `ALTER EXTENSION pg_turbovec UPDATE TO '2.17.0'`. Earlier mandatory repairs and the 1.x rebuild remain applicable.

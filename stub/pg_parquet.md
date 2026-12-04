@@ -2,12 +2,13 @@
 
 Sources:
 
-- [Official source](https://github.com/CrunchyData/pg_parquet/blob/v0.6.1/README.md)
-- [Official source](https://github.com/CrunchyData/pg_parquet/blob/v0.6.1/pg_parquet.control)
-- [Official source](https://github.com/CrunchyData/pg_parquet/blob/v0.6.1/Cargo.toml)
-- [Official source](https://github.com/CrunchyData/pg_parquet/blob/v0.6.1/sql/pg_parquet--0.6.0--0.6.1.sql)
+- [Official source](https://github.com/CrunchyData/pg_parquet/blob/v0.6.2/README.md)
+- [Official source](https://github.com/CrunchyData/pg_parquet/blob/v0.6.2/pg_parquet.control)
+- [Official source](https://github.com/CrunchyData/pg_parquet/blob/v0.6.2/Cargo.toml)
+- [Official source](https://github.com/CrunchyData/pg_parquet/blob/v0.6.2/sql/pg_parquet--0.6.0--0.6.1.sql)
+- [0.6.2 upgrade SQL](https://github.com/CrunchyData/pg_parquet/blob/v0.6.2/sql/pg_parquet--0.6.1--0.6.2.sql)
 
-`pg_parquet` 0.6.1 reads and writes Parquet through PostgreSQL COPY and inspects file metadata. The source targets PostgreSQL 14–19. It uses server-side local files or S3, Azure, GCS and HTTP(S) endpoints; these locations and credentials are separate from a PostgreSQL backup.
+`pg_parquet` 0.6.2 reads and writes Parquet through PostgreSQL COPY and inspects file metadata. The source targets PostgreSQL 14–19. It uses server-side local files or S3, Azure, GCS and HTTP(S) endpoints; these locations and credentials are separate from a PostgreSQL backup.
 
 ### Enable and Copy
 
@@ -57,3 +58,5 @@ The `load_from` table option infers columns and loads rows. Composite types are 
 Deploy files matching the server major, follow the preload maintenance procedure and use the supplied SQL update path. Check existing folder-export jobs, inferred composite-type dependencies, credential mappings and type coercion behavior before moving to 0.6.0.
 
 Version 0.6.1 clarifies the spatial conversion boundary: `ST_Multi` converts `TIN` or `POLYHEDRALSURFACE` to `MULTIPOLYGON` only on PostGIS 3.7 or later; older versions return those inputs unchanged. Preserve original unsupported geometries as an explicit binary column when an appropriate conversion is unavailable.
+
+Version 0.6.2 adjusts regression expectations for the PostGIS 3.6 used by downstream PostgreSQL 14–18 packages. The extension runtime is unchanged from 0.6.1, and its supplied SQL update is empty. This is not a new spatial conversion capability.

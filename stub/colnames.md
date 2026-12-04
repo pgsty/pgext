@@ -33,6 +33,6 @@ The three calls return `{f1,f2,f3}`, `{id,name}`, and `{id,name}` respectively. 
 
 The extension has no runtime extension dependencies and needs no preload or restart. Its C library loads when the function is called. Creating the extension requires a superuser because the control file does not mark it trusted. It is relocatable and can be installed in a chosen schema or moved with `ALTER EXTENSION colnames SET SCHEMA`.
 
-Release `1.7.1` documents PostgreSQL 8.2–17 compatibility. The PGSTY package targets PostgreSQL 14–18; PostgreSQL 18 acceptance comes from package and regression testing rather than that release's compatibility statement.
+Release `1.7.1` documents PostgreSQL 8.2–17 compatibility. The PGSTY package targets PostgreSQL 15–19; PostgreSQL 18 acceptance comes from package and regression testing rather than that release's compatibility statement.
 
 PostgreSQL 9.3 and later also offer `row_to_json` with `json_object_keys` as a pure SQL alternative. If discovered names are used in dynamic SQL, quote identifiers and keep values parameterized.

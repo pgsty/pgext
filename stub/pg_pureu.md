@@ -2,14 +2,14 @@
 
 Sources:
 
-- [README.md](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.0/README.md)
-- [pg_pure.control](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.0/pg_pure.control)
-- [pg_pureu.control](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.0/pg_pureu.control)
-- [pg_pure--0.1.sql](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.0/pg_pure--0.1.sql)
-- [pg_pureu--0.1.sql](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.0/pg_pureu--0.1.sql)
-- [CHANGELOG.md](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.0/CHANGELOG.md)
+- [README.md](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.1/README.md)
+- [pg_pure.control](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.1/pg_pure.control)
+- [pg_pureu.control](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.1/pg_pureu.control)
+- [pg_pure--0.1.sql](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.1/pg_pure--0.1.sql)
+- [pg_pureu--0.1.sql](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.1/pg_pureu--0.1.sql)
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.1/CHANGELOG.md)
 
-`pg_pureu` executes untrusted Pure scalar functions inside PostgreSQL and exposes SPI database access. It belongs to distribution `pg_pure` 0.12.0, with SQL version 0.1. Only superusers may create functions in this language: Pure can call arbitrary native functions through `extern`.
+`pg_pureu` executes untrusted Pure scalar functions inside PostgreSQL and exposes SPI database access. It belongs to distribution `pg_pure` 0.12.1, with SQL version 0.1. Only superusers may create functions in this language: Pure can call arbitrary native functions through `extern`.
 
 ### Core Workflow
 
@@ -56,3 +56,7 @@ SQL version remains 0.1. Parameterized `sql::query` and `sql::exec` now transpar
 Distribution 0.12.0 keeps SQL version 0.1. Since 0.11.0, functions returning `trigger` support row and statement DML triggers. Bodies receive `new`, `old` and `tg`; absent rows use `sql::null`. A BEFORE-row trigger returns a record to replace named columns, or `sql::null` to skip the operation. AFTER and statement triggers ignore the return value. Event triggers and procedure transaction control remain unsupported.
 
 Version 0.12.0 fixes a use-after-free while reporting result-conversion errors. Install the matching library and recycle sessions that loaded the old implementation; the unchanged SQL version alone cannot identify the installed distribution.
+
+### Distribution 0.12.1
+
+The Nix flake now builds and runs both language regression suites for PostgreSQL 17, 18 and 19 with server JIT enabled. This is build support, not a claim of package availability in every repository. Set the server's `PURELIB` to the installed module directory for modules such as `gsl::linalg`; the prelude alone does not need it. The flake does not run the TAP suite. SQL version remains 0.1.

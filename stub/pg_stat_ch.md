@@ -1,14 +1,11 @@
-
-
-
 ## Usage
 
 Sources:
 
-- [PGXN metadata](https://api.pgxn.org/dist/pg_stat_ch/0.4.1/META.json)
-- [Official README](https://api.pgxn.org/src/pg_stat_ch/pg_stat_ch-0.4.1/README.md)
-- [Control file](https://api.pgxn.org/src/pg_stat_ch/pg_stat_ch-0.4.1/pg_stat_ch.control)
-- [Installation guide](https://api.pgxn.org/src/pg_stat_ch/pg_stat_ch-0.4.1/INSTALL.md)
+- [PGXN metadata](https://api.pgxn.org/dist/pg_stat_ch/0.4.3/META.json)
+- [Official README](https://api.pgxn.org/src/pg_stat_ch/pg_stat_ch-0.4.3/README.md)
+- [Control file](https://api.pgxn.org/src/pg_stat_ch/pg_stat_ch-0.4.3/pg_stat_ch.control)
+- [Installation guide](https://api.pgxn.org/src/pg_stat_ch/pg_stat_ch-0.4.3/INSTALL.md)
 
 `pg_stat_ch` captures per-query PostgreSQL execution telemetry and exports raw events to ClickHouse through a shared-memory queue and background worker. The upstream project positions it as a raw-event alternative to `pg_stat_statements`, with aggregation and dashboards handled in ClickHouse instead of PostgreSQL.
 
@@ -31,7 +28,7 @@ pg_stat_ch.clickhouse_use_tls = on
 pg_stat_ch.clickhouse_skip_tls_verify = off
 ```
 
-The README says PostgreSQL 16, 17, and 18 are fully supported; the distribution `0.4.1` keeps the SQL/control version at `0.4`; the PGXN release changes exporter defaults and ClickHouse schema setup.
+The README lists PostgreSQL 16–18 as fully supported, while this release adds PostgreSQL 19 to its development configuration. Distribution `0.4.3` retains SQL/control version `0.4`. Preload changes require a server restart; create the extension as a superuser after the library has loaded.
 
 ### SQL API
 
@@ -64,12 +61,12 @@ SELECT pg_stat_ch_flush();
 
 Release `0.3.6` replaces the normalize cache with a queryId-keyed LRU cache and replaces the OpenTelemetry SDK with a direct-protobuf exporter plus sampling support. Existing SQL usage remains centered on the event tables, summary views, and reset/version helper functions above.
 
-### Distribution 0.4.1
+### Distribution 0.4.3
 
-The `0.4.1` README raises the default `pg_stat_ch.queue_capacity` to `131072`, sets `flush_interval_ms` to `500`, and caps `batch_max` at the queue capacity. Manual ClickHouse setup now creates the `pg_stat_ch` database and applies the Goose migrations. Queries use the `ts` column for the recent-event window.
+The `0.4.3` README raises the default `pg_stat_ch.queue_capacity` to `131072`, sets `flush_interval_ms` to `500`, and caps `batch_max` at the queue capacity. Manual ClickHouse setup now creates the `pg_stat_ch` database and applies the Goose migrations. Queries use the `ts` column for the recent-event window.
 
 ### Caveats
 
 - The design intentionally drops events on queue overflow instead of blocking the foreground query path.
 - ClickHouse schema creation is a required part of setup; upstream quickstart scripts preload it automatically, but manual deployments must load the schema separately.
-- Pigsty's current RPM refresh for `pg_stat_ch` is PostgreSQL 16-18 on EL9/EL10 only; Debian/Ubuntu packages remain PostgreSQL 16-18 on the active targets.
+- Distribution 0.4.3 fixes error-capture crashes, allocation bounds, string splitting and queue-lock cleanup. SQL version 0.4 alone does not identify these binary fixes; replace the matching library and restart preloaded servers.

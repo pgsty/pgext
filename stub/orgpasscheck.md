@@ -2,40 +2,51 @@
 
 Sources:
 
-- [Official upstream README](https://github.com/mbpcore/orgpasscheck/blob/4246a0f2f390a8a8f056758c09f05af5042ad23c/orgpasscheck_v5/README.md)
-- [Official extension control file (orgpasscheck.control)](https://github.com/mbpcore/orgpasscheck/blob/4246a0f2f390a8a8f056758c09f05af5042ad23c/orgpasscheck_v5/orgpasscheck.control)
-- [Official extension SQL (orgpasscheck--5.0.sql)](https://github.com/mbpcore/orgpasscheck/blob/4246a0f2f390a8a8f056758c09f05af5042ad23c/orgpasscheck_v5/orgpasscheck--5.0.sql)
+- [README.md](https://api.pgxn.org/src/orgpasscheck/orgpasscheck-5.0.0/README.md)
+- [orgpasscheck.control](https://api.pgxn.org/src/orgpasscheck/orgpasscheck-5.0.0/orgpasscheck.control)
+- [orgpasscheck--5.0.sql](https://api.pgxn.org/src/orgpasscheck/orgpasscheck-5.0.0/orgpasscheck--5.0.sql)
+- [orgpasscheck.c](https://api.pgxn.org/src/orgpasscheck/orgpasscheck-5.0.0/orgpasscheck.c)
+- [META.json](https://api.pgxn.org/src/orgpasscheck/orgpasscheck-5.0.0/META.json)
+- [LICENSE](https://api.pgxn.org/src/orgpasscheck/orgpasscheck-5.0.0/LICENSE)
 
-`orgpasscheck` — **Enterprise password policy enforcement extension for PostgreSQL 16+**. Use it when implementing the corresponding security, audit, or access-control workflow. Use the pinned upstream revision linked above as the API boundary and test it on the target PostgreSQL build.
+`orgpasscheck` enforces password complexity, dictionary/blacklist, reuse-history and minimum-age rules through `check_password_hook`. The reviewed PGXN distribution is 5.0.0; the real SQL/control version remains 5.0. PostgreSQL 16 or later is required, with no `pgcrypto` or `pg_trgm` dependency.
 
-### Core Workflow
+### Enable the Hook and SQL Objects
 
-```sql
-CREATE EXTENSION orgpasscheck;
+After installing the matching library, add it to the existing preload list and restart PostgreSQL. As a superuser, create the fixed schema and extension in the database used for password administration.
+
+```ini
+shared_preload_libraries = 'orgpasscheck'
 ```
 
-Install the extension in the intended database, run the smallest upstream example above when available, and verify the installed version and returned values before integrating it into application SQL.
+```sql
+CREATE SCHEMA orgpasscheck;
+CREATE EXTENSION orgpasscheck;
+SELECT * FROM orgpasscheck.version_info;
+SELECT * FROM orgpasscheck.policy_summary;
+```
 
-### Important Objects
+The hook is preloaded cluster-wide, but its policy/history tables are local to a database. Password-changing sessions must connect to a database containing those objects; the C code directly accesses them and does not silently skip missing tables. The extension is non-relocatable.
 
-- `orgpasscheck.add_blacklist(p_pattern TEXT, p_reason TEXT DEFAULT NULL)` is an extension function and returns `VOID`.
-- `orgpasscheck.add_expiry_exemption(p_username TEXT, p_reason TEXT DEFAULT NULL, p_expires_at TIMESTAMPTZ DEFAULT NULL)` is an extension function and returns `VOID`.
-- `orgpasscheck.change_password(p_username TEXT, p_password TEXT, p_expiry_days INTEGER DEFAULT NULL)` is an extension function and returns `VOID`.
-- `orgpasscheck.create_user(p_username TEXT, p_password TEXT, p_login BOOLEAN DEFAULT true, p_superuser BOOLEAN DEFAULT false, p_expiry_days INTEGER DEFAULT NULL)` is an extension function and returns `VOID`.
-- `orgpasscheck.list_expiry_exemptions()` is an extension function and returns `TABLE`.
-- `orgpasscheck.purge_audit_log(p_older_than INTERVAL DEFAULT '1 year')` is an extension function and returns `INTEGER`.
-- `orgpasscheck.purge_old_history()` is an extension function and returns `INTEGER`.
-- `orgpasscheck.purge_user_history(p_username TEXT)` is an extension function and returns `INTEGER`.
-- `orgpasscheck.record_password_history(p_username TEXT, p_password TEXT)` is an extension function and returns `VOID`.
-- `orgpasscheck.remove_blacklist(p_pattern TEXT)` is an extension function and returns `VOID`.
-- `orgpasscheck.remove_expiry_exemption(p_username TEXT)` is an extension function and returns `VOID`.
-- `orgpasscheck.verify_password_hash(p_password TEXT, p_salt TEXT, p_stored TEXT)` is an extension function and returns `BOOLEAN`.
-- `orgpasscheck.expired_passwords` is an extension-defined view.
-- `orgpasscheck.policy_summary` is an extension-defined view.
+### Password Administration
 
-### Requirements and Caveats
+Use `orgpasscheck.create_user(p_username, p_password, p_login, p_superuser, p_expiry_days)` for creation and `orgpasscheck.change_password(p_username, p_password, p_expiry_days)` for rotation. Supply secrets through a trusted application with bind parameters. Review statement/parameter logging and client history; plaintext must reach the server and can otherwise appear in logs.
 
-- The reviewed control file declares default version `5.0`.
-- The control file marks the extension as non-relocatable.
-- The control file requires a superuser for installation.
-- Confirm privileges, supported PostgreSQL versions, upgrade behavior, and failure cases against the pinned source before production use.
+Pre-hashed password input is rejected. Client tools that hash before sending, including psql `\password`, cannot satisfy this policy by changing `password_encryption`. Expiration via `VALID UNTIL` is applied by the SQL wrappers, not the C hook; raw role DDL can bypass that expiry workflow.
+
+The administrative role is `orgpasscheck_admin`; `pg_monitor` receives read access to the extension's tables and views. The SQL helpers are `SECURITY DEFINER`, and the source uses `current_setting('is_superuser')` in internal authorization checks. Do not treat the claimed self-service boundary as independently proven: restrict schema/function access to trusted administrators and review effective privileges before exposing wrappers to ordinary users.
+
+### Policy and Maintenance
+
+Superusers can change the `orgpasscheck.*` settings at runtime. Defaults include length 12–256, one uppercase/lowercase/digit/special character each, five history entries, one-day minimum age and 45-day expiry. `orgpasscheck.max_length` bounds scanning work. Dictionary and blacklist matching is by substring; mixed-case, sequence and username-similarity checks are configurable.
+
+```sql
+SELECT orgpasscheck.add_blacklist('acmecorp', 'Company name');
+SELECT * FROM orgpasscheck.user_password_status;
+SELECT * FROM orgpasscheck.expired_passwords;
+SELECT * FROM orgpasscheck.rotation_report;
+```
+
+Expiry exemptions use `add_expiry_exemption`, `remove_expiry_exemption`, and `list_expiry_exemptions` in the `orgpasscheck` schema. Purge helpers manage history and audit retention. History stores salted SHA-256 values; wrapper audit entries record the action, not the password. Protect both tables and backups because they contain security-sensitive metadata.
+
+`policy_summary` has a PUBLIC SELECT grant; restrict it where policy disclosure is undesirable. A library replacement requires restart. This distribution includes only the 5.0 installation SQL, so a package version change to 5.0.0 does not imply an `ALTER EXTENSION ... UPDATE TO '5.0.0'` path.

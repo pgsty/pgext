@@ -29,6 +29,50 @@ def table(rows, date="2026-04-19"):
 
 
 class ChangelogTest(unittest.TestCase):
+    def test_package_homonym_and_identical_primary_on_both_sides(self):
+        names = {"http": "pg_http", "pg_http": "alohadb", "anon": "pg_anon", "timeit": "timeit"}
+        catalog = (names, set(names.values()), {"pg_anon": {"anon"}})
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            release = root / "content" / "release"
+            release.mkdir(parents=True)
+            primary = "| pg_anon | 3.3.2-1 | 3.3.2-2 | PG19 |"
+            for side in ("rpm", "deb"):
+                rows = ["| pg_http | 1.7.1 | 1.7.2 | PG19 |", primary]
+                if side == "deb":
+                    rows.extend([
+                        "| postgresql_anonymizer | 1.3.2 | 1.3.2 | legacy SQL 1.3.2 |",
+                        "| pg_timeit | 1.0 | 1.0 | rebuild |",
+                    ])
+                for suffix in (".md", ".zh.md"):
+                    (release / (side + suffix)).write_text(table(rows), encoding="utf-8")
+            output = root / "changelog.csv"
+            with (
+                patch.object(changelog, "ROOT", root),
+                patch.object(changelog, "OUTPUT", output),
+                patch.object(changelog, "load_catalog", return_value=catalog),
+                contextlib.redirect_stdout(io.StringIO()),
+            ):
+                self.assertEqual(changelog.main(["-D", str(root)]), 0)
+            with output.open(newline="", encoding="utf-8") as stream:
+                records = {r["pkg"]: r for r in csv.DictReader(stream)}
+            self.assertEqual(set(records), {"pg_http", "pg_anon", "timeit"})
+            self.assertEqual(records["pg_anon"]["note_en"], "PG19; legacy SQL 1.3.2")
+            self.assertEqual(records["pg_anon"]["note_zh"], "PG19；legacy SQL 1.3.2")
+
+    def test_date_headings_with_hugo_attributes(self):
+        row = "| vector | - | 0.8.0 | new |"
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "rpm.md"
+            path.write_text(
+                table([row], '2026-11-28 {.update date="2026-11-28"}')
+                + table([row], "2026-11-27"),
+                encoding="utf-8",
+            )
+            batches = changelog.parse_tables(path)
+            self.assertEqual(list(batches), ["2026-11-28", "2026-11-27"])
+            self.assertEqual(batches["2026-11-28"], batches["2026-11-27"])
+
     def test_invalid_sources_leave_previous_csv_intact(self):
         row = "| postgis | 3.6.2 | 3.6.3 | bump |"
         other = "| pgvector | - | 0.8.0 | new |"

@@ -22,7 +22,7 @@ CREATE EXTENSION pg_policy;
 SELECT policy.set_setting('enforcement_mode', 'log_only');
 ```
 
-该扩展不可重定位，要求 PostgreSQL 14 或以上版本，不需要 `shared_preload_libraries`，也无需重启 PostgreSQL。当前 Pigsty 软件包覆盖 PostgreSQL 14–18。
+该扩展不可重定位，要求 PostgreSQL 14 或以上版本，不需要 `shared_preload_libraries`，也无需重启 PostgreSQL。当前 Pigsty 软件包覆盖 PostgreSQL 15–19。
 
 ### 定义并求值一条护栏
 

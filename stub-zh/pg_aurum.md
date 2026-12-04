@@ -2,12 +2,12 @@
 
 来源：
 
-- [Release 3.3.0](https://github.com/matroidbe/pg_extensions-releases/releases/tag/pg_aurum-v3.3.0)
-- [Official control, SQL and manifest archive](https://github.com/matroidbe/pg_extensions-releases/releases/download/pg_aurum-v3.3.0/pg_aurum-3.3.0-pg18-linux-amd64.tar.gz)
-- [SHA256SUMS](https://github.com/matroidbe/pg_extensions-releases/releases/download/pg_aurum-v3.3.0/SHA256SUMS)
-- [MIT license](https://github.com/matroidbe/pg_extensions-releases/releases/download/pg_aurum-v3.3.0/LICENSE-pg_aurum)
+- [Release 3.4.0](https://github.com/matroidbe/pg_extensions-releases/releases/tag/pg_aurum-v3.4.0)
+- [Official control, SQL and manifest archive](https://github.com/matroidbe/pg_extensions-releases/releases/download/pg_aurum-v3.4.0/pg_aurum-3.4.0-pg18-linux-amd64.tar.gz)
+- [SHA256SUMS](https://github.com/matroidbe/pg_extensions-releases/releases/download/pg_aurum-v3.4.0/SHA256SUMS)
+- [MIT license](https://github.com/matroidbe/pg_extensions-releases/releases/download/pg_aurum-v3.4.0/LICENSE-pg_aurum)
 
-`pg_aurum` 3.3.0 为 Aurum 增量流水线提供 WAL 工作进程和数据库内编译器。已核对的发行物面向 PostgreSQL 18，提供 Linux amd64 与 macOS arm64 二进制，附带 control、安装 SQL、升级 SQL 和 MIT 许可证。该发行仓库未公开实现源码。
+`pg_aurum` 3.4.0 为 Aurum 增量流水线提供 WAL 工作进程和数据库内编译器。已核对的发行物面向 PostgreSQL 18，提供 Linux amd64 与 macOS arm64 二进制，附带 control、安装 SQL、升级 SQL 和 MIT 许可证。该发行仓库未公开实现源码。
 
 ### 启用与检查
 
@@ -46,3 +46,7 @@ SELECT * FROM aurum.start($1::text);
 对已配置的搜索目标，`aurum.search` 返回键、得分和高亮，`aurum.search_rows` 还返回文档。`aurum.search_chunks` 为 RAG 检索片段，`aurum.search_facets` 与 `aurum.search_suggest` 提供分面和建议。这些包装函数接收目标关系和查询；默认值与返回列以安装 SQL 为准。
 
 SQL 包装函数说明会按调用者权限重新检查行。安装 SQL 并未为所有原生函数建立严格的 PUBLIC 权限策略。应将流水线编译、部署和工作进程管理限制给可信角色，并在向应用开放搜索前审核授权。逻辑复制槽可能保留 WAL，需要监控槽滞后和工作进程健康。这些二进制与 SQL 检查确认的是身份和接口，不代表未公开的实现已通过生产验证。
+
+### 从 3.3.0 升级
+
+归档包含 `pg_aurum--3.3.0--3.4.0.sql`，用于替换原生函数声明并运行可重复执行的目录初始化迁移。保持二进制与 SQL 版本匹配，替换库后重启预加载该库的服务器，再执行所提供的扩展升级，并核对工作进程和流水线状态。发行仓库未公开实现源码，因此已核对的 SQL 接口不能证明内部算法发生了哪些变化。

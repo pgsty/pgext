@@ -2,10 +2,13 @@
 
 来源：
 
-- [官方来源](https://github.com/KingresDB/Kingres/blob/3c98d1cd4a8d81e2fee4d859da0951b65ac44e72/contrib/kingres_ledger/README.md)
-- [官方来源](https://github.com/KingresDB/Kingres/blob/3c98d1cd4a8d81e2fee4d859da0951b65ac44e72/contrib/kingres_ledger/kingres_ledger.control)
-- [官方来源](https://github.com/KingresDB/Kingres/blob/3c98d1cd4a8d81e2fee4d859da0951b65ac44e72/contrib/kingres_ledger/kingres_ledger--0.3.sql)
-- [官方来源](https://github.com/KingresDB/Kingres/blob/3c98d1cd4a8d81e2fee4d859da0951b65ac44e72/kingres/README.md)
+- [0.2.1 release](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.2.1-pg19)
+
+
+- [官方来源](https://github.com/KingresDB/Kingres/blob/kingres-0.2.1-pg19/contrib/kingres_ledger/README.md)
+- [官方来源](https://github.com/KingresDB/Kingres/blob/kingres-0.2.1-pg19/contrib/kingres_ledger/kingres_ledger.control)
+- [官方来源](https://github.com/KingresDB/Kingres/blob/kingres-0.2.1-pg19/contrib/kingres_ledger/kingres_ledger--0.3.sql)
+- [官方来源](https://github.com/KingresDB/Kingres/blob/kingres-0.2.1-pg19/kingres/README.md)
 
 `kingres_ledger` 0.3 为追加式或可更新账本表记录哈希链与 Merkle 块。只有与事先保存在数据库外部的可信摘要比较，才能检测篡改；内部一致但被整体重写的链不能证明完整性。
 
@@ -35,3 +38,9 @@ SELECT * FROM kingres.ledger_verify();
 ### 维护边界
 
 提交的行进入块且摘要离开数据库之前，仍存在未受保护的时间窗口。特权目录或文件修改、禁用保护机制等行为不在防护边界内。从 0.2 升级时部署匹配库、重启并执行 `ALTER EXTENSION kingres_ledger UPDATE TO '0.3'`；提供的迁移保留已有块与证明。
+
+### 发行版 0.2.1：锚点检查
+
+控制平面现在接受 `startLedgerVerification` 中的 `anchors`，并可定时审计发布内容，将已保存区块与已发布叶节点比较。存储不可达、缺少信任材料或锚点尚未完成时，结果是不完整，而非成功。审计进度可跨管理节点切换保留；发现发布内容遭改动后，告警保持到管理员确认。
+
+这些服务器自身检查不等同于独立验证。应在服务器之外保存审计方信任材料，并通过 `kingres-verify anchors` 单独验证。本版尚未完成针对真实外部权威服务的测试。SQL 扩展版本仍为 0.3。

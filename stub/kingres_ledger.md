@@ -2,10 +2,13 @@
 
 Sources:
 
-- [Official source](https://github.com/KingresDB/Kingres/blob/3c98d1cd4a8d81e2fee4d859da0951b65ac44e72/contrib/kingres_ledger/README.md)
-- [Official source](https://github.com/KingresDB/Kingres/blob/3c98d1cd4a8d81e2fee4d859da0951b65ac44e72/contrib/kingres_ledger/kingres_ledger.control)
-- [Official source](https://github.com/KingresDB/Kingres/blob/3c98d1cd4a8d81e2fee4d859da0951b65ac44e72/contrib/kingres_ledger/kingres_ledger--0.3.sql)
-- [Official source](https://github.com/KingresDB/Kingres/blob/3c98d1cd4a8d81e2fee4d859da0951b65ac44e72/kingres/README.md)
+- [0.2.1 release](https://github.com/KingresDB/Kingres/releases/tag/kingres-0.2.1-pg19)
+
+
+- [Official source](https://github.com/KingresDB/Kingres/blob/kingres-0.2.1-pg19/contrib/kingres_ledger/README.md)
+- [Official source](https://github.com/KingresDB/Kingres/blob/kingres-0.2.1-pg19/contrib/kingres_ledger/kingres_ledger.control)
+- [Official source](https://github.com/KingresDB/Kingres/blob/kingres-0.2.1-pg19/contrib/kingres_ledger/kingres_ledger--0.3.sql)
+- [Official source](https://github.com/KingresDB/Kingres/blob/kingres-0.2.1-pg19/kingres/README.md)
 
 `kingres_ledger` 0.3 records changes in hash chains and Merkle blocks for append-only or updatable ledger tables. It detects tampering only when compared with a previously trusted digest kept outside the database; an internally consistent rewritten chain is not proof of integrity.
 
@@ -35,3 +38,9 @@ SELECT * FROM kingres.ledger_verify();
 ### Maintenance boundary
 
 There is an unprotected interval until committed rows enter a block and its digest leaves the database. Privileged catalog/file edits and disabled guards remain outside the protection boundary. Upgrade from 0.2 by deploying the matching library, restarting and applying `ALTER EXTENSION kingres_ledger UPDATE TO '0.3'`; the supplied migration preserves existing blocks and proofs.
+
+### Distribution 0.2.1: Anchor Checks
+
+The control plane now accepts `anchors` in `startLedgerVerification`, and schedules publication audits that compare stored blocks with published leaves. Unreachable stores, missing trust material and unfinished anchors produce incomplete results, not success. Audit progress survives leader changes; detected publication alteration remains an alert until acknowledged.
+
+These server-side checks are not independent verification. Keep the auditor's trust material outside the server and use `kingres-verify anchors` for that separate check. The release has not completed tests against real external authorities. SQL extension version remains 0.3.

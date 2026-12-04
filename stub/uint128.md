@@ -2,13 +2,14 @@
 
 Sources:
 
-- [README.md](https://api.pgxn.org/src/uint128/uint128-1.3.0/README.md)
-- [uint128.control](https://api.pgxn.org/src/uint128/uint128-1.3.0/uint128.control)
-- [uint128--1.2.0--1.3.0.sql](https://api.pgxn.org/src/uint128/uint128-1.3.0/uint128--1.2.0--1.3.0.sql)
-- [1.3.0](https://github.com/pg-uint/pg-uint128/releases/tag/1.3.0)
+- [README.md](https://api.pgxn.org/src/uint128/uint128-1.4.0/README.md)
+- [uint128.control](https://api.pgxn.org/src/uint128/uint128-1.4.0/uint128.control)
+- [uint128--1.2.0--1.3.0.sql](https://api.pgxn.org/src/uint128/uint128-1.4.0/uint128--1.2.0--1.3.0.sql)
+- [1.4.0](https://github.com/pg-uint/pg-uint128/releases/tag/1.4.0)
+- [uint128--1.3.0--1.4.0.sql](https://api.pgxn.org/src/uint128/uint128-1.4.0/uint128--1.3.0--1.4.0.sql)
 
 
-`uint128` adds unsigned integers and signed 8-bit and 128-bit integer types. Version 1.3.0 supports PostgreSQL 12–18 and fixes operator metadata that could make indexed comparisons return incorrect results.
+`uint128` adds unsigned integers and signed 8-bit and 128-bit integer types. Version 1.4.0 supports PostgreSQL 12–19 and includes the 1.3.0 fixes to operator metadata that could make indexed comparisons return incorrect results.
 
 ### Store and Query Integers
 
@@ -30,12 +31,14 @@ The types provide arithmetic, comparisons, bitwise operations, B-tree and hash i
 
 Mixed signed/unsigned arithmetic is sensitive to operand order and result type. Cast explicitly when a negative result is possible: an unsigned result cannot represent it. Conversions and arithmetic may raise range errors; do not assume wraparound.
 
-### Upgrade to 1.3.0
+### Upgrade to 1.4.0
 
 Install the matching files, then run as a superuser:
 
 ```sql
-ALTER EXTENSION uint128 UPDATE TO '1.3.0';
+ALTER EXTENSION uint128 UPDATE TO '1.4.0';
 ```
 
-This corrects comparison commutators and removes invalid mixed-type addition/subtraction commutators. It also fixes installation with the stricter operator checks in PostgreSQL 17.12. The supplied SQL updates operator metadata in place while preserving data, indexes, views and materialized views. Check the installed version and representative indexed comparisons after upgrading.
+The earlier 1.3.0 step corrects comparison commutators and removes invalid mixed-type addition/subtraction commutators. It also fixes installation with the stricter operator checks in PostgreSQL 17.12. The supplied SQL updates operator metadata in place while preserving data, indexes, views and materialized views. Check the installed version and representative indexed comparisons after upgrading.
+
+The 1.3.0-to-1.4.0 script changes no SQL objects: 1.4.0 adds PostgreSQL 19 shared-library compatibility. Install the library built for the actual server major and reconnect sessions as needed.

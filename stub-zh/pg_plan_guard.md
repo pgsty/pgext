@@ -2,12 +2,13 @@
 
 来源：
 
-- [README.md](https://api.pgxn.org/src/pg_plan_guard/pg_plan_guard-1.1.11/README.md)
-- [pg_plan_guard.control](https://api.pgxn.org/src/pg_plan_guard/pg_plan_guard-1.1.11/pg_plan_guard.control)
-- [CHANGELOG.md](https://api.pgxn.org/src/pg_plan_guard/pg_plan_guard-1.1.11/CHANGELOG.md)
-- [pg_plan_guard--1.1.10--1.1.11.sql](https://api.pgxn.org/src/pg_plan_guard/pg_plan_guard-1.1.11/pg_plan_guard--1.1.10--1.1.11.sql)
+- [README.md](https://api.pgxn.org/src/pg_plan_guard/pg_plan_guard-1.1.12/README.md)
+- [pg_plan_guard.control](https://api.pgxn.org/src/pg_plan_guard/pg_plan_guard-1.1.12/pg_plan_guard.control)
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_plan_guard/pg_plan_guard-1.1.12/CHANGELOG.md)
+- [pg_plan_guard--1.1.10--1.1.11.sql](https://api.pgxn.org/src/pg_plan_guard/pg_plan_guard-1.1.12/pg_plan_guard--1.1.10--1.1.11.sql)
+- [pg_plan_guard--1.1.11--1.1.12.sql](https://api.pgxn.org/src/pg_plan_guard/pg_plan_guard-1.1.12/pg_plan_guard--1.1.11--1.1.12.sql)
 
-`pg_plan_guard` 1.1.11 保存认可的 PostgreSQL 19 计划 advice，在重新规划已有查询时检测变化。它要求加载 `pg_plan_advice` 模块，不支持 PostgreSQL 18。
+`pg_plan_guard` 1.1.12 保存认可的 PostgreSQL 19 计划 advice，在重新规划已有查询时检测变化。计划捕获会加载 PostgreSQL 19 的 contrib 库 `pg_plan_advice`。普通监控角色执行捕获时，需要先通过 `shared_preload_libraries` 预加载该库。
 
 ### 核心用法
 
@@ -27,7 +28,7 @@ SELECT * FROM plan_guard.status WHERE state <> 'ok';
 
 ### 运行边界
 
-`plan_guard.capture()` 保存查询、advice、作者和搜索路径。`plan_guard.verify()` 重新规划，`plan_guard.status` 提供状态；`plan_guard.drift_log` 记录状态转换并拒绝修改。规划在只读且回滚的子事务中以记录的作者身份执行，检查角色须有权切换到该身份。1.1.7 之前的基线没有作者记录，必须重新捕获，否则返回错误。安装会拒绝使用由无关普通角色预先创建的模式。规划可能调用函数，因此仍须只保存可信 SQL 并审查基线。`plan_guard.watch()` 可选使用 `pg_living_assertions`，普通捕获和验证不依赖它。`plan_guard.sync_stash()` 额外要求预加载 `pg_stash_advice`、重启并配置 stash。Apache-2.0 从 1.1.3 开始适用。
+`plan_guard.capture()` 保存查询、advice、作者和搜索路径。`plan_guard.verify()` 重新规划，`plan_guard.status` 提供状态；`plan_guard.drift_log` 记录状态转换并拒绝修改。规划在只读且回滚的子事务中以记录的作者身份执行，检查角色须有权切换到该身份。1.1.7 之前的基线没有作者记录，必须重新捕获，否则返回错误。安装会拒绝使用由无关普通角色预先创建的模式。规划可能调用函数，因此仍须只保存可信 SQL 并审查基线。`plan_guard.watch()` 可选使用 `pg_living_assertions` 0.5.6 或更高版本，普通捕获和验证不依赖它。`plan_guard.sync_stash()` 额外要求预加载 `pg_stash_advice`、重启并配置 stash。Apache-2.0 从 1.1.3 开始适用。
 
 ### 1.1.9 的角色隔离
 
@@ -35,8 +36,12 @@ SELECT * FROM plan_guard.status WHERE state <> 'ok';
 
 ### 1.1.11 兼容性与依赖
 
-1.1.11 在 PostgreSQL 18 及更早版本拒绝 `CREATE EXTENSION`，因为 `pg_plan_advice` 仅在 PostgreSQL 19 提供。控制元数据现在将 `pg_plan_advice` 视为必需依赖，将 `pg_living_assertions` 作为 `watch()` 的可选依赖。`sync_stash()` 在扩展安装模式中解析 `pg_stash_advice`；若该伴随扩展不存在，会把操作记录为失败。SQL 版本仍为 1.1.11；替换文件后遵循提供的升级路径并重新连接。
+1.1.11 在 PostgreSQL 18 及更早版本拒绝 `CREATE EXTENSION`，因为 `pg_plan_advice` 仅在 PostgreSQL 19 提供。PGXN META 元数据将 `pg_plan_advice` 视为必需依赖，将 `pg_living_assertions` 作为 `watch()` 的可选依赖。`sync_stash()` 在扩展安装模式中解析 `pg_stash_advice`；若该伴随扩展不存在，会把操作记录为失败。当前 SQL 版本为 1.1.12；替换文件后遵循提供的升级路径并重新连接。
 
 ### 1.1.10 的 Watch 权限
 
-1.1.11 撤销 `PUBLIC` 对 `plan_guard.watch()` 的执行权限，应仅向允许登记监控任务的可信运维角色显式授权。1.1.9 的作者身份隔离、数据库 TEMP 权限及代理作者角色要求仍然有效。
+1.1.10 撤销 `PUBLIC` 对 `plan_guard.watch()` 的执行权限，应仅向允许登记监控任务的可信运维角色显式授权。1.1.9 的作者身份隔离、数据库 TEMP 权限及代理作者角色要求仍然有效。
+
+### 当前兼容性
+
+1.1.12 更新文档及已测试的兼容性，不改变 SQL 对象。上游记录的范围为 PostgreSQL 19.0。提供的 1.1.11 至 1.1.12 SQL 升级只推进扩展版本，上述角色权限与依赖要求继续适用。

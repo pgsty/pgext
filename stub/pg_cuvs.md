@@ -2,45 +2,39 @@
 
 Sources:
 
-- [README.md](https://github.com/pg-cuvs/pg_cuvs/blob/v0.9.2/README.md)
-- [pg_cuvs.control](https://github.com/pg-cuvs/pg_cuvs/blob/v0.9.2/pg_cuvs.control)
-- [docs/playbooks/release-upgrade.md](https://github.com/pg-cuvs/pg_cuvs/blob/v0.9.2/docs/playbooks/release-upgrade.md)
-- [sql/pg_cuvs--0.9.0--0.9.1.sql](https://github.com/pg-cuvs/pg_cuvs/blob/v0.9.2/sql/pg_cuvs--0.9.0--0.9.1.sql)
-- [sql/pg_cuvs--0.9.1--0.9.2.sql](https://github.com/pg-cuvs/pg_cuvs/blob/v0.9.2/sql/pg_cuvs--0.9.1--0.9.2.sql)
-- [Release](https://github.com/pg-cuvs/pg_cuvs/releases/tag/v0.9.2)
+- [README.md](https://github.com/pg-cuvs/pg_cuvs/blob/b5244bfac791ada4e94cf9bc9e83ac8450d59ae7/README.md)
+- [pg_cuvs.control](https://github.com/pg-cuvs/pg_cuvs/blob/b5244bfac791ada4e94cf9bc9e83ac8450d59ae7/pg_cuvs.control)
+- [CHANGELOG.md](https://github.com/pg-cuvs/pg_cuvs/blob/b5244bfac791ada4e94cf9bc9e83ac8450d59ae7/CHANGELOG.md)
 
-`pg_cuvs` 0.9.2 uses a separate NVIDIA cuVS daemon for GPU vector search and GPU-assisted HNSW construction. The documented target is Linux/PostgreSQL 16 with pgvector 0.7.0 or newer. Match the extension, daemon, CUDA/cuVS libraries and required SDK patches; a CPU CI pass is not evidence of GPU correctness.
+`pg_cuvs` 0.9.4 integrates NVIDIA cuVS GPU vector search and GPU-assisted pgvector HNSW construction. The documented runtime is Linux/PostgreSQL16 with a matching GPU daemon, CUDA/cuVS stack and vector extension. Validate device memory and recall for the actual workload.
 
 ### Enable and Query
 
-Append `pg_cuvs` to the existing preload list, preserve other libraries, and configure matching backend/daemon paths:
-
-```ini
-shared_preload_libraries = 'pg_cuvs'
-cuvs.socket_path = '/var/run/postgresql/.s.pg_cuvs'
-cuvs.index_dir = '/var/lib/postgresql/cuvs_indexes'
-```
-
-Restart PostgreSQL, start the matching `pg_cuvs_server` with access to the same socket and persistent index directory, and wait until it is listening. A privileged installer then enables the non-relocatable extension:
+Install matching module and daemon binaries, append pg_cuvs to the preload list and restart PostgreSQL. Create the extensions, then build an index on an existing vector column:
 
 ```sql
-CREATE EXTENSION vector;
+CREATE EXTENSION IF NOT EXISTS vector;
 CREATE EXTENSION pg_cuvs;
-CREATE TABLE items (id bigint PRIMARY KEY, embedding vector(3));
-INSERT INTO items VALUES (1, '[1,0,0]'), (2, '[0,1,0]'), (3, '[0,0,1]');
-CREATE INDEX items_cagra ON items USING cagra (embedding vector_l2_ops);
-SELECT id FROM items ORDER BY embedding <-> '[1,0,0]'::vector LIMIT 2;
-EXPLAIN SELECT id FROM items ORDER BY embedding <-> '[1,0,0]'::vector LIMIT 2;
+CREATE TABLE cuvs_items (id bigint PRIMARY KEY, embedding vector(3));
+INSERT INTO cuvs_items VALUES (1, '[1,0,0]'), (2, '[0,1,0]');
+CREATE INDEX cuvs_items_idx ON cuvs_items USING cagra (embedding vector_l2_ops);
+EXPLAIN SELECT id FROM cuvs_items ORDER BY embedding <-> '[1,0,0]' LIMIT 2;
 ```
 
-`cagra` provides approximate GPU search, `flat` exhaustive GPU search, and `ivfpq` compressed approximate search. `pg_cuvs_hnsw` builds with the GPU and serves standard pgvector HNSW pages on CPU. `cuvs.k` controls candidate count independently of SQL LIMIT; filters and approximate search require workload-specific recall checks. Use EXPLAIN to confirm the actual route.
+The cagra and ivfpq methods are approximate; flat is exhaustive GPU search. pg_cuvs_hnsw builds on GPU and serves pgvector HNSW pages on CPU. `cuvs.k` controls candidate count separately from SQL LIMIT. `pg_stat_gpu_search` and index-identity helpers support diagnosis; an EXPLAIN plan proves the route selected, not recall.
 
-### Operations and Upgrade
+### Storage and Write Boundaries
 
-`pg_stat_gpu_search` exposes search statistics. `pg_cuvs_hnsw_connectivity_status(regclass)` returns an optional structural snapshot recorded at build time; it does not track later INSERT/DELETE/VACUUM or guarantee recall. The older two-step import API was removed; use `CREATE INDEX ... USING pg_cuvs_hnsw` for current builds.
+New single-GPU CAGRA indexes now default to PostgreSQL page storage and WAL. Existing legacy indexes keep their original sidecars until rebuilt. A legacy-only CUVS_PAGE_FORMAT=0 build can create sharded indexes but cannot open page-format indexes; merely downgrading binaries does not convert storage.
 
-Install both matching binaries, restart PostgreSQL and then the daemon, and run `ALTER EXTENSION pg_cuvs UPDATE TO '0.9.2'` in each database. The repository includes the SQL upgrade chain from 0.1.0. Version 0.9.2 changes no SQL object; it fixes socket connection retries and the daemon backlog for concurrent micro-batches. Its real-GPU evidence covers a specific A100/PG16 environment, not every GPU or driver.
+Sharded CAGRA and IVF-PQ reject INSERT, COPY and updates that add index entries with SQLSTATE0A000. Load the data first or rebuild as a supported single-GPU CAGRA index for continued writes. Legacy sidecars and journals need separate backup/recovery; do not extend page-format WAL guarantees to them. Review the release's custom index-directory and old compaction caveats before trusting an existing legacy graph.
 
-### Failure and Persistence Boundaries
+### Upgrade, Privileges and Errors
 
-Daemon loss after planning raises an error; the executing statement cannot silently swap to a CPU node. Roll back before retrying and inspect the new plan. `enable_cuvs=off` disables the GPU planning path. GPU sidecars are outside PostgreSQL WAL and need their own backup, restore and replica procedure. IVF-PQ inserts are not indexed incrementally; rebuild after data changes and verify sidecar recovery. Stale-marker delivery remains best effort during outages, and memory preflight does not reserve memory against other processes. The project is active; a deprecated helper is not a deprecation of the extension.
+```sql
+ALTER EXTENSION pg_cuvs UPDATE TO '0.9.4';
+```
+
+Install both matching binaries and restart PostgreSQL and the daemon before applying the SQL upgrade. Plan storage downgrades before creating page-format indexes, and retain a page-capable binary for recovery. The release includes row-level-security enforcement for batch/filtered search, filters statistics by privileges and requires index ownership or superuser privilege for circuit reset.
+
+Daemon failure after planning raises an error rather than silently changing an executing statement to CPU. Roll back and inspect the retry plan. `enable_cuvs=off` disables GPU planning. GPU allocation and SDK/device behavior remain environment-specific; successful tests on one GPU do not establish universal compatibility.

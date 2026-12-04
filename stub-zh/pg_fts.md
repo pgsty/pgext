@@ -2,13 +2,13 @@
 
 来源：
 
-- [README.md](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.1/README.md)
-- [pg_fts.control](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.1/pg_fts.control)
-- [CHANGELOG.md](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.1/CHANGELOG.md)
-- [pg_fts--1.18.1.sql](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.1/pg_fts--1.18.1.sql)
-- [pg_fts--1.16.0--1.17.0.sql](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.1/pg_fts--1.16.0--1.17.0.sql)
+- [README.md](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.4/README.md)
+- [pg_fts.control](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.4/pg_fts.control)
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.4/CHANGELOG.md)
+- [pg_fts--1.18.4.sql](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.4/pg_fts--1.18.4.sql)
+- [pg_fts--1.16.0--1.17.0.sql](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.4/pg_fts--1.16.0--1.17.0.sql)
 
-`pg_fts` 1.18.1 通过专用 fts 倒排索引提供 BM25/BM25F 排序的全文检索。支持 PostgreSQL 17、18 与 19；19 使用 19.0 正式版测试。控制文件标记可信且可重定位，核心使用无需共享预加载。
+`pg_fts` 1.18.4 通过专用 fts 倒排索引提供 BM25/BM25F 排序的全文检索。支持 PostgreSQL 17、18 与 19；19 使用 19.0 正式版测试。控制文件标记可信且可重定位，基本功能无需共享预加载；新会话首次排名查询的正确规划须满足下文的预加载要求。
 
 ### 检索与排序
 
@@ -89,3 +89,13 @@ SELECT fts_vacuum('docs_fts');
 ### 1.18.1 的宽范围过滤
 
 1.18.1 修复在大型语料上执行宽范围布尔过滤时的内存分配大小错误。此类过滤仍需与匹配集合规模成正比的内存，内存有限时应限制全库过滤的并发量。SQL 对象、评分和磁盘格式不变；从 1.18.0 执行 `ALTER EXTENSION pg_fts UPDATE TO '1.18.1'` 无需新增 REINDEX。
+
+### 1.18.3：排名查询规划
+
+1.18.2 与 1.18.3 将符合条件的正向及交换参数顺序的升序距离排序，从位图堆扫描加排序改写为索引有序扫描，恢复基于语料统计的 BM25 顺序；短语查询的三处超大内存分配错误也已修复。全新后端仍可能在加载规划器钩子之前规划第一次排名查询。若包括首次查询在内都必须获得此修复，应将 `pg_fts` 合并到已有 `shared_preload_libraries` 并重启，再用 EXPLAIN 确认计划。
+
+降序排序、选择列表中的距离计算，以及被强制避开索引的查询，仍使用不带语料统计的回退分数。安装匹配文件并执行 `ALTER EXTENSION pg_fts UPDATE TO '1.18.3'`；SQL 对象和索引格式均未变化，无新增 REINDEX 要求。上文所述历史数据修复仍须执行。
+
+### 1.18.4：短语查询内存预算
+
+`pg_fts.phrase_pos_budget_mb` 限制短语与 NEAR 查询中每个分段的位置解码内存，默认 256 MB，设为 0 可关闭限制。预计解码超过预算时，查询先按 AND 条件筛选候选，再从堆中复核邻接关系。本版还限制了复核过程中保留的内存，不改变 SQL 对象、索引格式或评分。安装匹配文件、替换加载旧库的会话后执行 `ALTER EXTENSION pg_fts UPDATE TO '1.18.4'`，无需新增例行 REINDEX。

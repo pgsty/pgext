@@ -100,7 +100,7 @@ SELECT net.worker_restart();
 
 ### Caveats
 
-- The package matrix carries `pg_net` 0.20.5 for PostgreSQL 14-18 on EL10 RPM and D12/D13/U24/U26 DEB; EL8, EL9, and U22 remain on 0.9.2 because of older `libcurl`.
-- Upstream documents PostgreSQL 12+ compatibility, but this catalog row is packaged for PostgreSQL 14-18.
+- The package matrix carries `pg_net` 0.20.5 for PostgreSQL 15–19 on EL10 RPM and D12/D13/U24/U26 DEB; EL8, EL9, and U22 remain on 0.9.2 because of older `libcurl`.
+- Upstream documents support for PostgreSQL 12 and later.
 - `pg_net` supports only one database per cluster through `pg_net.database_name`.
 - v0.20.5 adds PostgreSQL 19 beta 1 compatibility and fixes a macOS worker segfault; no new request API is documented.

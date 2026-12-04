@@ -2,31 +2,23 @@
 
 来源：
 
-- [官方上游 README](https://gitlab.com/pebble-it/pg_relay/-/blob/main/README.md)
-- [官方扩展控制文件](https://gitlab.com/pebble-it/pg_relay/-/blob/main/pg_relay.control)
-- [官方项目页面](https://gitlab.com/pebble-it/pg_relay)
+- [项目说明](https://gitlab.com/pebble-it/pg_relay/-/blob/5a3c4c14b6679cdbdf9880ae5d7fc7ea87ce5a33/README.md)
+- [扩展控制文件](https://gitlab.com/pebble-it/pg_relay/-/blob/5a3c4c14b6679cdbdf9880ae5d7fc7ea87ce5a33/pg_relay.control)
+- [初始安装脚本](https://gitlab.com/pebble-it/pg_relay/-/blob/5a3c4c14b6679cdbdf9880ae5d7fc7ea87ce5a33/sql/pg_relay--1.0.sql)
+- [1.5 升级脚本](https://gitlab.com/pebble-it/pg_relay/-/blob/5a3c4c14b6679cdbdf9880ae5d7fc7ea87ce5a33/sql/pg_relay--1.4--1.5.sql)
 
-`pg_relay` — pg_relay 允许你的 PostgreSQL 数据库在响应事件时运行 SQL 动作——可靠、自动，并且每个结果都会被记录。当应用程序需要这种特定的数据库功能时，请使用它。请使用上述链接的固定上游版本作为 API 边界，并在目标 PostgreSQL 构建上进行测试。
+`pg_relay` 把事件写入同一数据库事务中的持久队列。提交后，独立的 Processor 进程轮询队列、执行通道注册的 SQL 并记录结果。事务回滚也会撤销入队操作。
 
-### 核心工作流
+### 基本用法
 
 ```sql
 CREATE EXTENSION pg_relay;
-
--- Simple: pass an order ID
-SELECT pgrelay.notify('new_order', NEW.id::text);
--- Action: SELECT warehouse.reserve_stock($1::bigint)
-
--- Complex: pass multiple values as JSON
-SELECT pgrelay.notify('order_shipped',
-    json_build_object('order_id', NEW.id, 'tracking', NEW.tracking_code)::text);
--- Action: SELECT notify_customer.send_shipment_email($1)
+SELECT pgrelay.register('calibration_example', 'SELECT $1::bigint');
+SELECT pgrelay.notify('calibration_example', '42');
 ```
 
-在目标数据库中安装扩展，如果有可用的最小上游示例，请运行它，并在将其集成到应用程序 SQL 中之前验证安装版本和返回值。
+上游支持自行部署的 PostgreSQL 15 及以上版本。扩展固定安装在 `pgrelay` 模式中。安装时使用管理员角色，注册通道的角色需要对应权限。发布标签为 1.5.0，SQL 扩展版本为 1.5。
 
-### 要求与注意事项
+### 运行条件
 
-- 控制文件声明默认版本为 `1.0`。
-- 控制文件标记该扩展为不可重定位。
-- 在生产使用前，请确认权限、支持的 PostgreSQL 版本、升级行为以及失败情况，以确保与固定源的一致性。
+启动 `pg_relay` 可执行程序，配置它连接到同一个数据库，并赋予运行角色处理队列所需的权限。仅执行建扩展语句不会启动 Processor。处理完成后可在 `pgrelay.log` 查看结果。

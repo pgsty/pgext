@@ -69,11 +69,12 @@ ALIASES = {
     "postgresbson": "pgbson",
     "pg_safeupdate": "safeupdate",
     "pgddl": "ddlx",
+    "pg_timeit": "timeit",
 }
 
 EMPTY_VERSIONS = {"", "-", "–", "—", "n/a", "none", "*"}
 LINK_RE = re.compile(r"\[([^\]]*)\]\([^)]*\)")
-BATCH_RE = re.compile(r"^##\s+(\d{4}-\d{2}-\d{2})\s*$")
+BATCH_RE = re.compile(r"^##\s+(\d{4}-\d{2}-\d{2})(?:\s+\{[^{}\n]*\})?\s*$")
 SEP_CELL_RE = re.compile(r"^:?-{2,}:?$")
 
 
@@ -223,15 +224,13 @@ class Normalizer:
         return [self.keep(raw, key)]
 
     def lookup(self, key: str):
-        if key in self.name_to_pkg:  # extension name → its package
-            return self.name_to_pkg[key]
-        if key in self.pkg_lower:  # already a package name
-            return self.pkg_lower[key]
-        underscored = key.replace("-", "_")
-        if underscored in self.name_to_pkg:
-            return self.name_to_pkg[underscored]
-        if underscored in self.pkg_lower:
-            return self.pkg_lower[underscored]
+        # Release notes name packages. A newly cataloged extension can have the
+        # same name as an existing package from a different project.
+        for spelling in (key, key.replace("-", "_")):
+            if spelling in self.pkg_lower:
+                return self.pkg_lower[spelling]
+            if spelling in self.name_to_pkg:
+                return self.name_to_pkg[spelling]
         return None
 
     def keep(self, raw: str, key: str):
@@ -319,14 +318,9 @@ def main(argv=None):
 
     records = []
     for (ds, pkg), rows in merged.items():
-        # identical rows (RPM/DEB twins, duplicated family members) collapse
-        uniq, seen = [], set()
-        for r in rows:
-            sig = (r.old, r.new, r.note, r.note_zh)
-            if sig not in seen:
-                seen.add(sig)
-                uniq.append(r)
-        old, new, note, note_zh = merge_group(pkg, uniq, norm.leads.get(pkg.lower(), set()))
+        # Keep each side's primary row for version selection. join_notes
+        # already collapses repeated comments after the family is resolved.
+        old, new, note, note_zh = merge_group(pkg, rows, norm.leads.get(pkg.lower(), set()))
         records.append((ds, pkg, old, new, note, note_zh))
 
     # Match the canonical database dump order: batch descending, package ascending.

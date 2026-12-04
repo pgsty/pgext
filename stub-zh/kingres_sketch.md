@@ -2,10 +2,10 @@
 
 来源：
 
-- [官方来源](https://github.com/KingresDB/Kingres/blob/3c98d1cd4a8d81e2fee4d859da0951b65ac44e72/contrib/kingres_sketch/README.md)
-- [官方来源](https://github.com/KingresDB/Kingres/blob/3c98d1cd4a8d81e2fee4d859da0951b65ac44e72/contrib/kingres_sketch/kingres_sketch.control)
-- [官方来源](https://github.com/KingresDB/Kingres/blob/3c98d1cd4a8d81e2fee4d859da0951b65ac44e72/contrib/kingres_sketch/kingres_sketch--1.0.sql)
-- [官方来源](https://github.com/KingresDB/Kingres/blob/3c98d1cd4a8d81e2fee4d859da0951b65ac44e72/kingres/README.md)
+- [官方来源](https://github.com/KingresDB/Kingres/blob/kingres-0.2.1-pg19/contrib/kingres_sketch/README.md)
+- [官方来源](https://github.com/KingresDB/Kingres/blob/kingres-0.2.1-pg19/contrib/kingres_sketch/kingres_sketch.control)
+- [官方来源](https://github.com/KingresDB/Kingres/blob/kingres-0.2.1-pg19/contrib/kingres_sketch/kingres_sketch--1.0.sql)
+- [官方来源](https://github.com/KingresDB/Kingres/blob/kingres-0.2.1-pg19/kingres/README.md)
 
 `kingres_sketch` 1.0 提供可合并的 HyperLogLog 去重计数、Space-Saving 高频项摘要与 t-digest 分位数。固定 schema 避免与其他 sketch 扩展冲突。所审查源码面向 PostgreSQL 18/19，无需预加载或重启。
 

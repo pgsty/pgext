@@ -2,14 +2,15 @@
 
 来源：
 
-- [官方文档](https://github.com/pgEdge/pgedge-safesession/blob/b406cd1e82cf21f30959351691c56de046562678/docs/index.md)
-- [官方 README](https://github.com/pgEdge/pgedge-safesession/blob/b406cd1e82cf21f30959351691c56de046562678/README.md)
-- [控制文件](https://github.com/pgEdge/pgedge-safesession/blob/b406cd1e82cf21f30959351691c56de046562678/pgedge_safesession.control)
-- [Hook 与 GUC 实现](https://github.com/pgEdge/pgedge-safesession/blob/b406cd1e82cf21f30959351691c56de046562678/src/pgedge_safesession.c)
-- [可选 SQL 登记](https://github.com/pgEdge/pgedge-safesession/blob/b406cd1e82cf21f30959351691c56de046562678/sql/pgedge_safesession--1.0.sql)
-- [PostgreSQL CI 矩阵](https://github.com/pgEdge/pgedge-safesession/blob/b406cd1e82cf21f30959351691c56de046562678/.github/workflows/ci.yml)
+- [官方文档](https://github.com/pgEdge/pgedge-safesession/blob/d66225fcceefa2b2cb2cdd7a0b8b84ccae8a4295/docs/index.md)
+- [官方 README](https://github.com/pgEdge/pgedge-safesession/blob/d66225fcceefa2b2cb2cdd7a0b8b84ccae8a4295/README.md)
+- [控制文件](https://github.com/pgEdge/pgedge-safesession/blob/d66225fcceefa2b2cb2cdd7a0b8b84ccae8a4295/pgedge_safesession.control)
+- [Hook 与 GUC 实现](https://github.com/pgEdge/pgedge-safesession/blob/d66225fcceefa2b2cb2cdd7a0b8b84ccae8a4295/src/pgedge_safesession.c)
+- [可选 SQL 登记](https://github.com/pgEdge/pgedge-safesession/blob/d66225fcceefa2b2cb2cdd7a0b8b84ccae8a4295/sql/pgedge_safesession--1.0.sql)
+- [PostgreSQL CI 矩阵](https://github.com/pgEdge/pgedge-safesession/blob/d66225fcceefa2b2cb2cdd7a0b8b84ccae8a4295/.github/workflows/ci.yml)
+- [SQL 1.0 → 1.1](https://github.com/pgEdge/pgedge-safesession/blob/d66225fcceefa2b2cb2cdd7a0b8b84ccae8a4295/sql/pgedge_safesession--1.0--1.1.sql)
 
-`pgedge_safesession` 使用 SQL 版本 1.0，为配置的 PostgreSQL 角色强制只读会话。本文对应固定的源码修订，包含 1.0 标签之后的修复。上游要求 PostgreSQL 14 或更高版本，CI 覆盖 14–18。它补充普通的最小权限授权；以超级用户登录的会话豁免。
+`pgedge_safesession` 使用 SQL 版本 1.1，为配置的 PostgreSQL 角色强制只读会话。从 1.0 升至 1.1 只更新注册版本。上游要求 PostgreSQL 14 或更高版本，CI 覆盖 14–18。它补充普通的最小权限授权；以超级用户登录的会话豁免。
 
 ### 预加载与配置
 

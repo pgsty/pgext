@@ -2,26 +2,25 @@
 
 Sources:
 
-- [pg_tviews.control](https://github.com/fraiseql/pg_tviews/blob/84157ed337b5b94baa60f3734c04f26a17a132b6/pg_tviews.control)
-- [Cargo.toml](https://github.com/fraiseql/pg_tviews/blob/84157ed337b5b94baa60f3734c04f26a17a132b6/Cargo.toml)
-- [CHANGELOG.md](https://github.com/fraiseql/pg_tviews/blob/84157ed337b5b94baa60f3734c04f26a17a132b6/CHANGELOG.md)
-- [docs/reference/api.md](https://github.com/fraiseql/pg_tviews/blob/84157ed337b5b94baa60f3734c04f26a17a132b6/docs/reference/api.md)
-- [docs/concurrency.md](https://github.com/fraiseql/pg_tviews/blob/84157ed337b5b94baa60f3734c04f26a17a132b6/docs/concurrency.md)
-- [docs/user-guides/operators.md](https://github.com/fraiseql/pg_tviews/blob/84157ed337b5b94baa60f3734c04f26a17a132b6/docs/user-guides/operators.md)
-- [docs/operations/upgrade.md](https://github.com/fraiseql/pg_tviews/blob/84157ed337b5b94baa60f3734c04f26a17a132b6/docs/operations/upgrade.md)
-- [docs/operations/upgrades.md](https://github.com/fraiseql/pg_tviews/blob/84157ed337b5b94baa60f3734c04f26a17a132b6/docs/operations/upgrades.md)
 
-`pg_tviews` 0.1.0-beta.35 maintains derived TVIEW tables transactionally from analyzed queries and base-table triggers. It supports PostgreSQL 16–18, installs its API in schema `tviews`, and requires `jsonb_delta`.
+- [pg_tviews.control](https://github.com/fraiseql/pg_tviews/blob/e27fbc48aae2ff18caa8a0daa5b5ef424a57369b/pg_tviews.control)
+- [Cargo.toml](https://github.com/fraiseql/pg_tviews/blob/e27fbc48aae2ff18caa8a0daa5b5ef424a57369b/Cargo.toml)
+- [CHANGELOG.md](https://github.com/fraiseql/pg_tviews/blob/e27fbc48aae2ff18caa8a0daa5b5ef424a57369b/CHANGELOG.md)
+- [docs/reference/api.md](https://github.com/fraiseql/pg_tviews/blob/e27fbc48aae2ff18caa8a0daa5b5ef424a57369b/docs/reference/api.md)
+- [docs/reference/ddl.md](https://github.com/fraiseql/pg_tviews/blob/e27fbc48aae2ff18caa8a0daa5b5ef424a57369b/docs/reference/ddl.md)
+- [docs/reference/owner-frame.md](https://github.com/fraiseql/pg_tviews/blob/e27fbc48aae2ff18caa8a0daa5b5ef424a57369b/docs/reference/owner-frame.md)
+- [docs/operations/upgrade.md](https://github.com/fraiseql/pg_tviews/blob/e27fbc48aae2ff18caa8a0daa5b5ef424a57369b/docs/operations/upgrade.md)
+- [docs/operations/performance-tuning.md](https://github.com/fraiseql/pg_tviews/blob/e27fbc48aae2ff18caa8a0daa5b5ef424a57369b/docs/operations/performance-tuning.md)
 
-### Core Workflow
+`pg_tviews` maintains derived TVIEW tables transactionally from analyzed queries and base-table triggers. This documentation covers the prerelease 0.1.0-beta.42. Its current Cargo build targets PostgreSQL 18, and its API lives in `tviews` with a dependency on `jsonb_delta`. The catalog's numeric version 0.1.0 does not mean a stable release exists.
 
-Preload the library on every server using it, preserving any existing preload entries, then restart PostgreSQL. Preloading is mandatory; installation and subsequent functions or writes fail with SQLSTATE `55000` when it is absent.
+### Enable and Create
+
+Preload the matching library, preserving other entries, and restart. Installation requires a superuser; missing preload or a library/catalog revision mismatch refuses writes and extension functions with `55000`.
 
 ```ini
 shared_preload_libraries = 'pg_tviews'
 ```
-
-Install as a superuser and create a small TVIEW:
 
 ```sql
 CREATE EXTENSION jsonb_delta;
@@ -39,35 +38,31 @@ SELECT * FROM tv_user;
 SELECT * FROM tviews.pg_tviews_check_health();
 ```
 
-A definition has one SELECT, the conventional integer entity key, a UUID id and JSONB data. Maintenance runs as the TVIEW owner, who needs SELECT on its sources; writers need base-table privileges and readers need TVIEW SELECT. `tviews.pg_tviews_create_or_replace` requires ownership of an existing TVIEW and treats supplied options as a complete declaration: omitted options revert to defaults. LOGGED is the default.
+A definition needs an entity key and JSONB document; a SELECT without an explicit UUID id receives a deterministic row ID. Maintenance runs in the TVIEW owner's frame. The owner needs source privileges, writers need base-table privileges and readers need TVIEW SELECT. `tviews.pg_tviews_create_or_replace` requires ownership and treats options as a complete declaration.
 
-### Concurrency and Objects
+### Definitions and Security
 
-Writers and flush/refresh/rebuild operations require READ COMMITTED. Stronger isolation is rejected with SQLSTATE `0A000`; this release no longer deliberately raises `40001`. Deadlocks can still return `40P01` and require transaction retry. Pending or suspended refresh at commit fails rather than leaving stale committed results.
+Order-sensitive aggregates, LIMIT and similar expressions require ordering keys that determine each row. Volatile functions and definitions depending on session identity, privileges, statistics or unsupported relations are refused. Writer-specific custom settings are reset during refresh; pin supported settings through the TVIEW `settings` option. A setting deciding which rows are retained is refused.
 
-Use `tviews.registry` to inspect registrations and `tviews.contract_version()` for the API contract, now 3. Current monitoring names include `tviews.pg_tviews_show_queue`, `tviews.pg_tviews_show_suspended`, `tviews.pg_tviews_count_feed_gaps` and `tviews.pg_tviews_show_replication`. Earlier health, queue and feed-gap names were removed without aliases. `tviews.stats` reports cross-session maintenance counters.
+Only pg_tviews writes the derived tables: an external write is rejected, including a superuser's, except that the owner may TRUNCATE to rebuild. Row security on `tv_*` must not filter the owner. A data-only restore must omit TVIEW table data and refill derived tables from sources. Back up definitions and base data together.
 
-TVIEWs over tables written by logical subscriptions are refused. Publish the maintained TVIEW on the publisher instead. UNLOGGED TVIEWs are empty after crash recovery or promotion and are unavailable on standbys; plan rebuilds or use LOGGED storage.
+Beta.42 refuses a full refresh with `42501` before locking if a writer without owner privileges cannot write every joined or embedded relation it would lock. The health component `full_refresh_routes` lists these relations. Definitions producing duplicate keys fail consistently with `21000`; they are recomputed rather than patched.
 
-### Configuration and Change Feed
+### Concurrency and Monitoring
 
-The five operator settings are `pg_tviews.auto_rebuild_databases` (default all databases), `pg_tviews.publish_changes` (off), `pg_tviews.max_refresh_rows` (0, unlimited), `pg_tviews.lock_escalation_threshold` (64) and `pg_tviews.audit_enabled` (off). The former escalation value -1 is removed. Database rebuild selection needs a restart; the other settings require superuser control.
+Writers and maintenance require READ COMMITTED; stronger isolation is refused with `0A000`. Retry deadlocks reported as `40P01`. Queued refresh work at commit fails with `55000`. Bulk lock escalation now covers the relevant column set, while full refresh still waits. Kept plans use an LRU budget of 64 MB measured at preparation; PostgreSQL generic plans add overhead. `tviews.pg_tviews_show_queue()` reports `kept_plans` and `kept_plan_bytes`.
 
-The hidden superuser diagnostic `pg_tviews.max_queue_size` defaults to 1000000. Former configurable depth/cache/batch limits are now fixed internal limits; remove obsolete settings instead of assuming they still work. Exceeding refresh limits can fail a write with `54000`.
+Inspect `tviews.registry` and the health check after changes. `CALL tviews.pg_tviews_time_boundary()` refreshes time-dependent TVIEWs owned by the caller, dependencies first. UNLOGGED storage loses derived rows after crash recovery or promotion and is unavailable on standbys. Change notifications on `tviews_changes` are not a durable log; monitor feed gaps and invalidate consumer caches when necessary.
 
-Change notifications on `tviews_changes` are not a durable log. Queue pressure can allow a commit while skipping its notification; monitor feed gaps and invalidate consumer caches when they increase. Prepared transactions with pending change publication are rejected.
+### Upgrade to beta.42
 
-### Upgrade to beta.35
-
-Back up and rehearse first, then pause writers. Stop the server before replacing loaded libraries, install matching files and restart. A direct SQL update is supported only from the preceding release, beta.34:
+Back up and rehearse, pause writers, stop PostgreSQL before replacing the preloaded library, install matching files and restart. The direct SQL update is from the preceding beta.41 only. Keep the exact prerelease spelling in executable SQL:
 
 ```sql
-ALTER EXTENSION pg_tviews UPDATE TO '0.1.0-beta.35';
+ALTER EXTENSION pg_tviews UPDATE TO '0.1.0-beta.42';
 SELECT tviews.pg_tviews_version(), tviews.contract_version();
 SELECT * FROM tviews.pg_tviews_check_health() WHERE status <> 'OK';
 SELECT schema, name, needs_reregister FROM tviews.registry;
 ```
 
-Between restart and SQL update, base-table writes fail with `55000`. The update re-derives every TVIEW's plan and triggers as its owner, leaves rows intact, and replaces per-TVIEW triggers with one set per base table. Failure to analyze any definition rolls back the entire update. Restore grants for replaced functions, including `pg_tviews_ensure_propagation_indexes_all(boolean)` and `pg_tviews_reset_stats_all()`, before resuming writers.
-
-Older releases require the documented drop/recreate migration using saved definitions in dependency order; preserve source rows and keep writers paused until all TVIEWs are recreated. Do not use historical beta.30–33 update instructions as a direct path to beta.35. No downgrade scripts exist: rollback requires the prior matching binaries and a verified backup restored into a new database.
+The update re-derives plans and triggers as each owner and leaves stored rows intact. Definitions that cannot be re-derived are named in warnings and marked for re-registration; timeout/cancellation can abort the update. Restore grants on replaced functions, repair refused definitions and complete re-registration before resuming writers. Older versions require the documented migration using saved definitions in dependency order. No downgrade scripts exist; rollback requires matching old binaries and a verified backup restored into a new database.

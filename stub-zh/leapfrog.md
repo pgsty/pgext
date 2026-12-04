@@ -2,11 +2,11 @@
 
 来源：
 
-- [官方 README](https://github.com/ibrohim238/postgresql-leapfrog/blob/88fe4e69f578db196613ce68d12349cf0042947a/README.md)
-- [控制文件](https://github.com/ibrohim238/postgresql-leapfrog/blob/88fe4e69f578db196613ce68d12349cf0042947a/leapfrog.control)
-- [扩展 SQL](https://github.com/ibrohim238/postgresql-leapfrog/blob/88fe4e69f578db196613ce68d12349cf0042947a/leapfrog--0.0.3.sql)
+- [官方 README](https://github.com/ibrohim238/postgresql-leapfrog/blob/396a078047e1bcbc9337532f6d90210dd70a121e/README.md)
+- [控制文件](https://github.com/ibrohim238/postgresql-leapfrog/blob/396a078047e1bcbc9337532f6d90210dd70a121e/leapfrog.control)
+- [扩展 SQL](https://github.com/ibrohim238/postgresql-leapfrog/blob/396a078047e1bcbc9337532f6d90210dd70a121e/leapfrog--0.0.5.sql)
 
-`leapfrog` 0.0.3 是面向 PostgreSQL 18 的实验性规划器扩展。它将普通 B-tree 索引组合为有序交集，使符合条件、带排序与条数限制的过滤查询可以减少专用索引。其他 PostgreSQL 大版本不受支持。
+`leapfrog` 0.0.5 是面向 PostgreSQL 18 的实验性规划器扩展。它将普通 B-tree 索引组合为有序交集，使符合条件、带排序与条数限制的过滤查询可以减少专用索引。其他 PostgreSQL 大版本不受支持。
 
 ### 启用与检查
 
@@ -49,7 +49,7 @@ ORDER BY id DESC LIMIT 100;
 
 ### 限制与维护
 
-排序列必须是非空整数：`smallint`、`integer` 或 `bigint`。索引列必须采用升序，索引格式须为 nbtree 版本 4；查询的降序通过反向扫描实现。不支持表达式索引列，也不支持前导等值列上的范围或列表条件。从旧版 PostgreSQL 迁移而来的索引可能需要重建，才能满足 nbtree 格式要求。
+排序列可使用 B-tree 运算符族中的类型，也允许空值。各索引流的排序规则及空值位置须与请求的顺序相容。支持 nbtree v4 的升序和降序索引。等值前缀不支持范围、列表或表达式索引列。
 
 重复键的 TID 分组受 `work_mem` 限制，超出限制的分组退回逐行条件检查。未结束的扫描可能持续固定索引页，从而延迟清理。该扩展不创建应用数据表，也不会替换现有索引。
 

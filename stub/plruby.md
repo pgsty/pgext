@@ -63,6 +63,6 @@ Trigger functions receive trigger metadata through `$_TD` and return the row act
 
 - `plruby` is an untrusted language. Ruby 3 provides no safe in-process sandbox, so creating PL/Ruby functions is restricted to superusers and code executes with the PostgreSQL server process's operating-system authority.
 - Review all PL/Ruby source as privileged server code. Never allow tenants or ordinary application roles to submit arbitrary Ruby.
-- Upstream v2.5.0 supports PostgreSQL 11-18 and Ruby 3.x. Current Pigsty packages target PostgreSQL 14-18.
+- Upstream v2.5.0 supports PostgreSQL 11-18 and Ruby 3.x. Current Pigsty packages target PostgreSQL 15–18.
 - No `shared_preload_libraries` setting is required. Existing sessions must reconnect after server-side library replacement before assuming a new runtime is active.
 - `jsonb_plruby`, `hstore_plruby`, and `ltree_plruby` are companion transforms. A function must explicitly declare `TRANSFORM FOR TYPE ...` to receive native Ruby structures instead of the normal datum wrapper/conversion path.

@@ -100,7 +100,7 @@ SELECT net.worker_restart();
 
 ### 注意事项
 
-- 软件包矩阵记录 PostgreSQL 14-18 在 EL10 RPM 和 D12/D13/U24/U26 DEB 上使用 `pg_net` 0.20.5；由于旧版 `libcurl`，EL8、EL9 和 U22 仍为 0.9.2。
-- 上游文档声明兼容 PostgreSQL 12+，但此目录行面向 PostgreSQL 14-18 打包。
+- 软件包矩阵记录 PostgreSQL 15–19 在 EL10 RPM 和 D12/D13/U24/U26 DEB 上使用 `pg_net` 0.20.5；由于旧版 `libcurl`，EL8、EL9 和 U22 仍为 0.9.2。
+- 上游文档声明支持 PostgreSQL 12 及以上版本。
 - `pg_net` 通过 `pg_net.database_name` 在每个集群中只支持一个数据库。
 - v0.20.5 增加 PostgreSQL 19 beta 1 兼容性，并修复 macOS 工作进程崩溃问题；没有记录新的 SQL 请求 API。

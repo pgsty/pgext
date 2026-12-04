@@ -2,10 +2,10 @@
 
 Sources:
 
-- [Official source](https://github.com/KingresDB/Kingres/blob/3c98d1cd4a8d81e2fee4d859da0951b65ac44e72/contrib/kingres_sketch/README.md)
-- [Official source](https://github.com/KingresDB/Kingres/blob/3c98d1cd4a8d81e2fee4d859da0951b65ac44e72/contrib/kingres_sketch/kingres_sketch.control)
-- [Official source](https://github.com/KingresDB/Kingres/blob/3c98d1cd4a8d81e2fee4d859da0951b65ac44e72/contrib/kingres_sketch/kingres_sketch--1.0.sql)
-- [Official source](https://github.com/KingresDB/Kingres/blob/3c98d1cd4a8d81e2fee4d859da0951b65ac44e72/kingres/README.md)
+- [Official source](https://github.com/KingresDB/Kingres/blob/kingres-0.2.1-pg19/contrib/kingres_sketch/README.md)
+- [Official source](https://github.com/KingresDB/Kingres/blob/kingres-0.2.1-pg19/contrib/kingres_sketch/kingres_sketch.control)
+- [Official source](https://github.com/KingresDB/Kingres/blob/kingres-0.2.1-pg19/contrib/kingres_sketch/kingres_sketch--1.0.sql)
+- [Official source](https://github.com/KingresDB/Kingres/blob/kingres-0.2.1-pg19/kingres/README.md)
 
 `kingres_sketch` 1.0 supplies mergeable HyperLogLog distinct counts, Space-Saving frequent-item summaries and t-digest percentiles. Its fixed schema avoids conflicts with other sketch extensions. The reviewed source targets PostgreSQL 18/19 and needs no preload or restart.
 

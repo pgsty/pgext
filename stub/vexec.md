@@ -2,9 +2,9 @@
 
 Sources:
 
-- [README.md](https://github.com/igor-suhorukov/pg_vexec/blob/634d868e85493895b736e6f5afdb669777bba433/README.md)
-- [modules/vexec/vexec--1.0.sql](https://github.com/igor-suhorukov/pg_vexec/blob/634d868e85493895b736e6f5afdb669777bba433/modules/vexec/vexec--1.0.sql)
-- [modules/vexec/vexec.control](https://github.com/igor-suhorukov/pg_vexec/blob/634d868e85493895b736e6f5afdb669777bba433/modules/vexec/vexec.control)
+- [README.md](https://github.com/igor-suhorukov/pg_vexec/blob/32f5700ac8393b57be24459bfcb8373410ea97b6/README.md)
+- [modules/vexec/vexec--1.0.sql](https://github.com/igor-suhorukov/pg_vexec/blob/32f5700ac8393b57be24459bfcb8373410ea97b6/modules/vexec/vexec--1.0.sql)
+- [modules/vexec/vexec.control](https://github.com/igor-suhorukov/pg_vexec/blob/32f5700ac8393b57be24459bfcb8373410ea97b6/modules/vexec/vexec.control)
 
 `vexec` plans and executes batches inside PostgreSQL 19. It can use the PostgreSQL planner or the separately installed ORCA integration. Unsupported expressions fall back to PostgreSQL evaluation; the Cloudberry storage and interconnect integrations have additional fork-specific requirements.
 

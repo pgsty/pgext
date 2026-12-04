@@ -2,12 +2,12 @@
 
 Sources:
 
-- [pg/README.md](https://github.com/KimYuki3/kci-vec-src/blob/4e03ffed84429defc1aa02629e93f1a7bfd08fca/pg/README.md)
-- [pg/kci_vec_pg.control](https://github.com/KimYuki3/kci-vec-src/blob/4e03ffed84429defc1aa02629e93f1a7bfd08fca/pg/kci_vec_pg.control)
-- [pg/kci_vec_pg--0.3.sql](https://github.com/KimYuki3/kci-vec-src/blob/4e03ffed84429defc1aa02629e93f1a7bfd08fca/pg/kci_vec_pg--0.3.sql)
-- [LICENSE](https://github.com/KimYuki3/kci-vec-src/blob/4e03ffed84429defc1aa02629e93f1a7bfd08fca/LICENSE)
+- [pg/README.md](https://github.com/KimYuki3/kci-vec-src/blob/v0.2.25/pg/README.md)
+- [pg/kci_vec_pg.control](https://github.com/KimYuki3/kci-vec-src/blob/v0.2.25/pg/kci_vec_pg.control)
+- [pg/kci_vec_pg--0.3.sql](https://github.com/KimYuki3/kci-vec-src/blob/v0.2.25/pg/kci_vec_pg--0.3.sql)
+- [LICENSE](https://github.com/KimYuki3/kci-vec-src/blob/v0.2.25/LICENSE)
 
-`kci_vec_pg` exposes KCI-Vec approximate nearest-neighbor search through SQL functions. SQL version 0.3 is a prototype tested on PostgreSQL 15–17 on Linux x86-64. Its source uses the PolyForm Noncommercial 1.0.0 license. Vector index images are external files, so backups and standby operation require explicit handling.
+`kci_vec_pg` exposes KCI-Vec approximate nearest-neighbor search through SQL functions. SQL version 0.3 is a prototype tested on PostgreSQL 15–17 on Linux x86-64. The reviewed library is 0.2.25 while SQL remains 0.3. The library has used MIT since 0.2.15; releases through 0.2.14 retain their original PolyForm terms. Vector index images are external files, so backups and standby operation require explicit handling.
 
 ### Build and Search
 
@@ -47,3 +47,7 @@ Changing preload requires a restart; retain existing library entries. The ordina
 Images under `$PGDATA/kci_vec/` are outside WAL and `pg_dump`, and are not encrypted by the extension. A restored database or standby must rebuild its local image with `kci_vec_materialize()`; searches reject a missing or outdated image. `kci_vec_image_here()` checks local presence. Builds and refreshes run only on the primary.
 
 Call `kci_vec_drop()` before removing the extension because dropping it does not remove images. The documented upgrade procedure installs new files, restarts PostgreSQL and runs `ALTER EXTENSION kci_vec_pg UPDATE`. NULL IDs or vectors are skipped. Very selective filters may need more probes or an exact SQL search. Interfaces and catalog tables may change while this remains a prototype.
+
+### Probe Settings and Current Validation
+
+`nprobe = 0` selects a single-threaded exact scan; the default `nprobe = 32` remains approximate. Version 0.2.25 fixes duplicate-vector scoring and tie handling. Performance on larger inputs remains unproven; validate correctness, recall and resource cost with your own data rather than treating the library version or exact mode as a scalability guarantee.

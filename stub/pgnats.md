@@ -2,13 +2,15 @@
 
 Sources:
 
-- [Upstream README](https://github.com/luxms/pgnats/blob/8f766d2467f353132f17e82e568fb0af14173a09/README.md)
-- [Installation guide](https://github.com/luxms/pgnats/blob/8f766d2467f353132f17e82e568fb0af14173a09/INSTALL.md)
-- [Extension control file](https://github.com/luxms/pgnats/blob/8f766d2467f353132f17e82e568fb0af14173a09/pgnats.control)
-- [Extension Cargo manifest](https://github.com/luxms/pgnats/blob/8f766d2467f353132f17e82e568fb0af14173a09/Cargo.toml)
-- [Version 1.1.0 upgrade SQL](https://github.com/luxms/pgnats/blob/8f766d2467f353132f17e82e568fb0af14173a09/sql/pgnats--1.0.0--1.1.0.sql)
+- [sql/pgnats--1.1.1--2.0.0.sql](https://github.com/luxms/pgnats/blob/b3f88e335fad2210c26e280e0d341c968f4d5b76/sql/pgnats--1.1.1--2.0.0.sql)
 
-- [1.1.1 changelog](https://github.com/luxms/pgnats/blob/8f766d2467f353132f17e82e568fb0af14173a09/CHANGELOG.md)
+- [Upstream README](https://github.com/luxms/pgnats/blob/b3f88e335fad2210c26e280e0d341c968f4d5b76/README.md)
+- [Installation guide](https://github.com/luxms/pgnats/blob/b3f88e335fad2210c26e280e0d341c968f4d5b76/INSTALL.md)
+- [Extension control file](https://github.com/luxms/pgnats/blob/b3f88e335fad2210c26e280e0d341c968f4d5b76/pgnats.control)
+- [Extension Cargo manifest](https://github.com/luxms/pgnats/blob/b3f88e335fad2210c26e280e0d341c968f4d5b76/Cargo.toml)
+- [Version 1.1.0 upgrade SQL](https://github.com/luxms/pgnats/blob/b3f88e335fad2210c26e280e0d341c968f4d5b76/sql/pgnats--1.0.0--1.1.0.sql)
+
+- [1.1.1 changelog](https://github.com/luxms/pgnats/blob/b3f88e335fad2210c26e280e0d341c968f4d5b76/CHANGELOG.md)
 
 `pgnats` connects SQL functions to a NATS server for publish/request messaging, JetStream, key-value storage, object storage, and optional subject subscriptions. Preloading is specifically required for `nats_subscribe` and `nats_unsubscribe` background-worker support:
 
@@ -33,10 +35,14 @@ SELECT nats_publish_jsonb(
 SELECT nats_request_text('service.echo', 'ping', 1000);
 ```
 
-### Build and privilege boundaries
+### Compatibility and Privileges
 
-Version `1.1.1` has Cargo features for PostgreSQL 14 through 18. Build features control whether subscription, key-value, and object-store APIs are present; the default build enables all three. Subscription callbacks must accept one `bytea` argument. The SQL functions can send data, invoke callbacks, and access external NATS storage, so restrict `EXECUTE`, use NATS-side ACLs, and configure TLS certificate paths where required. The extension enforces at most one `pgnats_fdw` server per database.
+Version2.0.0 supports PostgreSQL15–18; PostgreSQL14 needs an older release. The SQL API is unchanged. Subscription callbacks accept one bytea argument; subscription, key-value and object-store functions depend on build features. Restrict EXECUTE and NATS-side ACLs, and configure TLS as needed. Only one pgnats_fdw server is allowed per database.
 
-### 1.1.1 Dependency Security Update
+### Upgrade to 2.0.0
 
-The 1.1.1 release updates the NATS client and supporting dependencies for security fixes; its SQL schema is unchanged. New source builds require Rust 1.88 or later. Install matching binaries, restart PostgreSQL when using subscription workers, and run `ALTER EXTENSION pgnats UPDATE TO '1.1.1'` in each enabled database. PostgreSQL support remains 14–18.
+The release uses Luxms' pgrx0.20.1 fork and updates security-sensitive dependencies. Install matching binaries for the PostgreSQL major and restart PostgreSQL to replace loaded libraries and subscription workers. An explicit1.1.1-to2.0.0 SQL upgrade is included:
+
+```sql
+ALTER EXTENSION pgnats UPDATE TO '2.0.0';
+```

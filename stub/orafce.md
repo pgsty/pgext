@@ -2,13 +2,14 @@
 
 Sources:
 
-- [README.asciidoc](https://github.com/orafce/orafce/blob/542aed2e0297898cc9844fede3c4452f894b37ed/README.asciidoc)
-- [orafce.control](https://github.com/orafce/orafce/blob/542aed2e0297898cc9844fede3c4452f894b37ed/orafce.control)
-- [orafce--4.17.sql](https://github.com/orafce/orafce/blob/542aed2e0297898cc9844fede3c4452f894b37ed/orafce--4.17.sql)
-- [orafce--4.16--4.17.sql](https://github.com/orafce/orafce/blob/542aed2e0297898cc9844fede3c4452f894b37ed/orafce--4.16--4.17.sql)
-- [file.c](https://github.com/orafce/orafce/blob/542aed2e0297898cc9844fede3c4452f894b37ed/file.c)
+- [README.asciidoc](https://github.com/orafce/orafce/blob/VERSION_4_17_3/README.asciidoc)
+- [orafce.control](https://github.com/orafce/orafce/blob/VERSION_4_17_3/orafce.control)
+- [orafce--4.17.sql](https://github.com/orafce/orafce/blob/VERSION_4_17_3/orafce--4.17.sql)
+- [orafce--4.16--4.17.sql](https://github.com/orafce/orafce/blob/VERSION_4_17_3/orafce--4.16--4.17.sql)
+- [file.c](https://github.com/orafce/orafce/blob/VERSION_4_17_3/file.c)
+- [PGXN 4.17.3](https://pgxn.org/dist/orafce/4.17.3/)
 
-`orafce` provides Oracle-compatible functions, types and utility packages. Distribution 4.17.1 uses control and SQL extension version 4.17; the two numbers describe different layers.
+`orafce` provides Oracle-compatible functions, types and utility packages. Distribution 4.17.3 uses control and SQL extension version 4.17; the two numbers describe different layers.
 
 ### Core Workflow
 

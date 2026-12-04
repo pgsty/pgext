@@ -1,11 +1,14 @@
-
-
-
 ## 用法
 
-来源：[README](https://github.com/ringsaturn/pg-tzf/blob/v0.3.0/README.md)、[v0.3.0 release](https://github.com/ringsaturn/pg-tzf/releases/tag/v0.3.0)
+来源：
 
-`tzf` 是一个 PostgreSQL 扩展，用于根据经纬度坐标快速查找 timezone。pgext catalog 将 package `pg_tzf` 映射到 extension `tzf`，并记录版本 `0.3.0`，覆盖 PostgreSQL 14-18。
+- [README](https://github.com/ringsaturn/pg-tzf/blob/v0.4.0/README.md)
+- [Control](https://github.com/ringsaturn/pg-tzf/blob/v0.4.0/tzf.control)
+- [Cargo](https://github.com/ringsaturn/pg-tzf/blob/v0.4.0/Cargo.toml)
+- [Rust API](https://github.com/ringsaturn/pg-tzf/blob/v0.4.0/src/lib.rs)
+- [Release](https://github.com/ringsaturn/pg-tzf/releases/tag/v0.4.0)
+
+`tzf` 0.4.0 根据经纬度查询时区名称。源码包名为 `pg_tzf`，SQL 扩展名为 `tzf`。当前版本支持 PostgreSQL 15–19，PostgreSQL 14 由较早发行版支持。安装需要超级用户，无需预加载或重启。
 
 ### 创建扩展
 
@@ -54,9 +57,7 @@ SELECT unnest(
 ) AS timezones;
 ```
 
-### 说明
 
-- 上游 README 记录支持 PostgreSQL 14 到 18 builds。
-- 预构建 release tarballs 包含 `tzf.so`、`tzf.control` 和 `tzf--<version>.sql`。
-- 当前 README 仍指向 `sql/tzf.sql` 中的完整 schema，并包含上面四个查询函数的 benchmark 数字。
-- 上游 v0.3.0 增加基于 city-json 的 timezone lookup query 测试和依赖更新；SQL API 仍是上面四个 lookup functions。
+### 兼容性
+
+坐标顺序为经度在前、纬度在后；批量数组须逐项对应。0.4.0 使用 pgrx 0.20.1 新增 PostgreSQL 19 支持，上述四个查询 API 保持可用。选择与服务器主版本匹配的制品。

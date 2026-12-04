@@ -2,20 +2,17 @@
 
 来源：
 
-- [官方安装指南](https://github.com/trickle-labs/pg-ripple/blob/31d4a2c97484988958ba986e5c5302fa24f0abbe/docs/src/getting-started/installation.md)
-- [官方五分钟教程](https://github.com/trickle-labs/pg-ripple/blob/31d4a2c97484988958ba986e5c5302fa24f0abbe/docs/src/getting-started/hello-world.md)
-- [官方扩展控制文件](https://github.com/trickle-labs/pg-ripple/blob/31d4a2c97484988958ba986e5c5302fa24f0abbe/pg_ripple.control)
+- [官方安装指南](https://github.com/trickle-labs/pg-ripple/blob/57bc06d7790f7337341027790a1775e268f0a58a/docs/src/getting-started/installation.md)
+- [官方五分钟教程](https://github.com/trickle-labs/pg-ripple/blob/57bc06d7790f7337341027790a1775e268f0a58a/docs/src/getting-started/hello-world.md)
+- [官方扩展控制文件](https://github.com/trickle-labs/pg-ripple/blob/57bc06d7790f7337341027790a1775e268f0a58a/pg_ripple.control)
 
-`pg_ripple` 是面向 PostgreSQL 18 的 RDF 知识图谱引擎，支持 SPARQL 查询、SHACL 校验、Datalog 推理、联邦查询与图分析。图数据存储在 PostgreSQL 内；本次复核的版本为 `0.128.0`，安装需要超级用户。
+`pg_ripple` 是面向 PostgreSQL 18 的 RDF 知识图谱引擎，支持 SPARQL 查询、SHACL 校验、Datalog 推理、联邦查询与图分析。图数据存储在 PostgreSQL 内；本次复核的版本为 `0.136.0`，安装需要超级用户。
 
 ### 核心流程
 
-HTAP 合并工作进程和共享内存字典缓存要求预加载。添加库、重启 PostgreSQL、创建扩展，然后加载 RDF 并查询。
+HTAP 合并工作进程和共享内存字典缓存要求预加载。将扩展名追加到现有的 `shared_preload_libraries` 列表并重启 PostgreSQL，然后运行以下 SQL。
 
 ```sql
-ALTER SYSTEM SET shared_preload_libraries = 'pg_ripple';
--- Restart PostgreSQL before continuing.
-
 CREATE EXTENSION pg_ripple;
 
 SELECT pg_ripple.register_prefix('ex', 'http://example.org/');

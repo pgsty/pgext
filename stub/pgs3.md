@@ -2,14 +2,14 @@
 
 Sources:
 
-- [Official release v0.1.1](https://github.com/pgsty/pgs3/releases/tag/v0.1.1)
-- [Official README v0.1.1](https://github.com/pgsty/pgs3/blob/v0.1.1/README.md)
-- [Extension control file](https://github.com/pgsty/pgs3/blob/v0.1.1/pgs3.control)
-- [Configuration reference](https://github.com/pgsty/pgs3/blob/v0.1.1/docs/guc.md)
-- [Operations guide](https://github.com/pgsty/pgs3/blob/v0.1.1/docs/operations.md)
-- [Known limitations](https://github.com/pgsty/pgs3/blob/v0.1.1/docs/known-limitations.md)
+- [Official release v0.1.2](https://github.com/pgsty/pgs3/releases/tag/v0.1.2)
+- [Official README v0.1.2](https://github.com/pgsty/pgs3/blob/v0.1.2/README.md)
+- [Extension control file](https://github.com/pgsty/pgs3/blob/v0.1.2/pgs3.control)
+- [Configuration reference](https://github.com/pgsty/pgs3/blob/v0.1.2/docs/guc.md)
+- [Operations guide](https://github.com/pgsty/pgs3/blob/v0.1.2/docs/operations.md)
+- [Known limitations](https://github.com/pgsty/pgs3/blob/v0.1.2/docs/known-limitations.md)
 
-`pgs3` 0.1.1 turns one PostgreSQL database into a path-style S3-compatible endpoint. PostgreSQL background workers authenticate SigV4 requests and execute versioned object operations against ordinary SQL tables, so object metadata, payloads, authorization, WAL, physical backup, and recovery remain inside PostgreSQL. It targets PostgreSQL 17 and 18 and remains early-alpha software.
+`pgs3` 0.1.2 turns one PostgreSQL database into a path-style S3-compatible endpoint. PostgreSQL background workers authenticate SigV4 requests and execute versioned object operations against ordinary SQL tables, so object metadata, payloads, authorization, WAL, physical backup, and recovery remain inside PostgreSQL. It targets PostgreSQL 17–19 and remains early-alpha software.
 
 ### Core Workflow
 
@@ -69,6 +69,15 @@ SigV4 requires reversibly stored secrets, so database backups and replicas conta
 
 ### Compatibility and Limitations
 
-The packaged and upstream-supported paths are PostgreSQL 17 and 18 with pgrx 0.19.2. Version 0.1.1 includes the tested `0.1.0 -> 0.1.1` extension upgrade edge.
+Upstream 0.1.2 supports PostgreSQL 17–19 with pgrx 0.20.1. It supplies the `0.1.0 -> 0.1.1 -> 0.1.2` upgrade chain and preserves existing SQL objects and data. Binaries built against PostgreSQL 17.12 or 18.7 headers require at least those minor releases.
 
 `pgs3` is not a general-purpose production S3 replacement. Virtual-host addressing, built-in TLS, IAM or bucket-policy languages, ACLs, lifecycle rules, and cross-database routing are not implemented. Small-object GET/PUT targets and the 100,000-object Fork target are not met, and full-object GET currently materializes the response in memory. Set a deployment-specific object-size limit and review the upstream limitations before exposing an endpoint.
+
+### Upgrade to 0.1.2
+
+Install the matching library and generated installation/update SQL files, then restart PostgreSQL and update every database containing the extension:
+
+```sql
+ALTER EXTENSION pgs3 UPDATE;
+SELECT pgs3.extension_version();
+```

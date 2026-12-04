@@ -2,36 +2,23 @@
 
 Sources:
 
-- [Official README](https://github.com/RekGRpth/pg_mupdf/blob/a15db6ca07c5e95b8f2d78fe92774c659a3f3c54/README.md)
-- [Official extension SQL](https://github.com/RekGRpth/pg_mupdf/blob/a15db6ca07c5e95b8f2d78fe92774c659a3f3c54/pg_mupdf--1.0.sql)
-- [Official C implementation](https://github.com/RekGRpth/pg_mupdf/blob/a15db6ca07c5e95b8f2d78fe92774c659a3f3c54/pg_mupdf.c)
+- [Release README](https://github.com/RekGRpth/pg_mupdf/blob/d04111443519099bc68e3b3fdc55228fd4d16963/README.md)
+- [Extension control](https://github.com/RekGRpth/pg_mupdf/blob/d04111443519099bc68e3b3fdc55228fd4d16963/pg_mupdf.control)
+- [Version 2.0 install SQL](https://github.com/RekGRpth/pg_mupdf/blob/d04111443519099bc68e3b3fdc55228fd4d16963/pg_mupdf--2.0.sql)
+- [Upgrade from 1.0](https://github.com/RekGRpth/pg_mupdf/blob/d04111443519099bc68e3b3fdc55228fd4d16963/pg_mupdf--1.0--2.0.sql)
 
-`pg_mupdf` runs MuPDF inside a PostgreSQL backend to convert document text, especially HTML, into a binary output such as PDF. It offers a single synchronous conversion function; fetching remote HTML and saving the returned bytes are separate application concerns.
+`pg_mupdf` converts HTML into PDF inside the PostgreSQL backend. Upstream tested PostgreSQL 9.4 through 19 and requires MuPDF 1.24 or later.
 
-### Core Workflow
+### Basic use
 
 ```sql
 CREATE EXTENSION pg_mupdf;
 
-WITH rendered AS (
-  SELECT mupdf(
-    '<html><body><h1>Quarterly report</h1></body></html>',
-    input_type := 'html',
-    output_type := 'pdf',
-    options := 'compress',
-    range := '1-N'
-  ) AS pdf
-)
-SELECT octet_length(pdf), left(encode(pdf, 'hex'), 8) AS signature
-FROM rendered;
+SELECT octet_length(mupdf('<h1>Report</h1>'::text)) AS pdf_bytes;
 ```
 
-Retrieve the resulting `bytea` through a binary-safe database driver and write those bytes as the output file. PostgreSQL `COPY ... FORMAT binary` adds the PostgreSQL binary-copy envelope and does not by itself create a raw PDF file.
+The function returns `bytea`. Read the bytes through a database client to save the file. Upgrade an existing 1.0 installation with `ALTER EXTENSION pg_mupdf UPDATE`. Version 2.0 accepts both `text` and `bytea`. Text is converted to UTF-8 in databases with a declared encoding. Binary input preserves the original bytes.
 
-### Function Reference
+### Runtime behavior
 
-`mupdf(data text, input_type text DEFAULT 'html', output_type text DEFAULT 'pdf', options text DEFAULT '', range text DEFAULT '1-N')` opens the input through MuPDF's registered document handlers, renders the selected page range, and returns the writer output as `bytea`. The accepted type names, writer options, and page-range grammar come from the linked MuPDF build, so validate them against the packaged library.
-
-### Operational Boundaries
-
-Conversion runs in the calling backend and the implementation creates an unlimited MuPDF store. Apply strict input-size, page-count, output-size, timeout, and concurrency limits outside the function; otherwise complex or malicious content can exhaust a database worker's CPU or memory. Keep MuPDF patched, because the database process parses attacker-controlled document formats in-process. Pass all arguments as non-NULL, test error cleanup and the actual linked MuPDF version, and do not grant the function broadly until document trust, HTML resource behavior, fonts, output fidelity, and failure isolation have been reviewed.
+Superusers can limit input parsers with `pg_mupdf.document_handlers`, which defaults to `html,xhtml`. The per-call `pg_mupdf.memory_limit` defaults to `1GB`. Setting it to `0` removes the limit. Both overloads grant execution to `PUBLIC` by default.

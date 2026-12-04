@@ -63,6 +63,6 @@ PL/Ruby 提供 PostgreSQL 的服务器编程接口，用于执行 SQL、使用�
 
 - `plruby` 是不受信任的语言。Ruby 3 没有安全的进程内沙箱，因此只有超级用户可以创建 PL/Ruby 函数，代码会以 PostgreSQL 服务器进程的操作系统权限执行。
 - 请将所有 PL/Ruby 源码当作特权服务器代码进行审查。绝不能允许租户或普通应用角色提交任意 Ruby 代码。
-- 上游 v2.5.0 支持 PostgreSQL 11-18 和 Ruby 3.x。当前 Pigsty 软件包面向 PostgreSQL 14-18。
+- 上游 v2.5.0 支持 PostgreSQL 11-18 和 Ruby 3.x。当前 Pigsty 软件包面向 PostgreSQL 15–18。
 - 不要求设置 `shared_preload_libraries`。服务器端库被替换后，现有会话必须重新连接，才能确保新的运行时已经生效。
 - `jsonb_plruby`、`hstore_plruby` 和 `ltree_plruby` 是配套转换扩展。函数必须显式声明 `TRANSFORM FOR TYPE ...`，才能接收原生 Ruby 结构，而不是走常规 datum 包装器/转换路径。

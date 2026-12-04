@@ -59,4 +59,4 @@ For each foreign key, the lookup function follows the referenced row and the rev
 - The generated bodies use `SELECT *`, so column-level `SELECT` grants do not combine cleanly with them. Row-level security continues to apply.
 - Put relation functions in `FROM` for plan-sensitive queries. Attribute notation in a select list becomes a `ProjectSet`, and `NOT EXISTS (SELECT FROM relation_function(row))` can remain a correlated probe instead of becoming the equivalent anti-join.
 - Queries depend on generated functions just as they depend on views. Run `relation_sql('sync')` in the migration path when not using the event trigger.
-- Upstream requires PostgreSQL 11 or later; Pigsty packages cover PostgreSQL 14–18.
+- Upstream requires PostgreSQL 11 or later; Pigsty packages cover PostgreSQL 15–19.

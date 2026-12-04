@@ -2,9 +2,11 @@
 
 来源：
 
-- [当前版本资料](https://api.pgxn.org/src/plpgsql_check/plpgsql_check-2.11.0/README.md)
-- [当前版本资料](https://api.pgxn.org/src/plpgsql_check/plpgsql_check-2.11.0/plpgsql_check.control)
-- [安装 SQL](https://api.pgxn.org/src/plpgsql_check/plpgsql_check-2.11.0/plpgsql_check--2.11.sql)
+- [2.11.3 distribution](https://pgxn.org/dist/plpgsql_check/2.11.3/)
+
+- [当前版本资料](https://api.pgxn.org/src/plpgsql_check/plpgsql_check-2.11.3/README.md)
+- [当前版本资料](https://api.pgxn.org/src/plpgsql_check/plpgsql_check-2.11.3/plpgsql_check.control)
+- [安装 SQL](https://api.pgxn.org/src/plpgsql_check/plpgsql_check-2.11.3/plpgsql_check--2.11.sql)
 
 - [README.md](https://github.com/okbob/plpgsql_check/blob/9a5c0ec4babebd5eb8e0db104c54f7ddb43fcc07/README.md)
 - [Control](https://github.com/okbob/plpgsql_check/blob/9a5c0ec4babebd5eb8e0db104c54f7ddb43fcc07/plpgsql_check.control)
@@ -202,4 +204,8 @@ SET plpgsql_check.profiler_show_dynquery_query_id = on;
 
 ### 2.11.0 升级
 
-当前分发版本 2.11.0 使用 SQL 扩展版本 `2.11`。新增纯表达式中标签使用的警告，以及赋值给 SEARCH_PATH 的安全检查，并修正若干误报。发行包提供安装 SQL，但没有 `ALTER EXTENSION UPDATE` 迁移脚本。从 `2.10` 迁移时，应检查依赖对象并演练扩展重建；不能假定存在原地升级路径，也不能盲目使用 `DROP ... CASCADE`。替换库后，重新连接加载过旧库的会话；共享预加载实例需要重启。
+当前分发版本 2.11.3 使用 SQL 扩展版本 `2.11`。新增纯表达式中标签使用的警告，以及赋值给 SEARCH_PATH 的安全检查，并修正若干误报。发行包提供安装 SQL，但没有 `ALTER EXTENSION UPDATE` 迁移脚本。从 `2.10` 迁移时，应检查依赖对象并演练扩展重建；不能假定存在原地升级路径，也不能盲目使用 `DROP ... CASCADE`。替换库后，重新连接加载过旧库的会话；共享预加载实例需要重启。
+
+### 2.11.3 分发版本
+
+分发版本2.11.3 修复检查函数时可能发生的崩溃。SQL 扩展版本仍为 `2.11`；安装匹配的库并重新连接相关会话，使用共享预加载时需重启。不存在升级至2.11.3的 SQL 路径，此处也不代表软件包版本已更新。

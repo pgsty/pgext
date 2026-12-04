@@ -2,8 +2,8 @@
 
 Sources:
 
-- [Upstream source 1](https://github.com/dbgreen/pg_scalpel/blob/3233758db18b2b664360037a43098a114799846f/README.md)
-- [Upstream source 2](https://github.com/dbgreen/pg_scalpel/blob/3233758db18b2b664360037a43098a114799846f/pg_scalpel.control)
+- [Upstream README](https://github.com/dbgreen/pg_scalpel/blob/67003865075fdfc65a302bbd167e05565030fc33/README.md)
+- [Extension control file](https://github.com/dbgreen/pg_scalpel/blob/67003865075fdfc65a302bbd167e05565030fc33/pg_scalpel.control)
 
 `pg_scalpel` 0.1 exposes a Janet interpreter inside a PostgreSQL 19 Linux x86-64 backend for debugging and instrumentation.
 

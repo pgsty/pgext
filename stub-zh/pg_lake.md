@@ -2,6 +2,10 @@
 
 来源：
 
+- [Release 3.7.2](https://github.com/Snowflake-Labs/pg_lake/releases/tag/v3.7.2)
+- [Release 3.7.3](https://github.com/Snowflake-Labs/pg_lake/releases/tag/v3.7.3)
+- [Control 3.7.3](https://github.com/Snowflake-Labs/pg_lake/blob/v3.7.3/pg_lake/pg_lake.control)
+
 - [3.7.0 pg_lake.control](https://github.com/Snowflake-Labs/pg_lake/blob/v3.7.0/pg_lake/pg_lake.control)
 - [3.7.0 v3.7.0](https://github.com/Snowflake-Labs/pg_lake/releases/tag/v3.7.0)
 - [3.7.0 table-options.md](https://github.com/Snowflake-Labs/pg_lake/blob/v3.7.0/docs/table-options.md)
@@ -24,10 +28,12 @@
 
 - [Upstream 3.6.0](https://github.com/Snowflake-Labs/pg_lake/releases/tag/v3.6.0)
 - [3.5 to 3.6 SQL](https://github.com/Snowflake-Labs/pg_lake/blob/v3.6.0/pg_lake/pg_lake--3.5--3.6.sql)
+- [Release 3.7.4](https://github.com/Snowflake-Labs/pg_lake/releases/tag/v3.7.4)
+- [Control 3.7.4](https://github.com/Snowflake-Labs/pg_lake/blob/v3.7.4/pg_lake/pg_lake.control)
 
 `pg_lake` 是 Snowflake PostgreSQL 湖仓套件的顶层扩展。它会安装查询对象存储文件和创建事务型 Iceberg 表所需的表访问、Iceberg、COPY、查询引擎、扩展基础设施和映射组件。PostgreSQL 扩展负责查询规划与事务协调，独立的本地 `pgduck_server` 进程则使用 DuckDB 执行向量化计算。
 
-下述软件包启动示例保留已有 `3.5.3` 路径。本次核验的上游发布为 `3.6.0`，SQL 版本为 `3.6`，支持 PostgreSQL 16–19；这不代表 3.6 软件包已提供。动态库与查询服务器应使用同一发布版本。
+下述软件包启动示例保留已有 `3.5.3` 路径。本次核验的上游发布为 `3.7.4`，SQL 版本为 `3.7`，支持 PostgreSQL 16–19；这不代表对应软件包已经提供。动态库与查询服务器应使用同一发布版本。
 
 ### 启动打包版服务栈
 
@@ -196,6 +202,14 @@ ORDER BY extname;
 
 ### 上游 3.7.0
 
-当前核对的发行版为 3.7.0，本组件的控制版本为 3.7。前面的旧版本章节描述历史行为和软件包示例。应使用匹配的库与 `pgduck_server` 协同升级整个扩展族，重启持有旧代码的进程，并执行提供的扩展升级脚本，将 SQL 版本更新至 3.7。这不代表相应软件包已经可用。
+3.7.0 发行版将本组件的控制版本更新为 3.7。前面的旧版本章节描述历史行为和软件包示例。应使用匹配的库与 `pgduck_server` 协同升级整个扩展族，重启持有旧代码的进程，并执行提供的扩展升级脚本，将 SQL 版本更新至 3.7。这不代表相应软件包已经可用。
 
 新挂接的只读 `catalog = 'snowflake'` 表默认启用 `lowercase_column_names`，该选项在建表时固定，大小写折叠冲突会报错。对于 PostgreSQL 17+ 的无限间隔，`out_of_range_values = 'error'` 会拒绝写入，`clamp` 则静默保存为 NULL。启用前应评估这种信息丢失。
+
+### 上游 3.7.2 与 3.7.3
+
+3.7.2 修复了 PostgreSQL 18.7 导致的 Iceberg UPDATE/DELETE 故障，纠正 DELETE RETURNING 元组处理，并回移了读取和裁剪修复。3.7.3 修复以 NULL 字段 ID 匹配嵌套字段的问题，并在 DELETE 时释放逐行的值数组与空值数组。应部署相互匹配的扩展库和 `pgduck_server`；这些补丁保留 SQL 版本 3.7，因此仅凭 `extversion` 无法确定是否已安装修复。
+
+### 上游 3.7.4
+
+3.7.4 拒绝 COPY TO 查询中嵌套的 `SELECT INTO`。各家族扩展仍使用自身的 SQL 版本，本次十个组件的 control 均为 3.7；应部署匹配的库与查询服务器，而不是请求不存在的 SQL 版本 3.7.4。

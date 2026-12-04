@@ -2,12 +2,12 @@
 
 来源：
 
-- [官方 README](https://github.com/evoludigit/jsonb_delta/blob/e3ed58ca75b22cdef187674ff0447ab47d77091b/README.md)
-- [控制文件](https://github.com/evoludigit/jsonb_delta/blob/e3ed58ca75b22cdef187674ff0447ab47d77091b/jsonb_delta.control)
-- [版本化 SQL](https://github.com/evoludigit/jsonb_delta/blob/e3ed58ca75b22cdef187674ff0447ab47d77091b/sql/jsonb_delta--0.3.1.sql)
-- [变更日志](https://github.com/evoludigit/jsonb_delta/blob/e3ed58ca75b22cdef187674ff0447ab47d77091b/CHANGELOG.md)
+- [官方 README](https://github.com/evoludigit/jsonb_delta/blob/32e7fd6bc724ffec31350fc3d02dbf50050d832f/README.md)
+- [控制文件](https://github.com/evoludigit/jsonb_delta/blob/32e7fd6bc724ffec31350fc3d02dbf50050d832f/jsonb_delta.control)
+- [版本化 SQL](https://github.com/evoludigit/jsonb_delta/blob/32e7fd6bc724ffec31350fc3d02dbf50050d832f/sql/jsonb_delta--0.3.2.sql)
+- [变更日志](https://github.com/evoludigit/jsonb_delta/blob/32e7fd6bc724ffec31350fc3d02dbf50050d832f/CHANGELOG.md)
 
-`jsonb_delta` 0.3.1 提供 JSONB 变更集、按键编辑数组及合并函数。函数返回新的 JSONB 值；保存结果仍然使用普通 PostgreSQL 行更新与 MVCC。
+`jsonb_delta` 0.3.2 提供 JSONB 变更集、按键编辑数组及合并函数。函数返回新的 JSONB 值；保存结果仍然使用普通 PostgreSQL 行更新与 MVCC。
 
 ### 核心流程
 
@@ -39,4 +39,4 @@ SELECT jsonb_array_update_where(
 
 扩展不可重定位。大多数变换函数具有不可变、严格及并行安全属性；具体签名应以版本化 SQL 为准，尤其注意可选参数。每个变更集最多包含 10,000 次操作，路径最多包含 1,000 个段；整数增量溢出会报错。
 
-0.3.0 修复了按数值匹配、文本/UUID 批量键及标识符精度问题。0.3.1 保持相同的编译行为，SQL 升级只推进版本标签。更早的安装可经过 0.2.0 和 0.3.0 升级。执行 SQL 升级前应安装匹配的二进制，并替换已加载旧库的会话。
+0.3.0 修复了按数值匹配、文本/UUID 批量键及标识符精度问题。0.3.2 新增 PostgreSQL 18 发布包。SQL 升级仅更新版本号，函数签名和行为与 0.3.1 一致。更早的安装可经过 0.2.0 和 0.3.0 升级。执行 SQL 升级前应安装匹配的二进制，并替换已加载旧库的会话。

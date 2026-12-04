@@ -1,31 +1,28 @@
-
-
-
 ## Usage
 
-> [pre_prepare: Pre Prepare your Statement server side](https://github.com/dimitri/preprepare)
+Sources:
 
-pre_prepare automatically prepares SQL statements at connection time so clients can directly use `EXECUTE` without calling `PREPARE` first.
+- [README](https://github.com/dimitri/preprepare/blob/v0.10/README.asciidoc)
+- [Control](https://github.com/dimitri/preprepare/blob/v0.10/pre_prepare.control)
+- [SQL](https://github.com/dimitri/preprepare/blob/v0.10/pre_prepare.sql)
+- [C source](https://github.com/dimitri/preprepare/blob/v0.10/pre_prepare.c)
+- [Makefile](https://github.com/dimitri/preprepare/blob/v0.10/Makefile)
+- [v0.10 release](https://github.com/dimitri/preprepare/releases/tag/v0.10)
+
+`pre_prepare` prepares server-side SQL statements so clients can reuse them with `EXECUTE`. Upstream release 0.10 retains SQL extension version 0.4 and removes support for PostgreSQL older than 9.2. Prepared statements belong to each backend session.
 
 ### Setup
 
-Configure in `postgresql.conf`:
-
-```ini
-preprepare.relation = 'preprepare.statements'
-preprepare.at_init = on    -- auto-prepare on connection (requires local_preload_libraries)
-```
-
-Create a table to store statements:
+Create the extension as a superuser. Ordinary explicit calls need no preload or restart. Create the statement table and grant each intended caller permission to read it; its rows contain complete `PREPARE` statements.
 
 ```sql
+CREATE EXTENSION pre_prepare;
+CREATE SCHEMA preprepare;
 CREATE TABLE preprepare.statements (name text PRIMARY KEY, statement text);
-```
-
-Insert statements (include the full `PREPARE` syntax):
-
-```sql
 INSERT INTO preprepare.statements VALUES ('test', 'prepare test as select 1');
+SET preprepare.relation = 'preprepare.statements';
+SELECT prepare_all();
+EXECUTE test;
 ```
 
 ### Functions
@@ -58,3 +55,9 @@ foo = port=5432 connect_query='SELECT prepare_all();'
 ```
 
 Avoid using `DISCARD ALL` as your `reset_query` (it would deallocate the prepared statements).
+
+### Optional Connection Initialization
+
+To prepare statements when a backend connects, configure `local_preload_libraries` with `pre_prepare`, set `preprepare.relation`, and enable `preprepare.at_init`. Preserve existing library entries. Reload configuration; the behavior applies to new sessions. This is optional and is not a requirement for explicit `prepare_all` calls.
+
+An invalid stored statement during initialization can cause a FATAL connection error. Disable `preprepare.at_init` and reload before retrying. Limit writes to the statement table to trusted maintainers: preparation runs with the connecting role, and SQL is taken directly from that table. `discard` preserves prepared statements but still resets other session state; verify pooler behavior before using it as a reset command.

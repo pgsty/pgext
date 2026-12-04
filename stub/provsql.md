@@ -2,6 +2,10 @@
 
 Sources:
 
+- [CHANGELOG.md](https://github.com/PierreSenellart/provsql/blob/12154cdd250be7fa469b200589d89a350599bb1f/CHANGELOG.md)
+- [provsql.common.control](https://github.com/PierreSenellart/provsql/blob/12154cdd250be7fa469b200589d89a350599bb1f/provsql.common.control)
+- [README.md](https://github.com/PierreSenellart/provsql/blob/12154cdd250be7fa469b200589d89a350599bb1f/README.md)
+
 - [ProvSQL 1.14.0 changelog](https://github.com/PierreSenellart/provsql/blob/v1.14.0/CHANGELOG.md)
 - [1.13.1 to 1.14.0 SQL](https://api.pgxn.org/src/provsql/provsql-1.14.0/sql/upgrades/provsql--1.13.1--1.14.0.sql)
 - [ProvSQL 1.14.0 control](https://api.pgxn.org/src/provsql/provsql-1.14.0/provsql.common.control)
@@ -176,3 +180,13 @@ ALTER EXTENSION provsql UPDATE;
 Version 1.14.0 evaluates independent lineage parts separately and reuses d-DNNFs with the same canonical circuit structure within a session. New settings are `provsql.idp_fold`, `provsql.prob_cache`, and `provsql.prob_cache_size`. Probability results are unchanged, but `provsql.last_eval_method` can now report `fold` or `cache:<method>`.
 
 A method that exceeds its expected budget may be retried with a larger budget. An automatically selected external compiler that runs far too long is stopped and reconsidered; a compiler named explicitly, or the last remaining method, still runs until `statement_timeout`. Reconnect sessions after replacing the preloaded library, then apply the SQL upgrade.
+
+### Version 1.14.1
+
+The current release supports PostgreSQL11–19 and changes `add_provenance` to fill the provenance column during a table rewrite instead of a subsequent UPDATE. Existing UPDATE triggers therefore do not run for that initialization; old REPEATABLE READ snapshots have the visibility boundary of a table rewrite. Plan the operation with its locking and snapshot effects in mind.
+
+It also corrects aggregate conditions and d-tree evaluation. Replace the matching preloaded library, restart PostgreSQL, apply the SQL upgrade and reconnect old sessions. Preserve the separate circuit-store backup described above.
+
+```sql
+ALTER EXTENSION provsql UPDATE TO '1.14.1';
+```
