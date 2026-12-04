@@ -26,6 +26,12 @@ is safe. An occupied ID, an unexpected cache membership, or an ID foreign
 key aborts the transaction. Review the reported object on that target before
 retrying. External consumers that store numeric IDs also need the mapping above.
 
+The packaged baseline also retires `spat`. Its Universe entry and bilingual
+documentation retain ID 9400. A packaged-catalog comparison against v1.8.0
+will show five additions and this one removal. Reconcile the retired package
+and its derived matrix rows in the standalone installation's package workflow.
+A Universe/document-only replica applies the new `packaged` flag in its snapshot.
+
 Continue with the installation's normal guarded catalog import and bilingual
 document synchronization. Center uses its native complete snapshot import,
 publication receipts and derived search and sitemap workflow. Apply ID changes
