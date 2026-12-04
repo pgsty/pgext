@@ -1,4 +1,4 @@
-VERSION ?= v1.8.0
+VERSION ?= $(shell git describe --tags --match 'v[0-9]*' --dirty 2>/dev/null || echo dev)
 COMMIT  := $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
 LD_FLAGS := -s -w -X pgext/cmd.Version=$(VERSION) -X pgext/cmd.Commit=$(COMMIT)
 PGURL   ?= postgres:///data

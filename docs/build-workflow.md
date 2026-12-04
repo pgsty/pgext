@@ -82,7 +82,7 @@ PGUSER=postgres psql -X -v ON_ERROR_STOP=1 -h /tmp -p 5432 -d data -f db/build-t
 ```
 
 This transactional migration is idempotent, preserves historical package and
-extension rows, refreshes the materialized matrix, and invalidates cached
+extension rows, and invalidates cached
 summaries only when targets change. It checks the exact 5 × 16 dimensions.
 Do not use `pgext load pg/os` for this transition: that replacement operation
 uses `TRUNCATE ... CASCADE`. Regenerate site content into a staging directory

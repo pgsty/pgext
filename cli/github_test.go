@@ -55,6 +55,34 @@ func TestGitHubSyncRejectsInvalidURLBeforeSelection(t *testing.T) {
 	if _, err := SyncGitHub(context.Background(), nil, GitHubSyncOptions{BackfillOnly: true}); err == nil {
 		t.Fatal("a cache-only backfill requires a freshness boundary")
 	}
+	if _, err := SyncGitHub(context.Background(), nil, GitHubSyncOptions{Statuses: []string{"typo"}, DryRun: true}); err == nil || !strings.Contains(err.Error(), "--status") {
+		t.Fatalf("expected invalid --status error, got: %v", err)
+	}
+}
+
+func TestGitHubClientFailsOnGraphQLNon200(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/repos/pgvector/pgvector":
+			_, _ = w.Write([]byte(`{"full_name":"pgvector/pgvector","created_at":"2021-04-01T00:00:00Z","stargazers_count":10,"forks_count":1,"watchers_count":10,"subscribers_count":2,"default_branch":"master","archived":false}`))
+		case "/repos/pgvector/pgvector/commits":
+			_, _ = w.Write([]byte(`[{"sha":"abc","html_url":"https://github.com/pgvector/pgvector/commit/abc","commit":{"committer":{"date":"2026-08-01T12:00:00Z"}}}]`))
+		case "/graphql":
+			http.Error(w, `{"message":"Bad credentials"}`, http.StatusUnauthorized)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	client, err := newGitHubClientWithBases(srv.URL, srv.URL+"/graphql", "bad-token", "", 200)
+	if err != nil {
+		t.Fatal(err)
+	}
+	act := client.FetchRepoActivity(context.Background(), "pgvector", "pgvector", "https://github.com/pgvector/pgvector")
+	if act.Status != "error" || !strings.Contains(act.Error, "graphql HTTP 401") {
+		t.Fatalf("expected graphql HTTP 401 error, got status=%q err=%q", act.Status, act.Error)
+	}
 }
 
 func TestGitHubClientRejectsIncompleteMetrics(t *testing.T) {
@@ -129,9 +157,22 @@ func TestGitHubBackfillScopeAndFreshnessIntegration(t *testing.T) {
 		"https://github.com/pgext-review/rum",
 		"https://github.com/pgext-review/pgaudit",
 	}
+	// A PGXN release can postdate the last activity visible on GitHub.
+	if _, err := DB.Exec(ctx, `UPDATE pgext.universe
+		SET last_active = DATE '2026-01-15', last_commit = DATE '2026-01-16',
+		    last_release = DATE '2026-01-19' WHERE name = 'vector'`); err != nil {
+		t.Fatal(err)
+	}
 	universe, extensions, err := backfillGitHubUniverse(ctx, DB, scoped, refreshAfter)
 	if err != nil || universe != 1 || extensions != 1 {
 		t.Fatalf("scoped backfill updated %d Universe and %d Extension rows: %v", universe, extensions, err)
+	}
+	var activeDate string
+	if err := DB.QueryRow(ctx, `SELECT last_active::text FROM pgext.universe WHERE name = 'vector'`).Scan(&activeDate); err != nil {
+		t.Fatal(err)
+	}
+	if activeDate != "2026-01-19" {
+		t.Fatalf("last_active = %s, want preserved release date 2026-01-19", activeDate)
 	}
 	for _, name := range []string{"vector", "pg_cron", "pg_hint_plan", "rum", "pgaudit"} {
 		var stars, watchers, packagedStars int

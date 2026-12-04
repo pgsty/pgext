@@ -505,14 +505,17 @@ func (c *GitHubClient) FetchRepoActivity(ctx context.Context, owner, repo, urlNo
 			return act
 		}
 		audit["graphql_status"] = gStatus
-		if gStatus == http.StatusOK {
-			if err := c.applyGraphQLActivity(&act, gBody); err != nil {
-				act.Status = "error"
-				act.Error = err.Error()
-				return act
-			}
-			audit["graphql"] = json.RawMessage(gBody)
+		if gStatus != http.StatusOK {
+			act.Status = "error"
+			act.Error = fmt.Sprintf("graphql HTTP %d", gStatus)
+			return act
 		}
+		if err := c.applyGraphQLActivity(&act, gBody); err != nil {
+			act.Status = "error"
+			act.Error = err.Error()
+			return act
+		}
+		audit["graphql"] = json.RawMessage(gBody)
 	}
 
 	act.LastReleaseOrTagSource, act.LastReleaseOrTagAt = latestTimeSource(
@@ -731,6 +734,13 @@ func loadGitHubTargets(ctx context.Context, pool *pgxpool.Pool, opts GitHubSyncO
 	if len(opts.Statuses) > 0 && len(statusFilter) == 0 {
 		return nil, fmt.Errorf("--status requires a status")
 	}
+	for status := range statusFilter {
+		switch status {
+		case "missing", "pending", "collecting", "fetched", "rate_limited", "blocked", "error":
+		default:
+			return nil, fmt.Errorf("--status: unknown status %q (want missing, pending, collecting, fetched, rate_limited, blocked, or error)", status)
+		}
+	}
 	urlFilter := make(map[string]struct{}, len(opts.URLs))
 	for _, raw := range opts.URLs {
 		_, _, norm, err := NormalizeGitHubRepo(raw)
@@ -910,7 +920,7 @@ func backfillGitHubUniverse(ctx context.Context, pool *pgxpool.Pool, urls []stri
 	}
 
 	err = tx.QueryRow(ctx, `
-		WITH src AS (
+		WITH observed AS (
 			SELECT u.id, u.name,
 			       g.stargazers_count AS stars,
 			       g.subscribers_count AS watchers,
@@ -918,7 +928,7 @@ func backfillGitHubUniverse(ctx context.Context, pool *pgxpool.Pool, urls []stri
 			       ((g.api_json->>'created_at')::timestamptz AT TIME ZONE 'UTC')::date AS repo_created_at,
 			       coalesce((g.last_commit_at AT TIME ZONE 'UTC')::date, u.last_commit) AS last_commit,
 			       greatest(u.last_release, (g.last_release_or_tag_at AT TIME ZONE 'UTC')::date) AS last_release,
-			       greatest(u.last_active, (g.last_update_at AT TIME ZONE 'UTC')::date) AS last_active,
+			       greatest(u.last_active, (g.last_update_at AT TIME ZONE 'UTC')::date) AS activity_date,
 			       (g.fetched_at AT TIME ZONE 'UTC')::date AS checked_at
 			FROM pgext.universe u
 			JOIN pgext.gh_repo g
@@ -934,6 +944,9 @@ func backfillGitHubUniverse(ctx context.Context, pool *pgxpool.Pool, urls []stri
 			  AND g.api_json->'subscribers_count' = to_jsonb(g.subscribers_count)
 			  AND g.api_json->'forks_count' = to_jsonb(g.forks_count)
 			  AND g.api_json->'watchers_count' = to_jsonb(g.watchers_count)
+		), src AS (
+			SELECT observed.*, greatest(activity_date, last_commit, last_release) AS last_active
+			FROM observed
 		), updated_universe AS (
 			UPDATE pgext.universe u
 			SET stars           = s.stars,
