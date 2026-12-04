@@ -72,3 +72,18 @@ func TestLoadRepositoryInvalidatesDependentCatalogIntegration(t *testing.T) {
 		t.Fatalf("repository load refresh command = %q, want pgext fetch", got)
 	}
 }
+
+func TestLoadChangelogIntegration(t *testing.T) {
+	setupDisposableIntegrationDB(t)
+	ctx := context.Background()
+	if _, err := ExecContext(ctx, "TRUNCATE pgext.changelog"); err != nil {
+		t.Fatal(err)
+	}
+	if err := LoadTable("chlog", "", RegionDefault); err != nil {
+		t.Fatal(err)
+	}
+	var count int
+	if err := QueryRowContext(ctx, "SELECT count(*) FROM pgext.changelog").Scan(&count); err != nil || count != embeddedCSVRowCount(t, "changelog") {
+		t.Fatalf("loaded changelog rows %d: %v", count, err)
+	}
+}

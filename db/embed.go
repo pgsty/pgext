@@ -19,6 +19,11 @@ const (
 //go:embed schema.sql reload.sql build-targets.sql *.csv
 var embeddedFS embed.FS
 
+// UniverseSequenceSQL repairs the identity sequence in the same transaction as a catalog load.
+//
+//go:embed universe-sequence.sql
+var UniverseSequenceSQL string
+
 // GetSchema returns the embedded schema.sql content
 func GetSchema() (string, error) {
 	data, err := embeddedFS.ReadFile("schema.sql")

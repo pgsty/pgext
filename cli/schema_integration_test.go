@@ -5,6 +5,8 @@ import (
 	"context"
 	"encoding/csv"
 	"os"
+	"os/exec"
+	"strings"
 	"testing"
 
 	"pgext/db"
@@ -154,5 +156,94 @@ SELECT
 	if extension != wantExtension || universe != wantUniverse || missing != wantMissing || idMismatch != 0 {
 		t.Fatalf("catalog counts = (%d, %d, %d, id_mismatch=%d), want (%d, %d, %d, id_mismatch=0)",
 			extension, universe, missing, idMismatch, wantExtension, wantUniverse, wantMissing)
+	}
+}
+
+func TestUniverseSequenceIntegration(t *testing.T) {
+	setupDisposableIntegrationDB(t)
+	ctx := context.Background()
+	var maxID int64
+	if err := QueryRowContext(ctx, "SELECT max(id) FROM pgext.universe").Scan(&maxID); err != nil {
+		t.Fatal(err)
+	}
+	next := func(want int64) {
+		t.Helper()
+		var value int64
+		if err := QueryRowContext(ctx, "SELECT nextval(pg_get_serial_sequence('pgext.universe','id'))").Scan(&value); err != nil || value != want {
+			t.Fatalf("next ID %d, want %d: %v", value, want, err)
+		}
+	}
+	reset := func(id int64, called bool) {
+		t.Helper()
+		if _, err := ExecContext(ctx, "SELECT setval(pg_get_serial_sequence('pgext.universe','id'), $1, $2)", id, called); err != nil {
+			t.Fatal(err)
+		}
+	}
+	next(maxID + 1)
+	reset(maxID+100, false)
+	if err := LoadTable("universe", "", RegionDefault); err != nil {
+		t.Fatal(err)
+	}
+	next(maxID + 100)
+	if err := InitSchema(false); err != nil {
+		t.Fatal(err)
+	}
+	next(maxID + 101)
+	reset(maxID, false)
+	tx, err := Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(ctx)
+	if _, err := tx.Exec(ctx, db.UniverseSequenceSQL); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Rollback(ctx); err != nil {
+		t.Fatal(err)
+	}
+	next(maxID)
+	reset(maxID, false)
+	if err := InitSchema(false); err != nil {
+		t.Fatal(err)
+	}
+	next(maxID + 1)
+}
+
+func TestUniverseIDPromotionIntegration(t *testing.T) {
+	setupDisposableIntegrationDB(t)
+	ctx := context.Background()
+	runSQL := func(sql string) {
+		t.Helper()
+		if _, err := ExecSQLContext(ctx, sql); err != nil {
+			t.Fatal(err)
+		}
+	}
+	migrate := func(wantError string) {
+		t.Helper()
+		cmd := exec.CommandContext(ctx, "psql", "-X", "-v", "ON_ERROR_STOP=1", "-d", os.Getenv("PGEXT_TEST_PGURL"), "-f", "../db/promote-universe-ids.sql")
+		out, err := cmd.CombinedOutput()
+		if (err == nil) != (wantError == "") || !strings.Contains(string(out), wantError) {
+			t.Fatalf("migration error %v, wanted %q: %s", err, wantError, out)
+		}
+	}
+	runSQL(`UPDATE pgext.universe SET id=100301 WHERE name='iban';
+		INSERT INTO pgext.doc(id,ext,pkg,en_doc,zh_doc) VALUES (100301,'iban','iban','English','中文');
+		INSERT INTO pgext.gh_repo(url_norm,repo_owner,repo_name,api_url,extension_ids,extension_names,extension_count)
+		VALUES ('test/cache','test','cache','test',ARRAY[6100,100301],ARRAY['iban','pg_plan_guard'],2);
+		UPDATE pgext.universe SET id=3685 WHERE name='postgis'`)
+	migrate("Unexpected or missing Universe identity for iban")
+	runSQL(`UPDATE pgext.universe SET id=(SELECT id FROM pgext.extension WHERE name='postgis') WHERE name='postgis';
+		CREATE TABLE pgext.promotion_reference (id integer REFERENCES pgext.universe(id) ON UPDATE CASCADE)`)
+	migrate("Review ID foreign key")
+	runSQL("DROP TABLE pgext.promotion_reference")
+	migrate("")
+	migrate("")
+	var matches bool
+	if err := QueryRowContext(ctx, `SELECT EXISTS (
+		SELECT FROM pgext.universe u JOIN pgext.doc d ON u.id=d.id AND u.name=d.ext
+		WHERE u.id=3685 AND d.en_doc='English' AND d.zh_doc='中文'
+	) AND (SELECT extension_ids=ARRAY[3685,6100] AND extension_names=ARRAY['iban','pg_plan_guard']
+	       FROM pgext.gh_repo WHERE url_norm='test/cache')`).Scan(&matches); err != nil || !matches {
+		t.Fatalf("promoted documents and cache: %v, %v", matches, err)
 	}
 }

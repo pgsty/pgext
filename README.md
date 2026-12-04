@@ -262,6 +262,8 @@ Edit the English and Chinese RPM/DEB release notes in `~/pgsty/pgext.cloud/conte
 
 PR and push checks run the changelog generator's unit tests. The weekly and manually dispatched drift check compares `db/changelog.csv` against the bilingual release notes on the site repository's default branch.
 
+For existing standalone catalogs with v1.8.0 data, see the [catalog ID upgrade](docs/releases/catalog-id-upgrade.md) before synchronizing new snapshots.
+
 Catalog snapshots and schema definitions live in `db/`. English and Chinese
 usage sources live in `stub/` and `stub-zh/`, and are loaded separately into
 `pgext.doc` with `pgext doc load` (or its wrapper `bin/load-stub`). Follow the

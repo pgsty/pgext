@@ -45,7 +45,7 @@ load:
 	cat db/category.csv   | psql $(PGURL) -c "COPY pgext.category   FROM STDIN CSV HEADER;"
 	cat db/repository.csv | psql $(PGURL) -c "COPY pgext.repository FROM STDIN CSV HEADER;"
 	cat db/extension.csv  | psql $(PGURL) -c "COPY pgext.extension  FROM STDIN CSV HEADER;"
-	cat db/universe.csv   | psql $(PGURL) -c "COPY pgext.universe   FROM STDIN CSV HEADER;"
+	psql "$(PGURL)" -X -v ON_ERROR_STOP=1 -1 -c "\copy pgext.universe FROM 'db/universe.csv' CSV HEADER" -f db/universe-sequence.sql
 	cat db/changelog.csv  | psql $(PGURL) -c "COPY pgext.changelog  FROM STDIN CSV HEADER;"
 
 dumps:

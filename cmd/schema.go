@@ -24,12 +24,11 @@ var schemaCmd = &cobra.Command{
 
 This command will:
 1. Create the pgext schema
-2. Load initial CSV data (pg, os, category, repository, extension, universe)
+2. Load initial CSV data (pg, os, category, repository, extension, universe, changelog)
 
 If the schema already exists, this command preserves its data and applies
-supported non-destructive schema additions (currently pgext.universe).
-Use --force to drop and recreate the entire schema.
-Requires the semver extension to be available in the database.`,
+the Universe schema addition and aligns its identity sequence after explicit-ID imports.
+Use --force to drop and recreate the entire schema.`,
 	Example: `
   pgext schema                  # initialize schema
   pgext schema -f               # force drop and recreate

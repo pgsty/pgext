@@ -40,7 +40,7 @@ func InitSchema(force bool) error {
 			return fmt.Errorf("failed to ensure pgext.universe: %w", err)
 		}
 		if !universeCreated {
-			logrus.Warn("pgext schema already exists, use --force to recreate")
+			logrus.Info("existing pgext.universe verified")
 			return nil
 		}
 
@@ -88,52 +88,35 @@ type csvLoadResult struct {
 	rows int64
 }
 
-// ensureSchemaRelation atomically applies an idempotent schema addition under
-// the pgext schema upgrade advisory lock.
-func ensureSchemaRelation(ctx context.Context, relation, ddl string, populate func(pgx.Tx) (int64, error)) (bool, int64, error) {
+// ensureUniverse adds the catalog to pre-Universe schemas and repairs existing identities.
+func ensureUniverse(ctx context.Context, ddl string, csv db.CSVFile) (bool, int64, error) {
 	tx, err := Begin(ctx)
 	if err != nil {
-		return false, 0, fmt.Errorf("failed to begin %s transaction: %w", relation, err)
+		return false, 0, err
 	}
 	defer tx.Rollback(ctx)
-
 	if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtext('pgext'), hashtext('schema'))"); err != nil {
-		return false, 0, fmt.Errorf("failed to acquire schema lock: %w", err)
+		return false, 0, err
 	}
-
 	var exists bool
-	if err := tx.QueryRow(ctx, "SELECT to_regclass($1) IS NOT NULL", relation).Scan(&exists); err != nil {
-		return false, 0, fmt.Errorf("failed to check %s: %w", relation, err)
+	if err := tx.QueryRow(ctx, "SELECT to_regclass('pgext.universe') IS NOT NULL").Scan(&exists); err != nil {
+		return false, 0, err
 	}
+	var rows int64
 	if exists {
-		if err := tx.Commit(ctx); err != nil {
-			return false, 0, fmt.Errorf("failed to commit %s check: %w", relation, err)
+		_, err = tx.Exec(ctx, db.UniverseSequenceSQL)
+	} else {
+		if _, err = tx.Exec(ctx, ddl); err == nil {
+			rows, err = copyCSVToTable(ctx, tx, csv.Name, csv.Content)
 		}
-		return false, 0, nil
 	}
-
-	if _, err := tx.Exec(ctx, ddl); err != nil {
-		return false, 0, fmt.Errorf("failed to create %s: %w", relation, err)
-	}
-	rows, err := populate(tx)
 	if err != nil {
 		return false, 0, err
 	}
 	if err := tx.Commit(ctx); err != nil {
-		return false, 0, fmt.Errorf("failed to commit %s transaction: %w", relation, err)
+		return false, 0, err
 	}
-	return true, rows, nil
-}
-
-// ensureUniverse upgrades schemas created before pgext.universe was part of schema.sql.
-func ensureUniverse(ctx context.Context, universeDDL string, universeCSV db.CSVFile) (bool, int64, error) {
-	return ensureSchemaRelation(ctx, "pgext.universe", universeDDL, func(tx pgx.Tx) (int64, error) {
-		rows, err := copyCSVToTable(ctx, tx, universeCSV.Name, universeCSV.Content)
-		if err != nil {
-			return 0, fmt.Errorf("failed to load pgext.universe: %w", err)
-		}
-		return rows, nil
-	})
+	return !exists, rows, nil
 }
 
 func initializeSchema(ctx context.Context, replace bool, schemaSQL string, csvFiles []db.CSVFile) ([]csvLoadResult, error) {
