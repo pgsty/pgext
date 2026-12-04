@@ -27,6 +27,17 @@ jobs:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: pgext_test_ci
+          POSTGRES_PASSWORD: pgext_test
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres -d pgext_test_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
       - uses: actions/checkout@v7
 
@@ -56,7 +67,11 @@ jobs:
       - name: Vet
         run: go vet ./...
 
-      - name: Test
+      - name: Test with disposable PostgreSQL
+        env:
+          PGEXT_TEST_ALLOW_DESTRUCTIVE: "yes"
+          PGEXT_TEST_PGURL: postgresql://postgres:pgext_test@127.0.0.1:${{ job.services.postgres.ports[5432] }}/pgext_test_ci
+          PGEXT_VERSION_TEST_PGURL: postgresql://postgres:pgext_test@127.0.0.1:${{ job.services.postgres.ports[5432] }}/pgext_test_ci
         run: go test ./... -count=1
 
       - name: Test frontend behavior
