@@ -42,7 +42,7 @@ export function dynamicHTML() {
     button('cat', c, '<code>' + esc(c) + '</code>', S.cat === c, catCounts.get(c) || 0, 'category', '--seg:var(--c-' + c + ')', catName(c))).join('');
 
   const pgCounts = countMap('pg'), selectedPGs = parsePGs(S.pg);
-  const pgValues = [...new Set([...catalog.pgs, ...selectedPGs])].sort((a, b) => b - a);
+  const pgValues = parsePGs([...catalog.pgs, ...pgCounts.keys(), ...selectedPGs].join(','));
   const pgButtons = button('pg', '', t('filter.any'), !selectedPGs.length, null, 'any')
     + pgValues.map(pg => button('pg', String(pg), 'PG ' + pg, selectedPGs.includes(pg), pgCounts.get(String(pg)) || 0)).join('');
 

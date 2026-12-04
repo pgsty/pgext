@@ -1,5 +1,5 @@
 /* Page interactions and catalog-backed islands on server-rendered pages. */
-import { esc, fmtInt, extHref, catVar, debounce, copyText } from './util.js';
+import { pgMajor, comparePG, esc, fmtInt, extHref, catVar, debounce, copyText } from './util.js';
 import { getLang, t, desc, preferredHomePath } from './i18n.js';
 import { catalog, S, parsePGs, decodeBoot, migrateLegacyHash, pushState, readState } from './state.js';
 import { navSuggest } from './filter.js';
@@ -189,12 +189,12 @@ function attachEvents() {
       renderDynamic(); return;
     }
     if (el.dataset.pgToggle !== undefined) {
-      const pg = Number.parseInt(el.dataset.pgToggle, 10);
+      const pg = pgMajor(el.dataset.pgToggle);
       const selected = new Set(parsePGs(S.pg));
       if (!pg) selected.clear();
       else if (selected.has(pg)) selected.delete(pg);
       else selected.add(pg);
-      S.pg = [...selected].sort((a, b) => b - a).join(',');
+      S.pg = [...selected].sort((a, b) => comparePG(b, a)).join(',');
       renderDynamic(); return;
     }
     if (el.dataset.entity) { S.entity = el.dataset.entity; renderDynamic(); return; }
@@ -295,7 +295,7 @@ function attachEvents() {
 }
 
 /* ---------------- boot ---------------- */
-const BOOT_CACHE_KEY = 'pgext.boot.v5';
+const BOOT_CACHE_KEY = 'pgext.boot.v6';
 
 function bootError(err) {
   const box = document.getElementById('dynamic');
@@ -327,8 +327,8 @@ async function boot() {
   } else { cached = null; }
   try {
     const headers = { Accept: 'application/json' };
-    if (cached && cached.version) headers['If-None-Match'] = '"b34-' + cached.version + '"';
-    const res = await fetch('/api/v1/bootstrap?fmt=b34', { headers });
+    if (cached && cached.version) headers['If-None-Match'] = '"b35-' + cached.version + '"';
+    const res = await fetch('/api/v1/bootstrap?fmt=b35', { headers });
     if (res.status === 304) return;
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const b = await res.json();

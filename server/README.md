@@ -121,9 +121,11 @@ HTML 外壳 `web/index.html`（Go `html/template`）按 URL 填好 `<head>`（`s
 | `GET /api/v1/ext/{name}/changelog` | 所属软件包的发布历史（`pgext.changelog`，由 RPM/DEB 发布说明经 `bin/changelog.py` 蒸馏）：`{ds, old, new, note_en, note_zh}` 按日期降序；库中无该表时返回空列表 |
 | `GET/POST /api/v1/ext/{name}/visit` | 页面访问计数：POST 自增并返回 `{visits, downloads}`，GET 只读。计数持久化于 `pgext.counter`：内存中累积增量，每分钟以累加式 UPDATE（`visit = visit + Δ`）落库后回读全局值，因此多进程共用一表不冲突；表不存在时退化为内存计数并在每次落盘周期重试。旧 `--visits-file` JSON 文件首次启动时一次性导入并改名 |
 | `GET /api/v1/dim/{key}` | 19 个维度聚合：`category tag package kind lifecycle license lang distribution repo pg os build pgrx capability docs relation vendor kernel activity`（旧 `type` 仍是 `kind` 的兼容别名） |
-| `GET /api/v1/bootstrap` | 交互目录载荷（紧凑位置数组 34 列，含 `repo_url/url/license_url/rpm_pkg/deb_pkg`；ETag/304，gzip 后约 200 KiB）。载荷格式版本 `bootFormat` 同时参与 ETag 与前端请求 URL（`?fmt=b34`）：改动列布局时必须同步递增，否则浏览器缓存可能把旧列布局供给新前端 |
+| `GET /api/v1/bootstrap` | 交互目录载荷（紧凑位置数组 34 列，含 `repo_url/url/license_url/rpm_pkg/deb_pkg`；ETag/304，gzip 后约 200 KiB）。载荷格式版本 `bootFormat` 同时参与 ETag 与前端请求 URL（`?fmt=b35`）：改动列布局时必须同步递增，否则浏览器缓存可能把旧列布局供给新前端 |
 | `POST /api/v1/reload` | 带令牌刷新内存快照；未配置令牌时返回 404 |
 | `GET /healthz` | 存活探针：db ping + 快照年龄 |
+
+`pg_ver` 和 bootstrap 的扩展兼容列表沿用整数（如 `18`）；历史大版本使用字符串（如 `"9.0"`、`"9.6"`）。矩阵中的 PostgreSQL 打包目标均为整数。
 
 路由层面：规范深链为 `/ext/{name}`、`/pkg/{name}`、`/cate/{CODE}` 与 `/list[/{dim}]`；旧的
 `/e/ /p/ /c/ /cat/ /dim/` 与 `/browse` 由服务端 301 永久重定向（保留查询串，含尾斜杠变体）。
@@ -138,6 +140,7 @@ Hugo 时代的旧页面由 `redirect.go` 中集中的 `legacyRedirects` 表做 3
 ```bash
 curl 'localhost:8432/api/v1/ext?q=vector&cat=RAG&limit=5'      # RAG 分类下搜 vector
 curl 'localhost:8432/api/v1/ext?license=MIT&pg=18&sort=stars'  # MIT 且支持 PG18，按星标
+curl 'localhost:8432/api/v1/ext?pg=9.6'                        # 历史大版本保留完整拼写
 curl 'localhost:8432/api/v1/ext?pg=18,17'                      # 同时支持 PG18 与 PG17（pg_ver @>）
 curl 'localhost:8432/api/v1/ext?q=vector&pg=18&os=el9.x86_64' # 该精确二进制目标可安装
 curl 'localhost:8432/api/v1/ext?tag=analytics&build=pgrx&docs=bilingual'

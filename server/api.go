@@ -50,7 +50,7 @@ type Filter struct {
 	Repo       string
 	License    string
 	Lang       string
-	PG         []int
+	PG         []pgMajor
 	OS         string
 	Kind       string
 	Lifecycle  string
@@ -180,7 +180,7 @@ func (f Filter) match(e *Ext, snap *Snapshot) (int, bool) {
 	if f.Lang != "" && !strings.EqualFold(e.Lang, f.Lang) {
 		return 0, false
 	}
-	if len(f.PG) > 0 && !containsAllInts(e.PG, f.PG) {
+	if len(f.PG) > 0 && !containsAllPG(e.PG, f.PG) {
 		return 0, false
 	}
 	if f.OS != "" && !hasTargets(e, snap, f.PG, f.OS) {
@@ -424,30 +424,24 @@ func hasTarget(e *Ext, snap *Snapshot, pg int, os string) bool {
 	return false
 }
 
-func hasTargets(e *Ext, snap *Snapshot, pgs []int, os string) bool {
+func hasTargets(e *Ext, snap *Snapshot, pgs []pgMajor, os string) bool {
 	if len(pgs) == 0 {
 		return hasTarget(e, snap, 0, os)
 	}
 	for _, pg := range pgs {
-		if !hasTarget(e, snap, pg, os) {
+		n, err := strconv.Atoi(string(pg))
+		if err != nil || !hasTarget(e, snap, n, os) {
 			return false
 		}
 	}
 	return true
 }
 
-func parsePGValues(raw string) []int {
-	var values []int
-	for _, part := range strings.FieldsFunc(raw, func(r rune) bool { return r == ',' || r == ';' || r == ' ' }) {
-		if pg, err := strconv.Atoi(part); err == nil && pg > 0 && pg < 100 && !slices.Contains(values, pg) {
-			values = append(values, pg)
-		}
-	}
-	sortDesc(values)
-	return values
+func parsePGValues(raw string) []pgMajor {
+	return pgMajors(strings.FieldsFunc(raw, func(r rune) bool { return r == ',' || r == ';' || r == ' ' }))
 }
 
-func containsAllInts(xs, wanted []int) bool {
+func containsAllPG(xs, wanted []pgMajor) bool {
 	for _, value := range wanted {
 		if !slices.Contains(xs, value) {
 			return false
@@ -788,7 +782,7 @@ func collectDim(snap *Snapshot, key string, page bool) ([]*dimValue, bool) {
 		case "lifecycle":
 			add(e.Lifecycle, e)
 		case "pg":
-			seen := map[int]bool{}
+			seen := map[pgMajor]bool{}
 			for _, v := range e.PG {
 				if page && seen[v] {
 					continue
@@ -796,7 +790,7 @@ func collectDim(snap *Snapshot, key string, page bool) ([]*dimValue, bool) {
 				if page {
 					seen[v] = true
 				}
-				add(strconv.Itoa(v), e)
+				add(string(v), e)
 			}
 		case "os":
 			if len(snap.OSs) == 0 {
@@ -903,7 +897,7 @@ bootstrap: compact positional rows for the SPA.
 // bootFormat versions the positional payload layout. It participates in the
 // ETag (and the SPA's request URL) so a redeployed binary can never pair its
 // new JS with an older cached payload whose columns no longer line up.
-const bootFormat = "b34"
+const bootFormat = "b35"
 
 func bootstrapETag(snap *Snapshot) string {
 	return `"` + bootFormat + "-" + strings.Trim(snap.Version, `"`) + `"`

@@ -39,9 +39,7 @@ func (c rc) dimValues(dim string) []*dimValue {
 				return order[a.Value] < order[b.Value]
 			}
 		case "pg":
-			x, _ := strconv.Atoi(a.Value)
-			y, _ := strconv.Atoi(b.Value)
-			return x > y
+			return comparePG(pgMajor(a.Value), pgMajor(b.Value)) > 0
 		case "activity":
 			if a.Value == "unknown" {
 				return false

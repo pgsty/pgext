@@ -9,11 +9,33 @@ export const fmtNum = n => n == null ? '—' : n >= 1000 ? (n / 1000).toFixed(n 
 export const fmtInt = n => n == null ? '—' : String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 export const starOf = e => (e && e.stars != null ? e.stars : -1);
 
-export const pgRange = arr => {
-  if (!arr || !arr.length) return '—';
-  const s = [...arr].sort((a, b) => a - b);
-  return s.length > 1 ? s[0] + '–' + s[s.length - 1] : String(s[0]);
-};
+// Keep integer majors numeric in the API and preserve the spelling of older lines.
+export function pgMajor(raw) {
+  const s = String(raw);
+  if (/^[1-9]\d?$/.test(s)) return Number(s);
+  if (/^[1-9]\.(?:0|[1-9]\d?)$/.test(s)) return s;
+  return null;
+}
+
+export const comparePG = (a, b) => String(a).localeCompare(String(b), 'en', { numeric: true });
+
+function consecutivePG(a, b) {
+  const [am, an] = String(a).split('.').map(Number);
+  const [bm, bn] = String(b).split('.').map(Number);
+  if (an === undefined || bn === undefined) return an === bn && bm === am + 1;
+  return am === bm && bn === an + 1;
+}
+
+export function pgRange(values) {
+  const pgs = [...new Set(values || [])].sort(comparePG);
+  const runs = [];
+  for (let i = 0; i < pgs.length; i++) {
+    const first = pgs[i];
+    while (i + 1 < pgs.length && consecutivePG(pgs[i], pgs[i + 1])) i++;
+    runs.push(first === pgs[i] ? String(first) : first + '–' + pgs[i]);
+  }
+  return runs.join(', ') || '—';
+}
 
 export const extHref = n => loc('/ext/' + encodeURIComponent(n));
 export const pkgHref = n => loc('/pkg/' + encodeURIComponent(n));

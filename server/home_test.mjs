@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setLangValue, loc, preferredHomePath } from './web/js/i18n.js';
-import { extHref, dimHref } from './web/js/util.js';
+import { extHref, dimHref, pgRange } from './web/js/util.js';
 import { decodeBoot, S, resetState, readState } from './web/js/state.js';
 import { runFilter } from './web/js/filter.js';
 import { hovercardHTML, pkgHovercardHTML } from './web/js/components.js';
@@ -97,4 +97,20 @@ test('language preferences apply only to the bare home URL', () => {
   ]) {
     assert.equal(preferredHomePath(new URL(path, 'https://example.test'), stored, languages), expected, path);
   }
+});
+
+test('historical release lines remain distinct in filters, facets and ranges', () => {
+  resetState();
+  const boot = fixture();
+  boot.rows[0][13] = ['9.0', '9.1', '9.6', 16, 18];
+  boot.rows[0][24] = [0];
+  decodeBoot(boot);
+  readState(new URLSearchParams('pg=9.0,9.6&layout=row'));
+  assert.deepEqual(runFilter().list.map(e => e.name), ['spatial']);
+  assert.match(dynamicHTML(), /data-pg-toggle="9.6" aria-pressed="true"/);
+  assert.equal(pgRange(boot.rows[0][13]), '9.0–9.1, 9.6, 16, 18');
+  readState(new URLSearchParams('pg=9.6&os=el9.x86_64'));
+  assert.deepEqual(runFilter().list, []);
+  readState(new URLSearchParams('pg=18&os=el9.x86_64'));
+  assert.deepEqual(runFilter().list.map(e => e.name), ['spatial']);
 });
