@@ -50,7 +50,7 @@ type Filter struct {
 	Repo       string
 	License    string
 	Lang       string
-	PG         []pgMajor
+	PG         []PGMajor
 	OS         string
 	Kind       string
 	Lifecycle  string
@@ -424,7 +424,7 @@ func hasTarget(e *Ext, snap *Snapshot, pg int, os string) bool {
 	return false
 }
 
-func hasTargets(e *Ext, snap *Snapshot, pgs []pgMajor, os string) bool {
+func hasTargets(e *Ext, snap *Snapshot, pgs []PGMajor, os string) bool {
 	if len(pgs) == 0 {
 		return hasTarget(e, snap, 0, os)
 	}
@@ -437,11 +437,11 @@ func hasTargets(e *Ext, snap *Snapshot, pgs []pgMajor, os string) bool {
 	return true
 }
 
-func parsePGValues(raw string) []pgMajor {
+func parsePGValues(raw string) []PGMajor {
 	return pgMajors(strings.FieldsFunc(raw, func(r rune) bool { return r == ',' || r == ';' || r == ' ' }))
 }
 
-func containsAllPG(xs, wanted []pgMajor) bool {
+func containsAllPG(xs, wanted []PGMajor) bool {
 	for _, value := range wanted {
 		if !slices.Contains(xs, value) {
 			return false
@@ -782,7 +782,7 @@ func collectDim(snap *Snapshot, key string, page bool) ([]*dimValue, bool) {
 		case "lifecycle":
 			add(e.Lifecycle, e)
 		case "pg":
-			seen := map[pgMajor]bool{}
+			seen := map[PGMajor]bool{}
 			for _, v := range e.PG {
 				if page && seen[v] {
 					continue

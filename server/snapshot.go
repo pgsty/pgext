@@ -68,7 +68,7 @@ type Ext struct {
 	Libs        []string       `json:"libs,omitempty"`
 	PreloadLibs []string       `json:"preload_libs,omitempty"`
 	Schemas     []string       `json:"schemas,omitempty"`
-	PG          []pgMajor      `json:"pg_ver,omitempty"`
+	PG          []PGMajor      `json:"pg_ver,omitempty"`
 	Requires    []string       `json:"requires,omitempty"`
 	RequiredBy  []string       `json:"required_by,omitempty"`
 	SeeAlso     []string       `json:"see_also,omitempty"`

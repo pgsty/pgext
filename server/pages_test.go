@@ -108,8 +108,8 @@ func TestHomeMetricsFollowSnapshot(t *testing.T) {
 func TestPageDimensionExamplesAndOrder(t *testing.T) {
 	snap := fixtureSnapshot()
 	snap.Exts = []*Ext{
-		{Name: "first", Tags: []string{"SQL", "sql", "SQL"}, PG: []pgMajor{"9", "18", "18"}, PGRXVer: "0.9", LastCommit: "2024-02-01"},
-		{Name: "second", Tags: []string{"sql"}, PG: []pgMajor{"9"}, PGRXVer: "0.10"},
+		{Name: "first", Tags: []string{"SQL", "sql", "SQL"}, PG: []PGMajor{"9", "18", "18"}, PGRXVer: "0.9", LastCommit: "2024-02-01"},
+		{Name: "second", Tags: []string{"sql"}, PG: []PGMajor{"9"}, PGRXVer: "0.10"},
 	}
 	c := rc{"en", snap}
 	tags := c.dimValues("tag")

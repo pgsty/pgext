@@ -21,15 +21,15 @@ func fixtureSnapshot() *Snapshot {
 	stars := func(n int) *int { return &n }
 	exts := []*Ext{
 		{Name: "postgis", Pkg: "postgis", Category: "GIS", Packaged: true, Repo: "PGDG", TargetIdx: []int{0, 1, 2, 3},
-			License: "GPL-2.0", Lang: "C", PG: []pgMajor{"18", "17", "16", "15", "14"}, Stars: stars(9),
+			License: "GPL-2.0", Lang: "C", PG: []PGMajor{"18", "17", "16", "15", "14"}, Stars: stars(9),
 			EnDesc: "spatial types and functions", Kind: "standard", Lifecycle: "active", HasLib: true, NeedDDL: true,
 			LastCommit: "2026-05-11", LastActive: "2026-05-11"},
 		{Name: "timescaledb", Pkg: "timescaledb", Category: "TIME", Packaged: true, Repo: "PIGSTY", TargetIdx: []int{0, 2},
-			License: "Timescale", Lang: "C", PG: []pgMajor{"18", "17", "16", "15"}, Stars: stars(22656),
+			License: "Timescale", Lang: "C", PG: []PGMajor{"18", "17", "16", "15"}, Stars: stars(22656),
 			EnDesc: "time-series database", ZhDesc: "时序数据库扩展插件", Kind: "preload", Lifecycle: "active", HasLib: true, NeedDDL: true, NeedLoad: true,
 			RPMBuild: true, DEBBuild: true, HasEnDoc: true, LastCommit: "2026-05-18", LastActive: "2026-05-18"},
 		{Name: "vector", Pkg: "pgvector", Category: "RAG", Packaged: true, Repo: "PGDG", Tags: []string{"embedding", "hnsw"}, TargetIdx: []int{0, 1, 2, 3},
-			License: "PostgreSQL", Lang: "C", PG: []pgMajor{"18", "17", "16", "15", "14"}, Stars: stars(21351),
+			License: "PostgreSQL", Lang: "C", PG: []PGMajor{"18", "17", "16", "15", "14"}, Stars: stars(21351),
 			EnDesc: "vector data type and ivfflat and hnsw", Kind: "standard", Lifecycle: "active", HasLib: true, NeedDDL: true, Trusted: true,
 			PGRXVer: "0.12.0", RepoURL: "https://github.com/pgvector/pgvector", Requires: []string{"btree_gist"}, HasEnDoc: true, HasZhDoc: true,
 			LastCommit: "2026-04-01", LastActive: "2026-04-01"},
@@ -93,8 +93,8 @@ func TestParseFilterOperators(t *testing.T) {
 		{"free words", "q=vector+index", Filter{Words: []string{"vector", "index"}}},
 		{"cat operator", "q=cat:gis", Filter{Cat: "GIS"}},
 		{"mixed", "q=cat:RAG+hnsw", Filter{Cat: "RAG", Words: []string{"hnsw"}}},
-		{"pg operator", "q=pg:18", Filter{PG: []pgMajor{"18"}}},
-		{"multi pg operator", "q=pg:17,18", Filter{PG: []pgMajor{"18", "17"}}},
+		{"pg operator", "q=pg:18", Filter{PG: []PGMajor{"18"}}},
+		{"multi pg operator", "q=pg:17,18", Filter{PG: []PGMajor{"18", "17"}}},
 		{"is packaged", "q=is:packaged", Filter{Scope: "packaged"}},
 		{"is unpacked", "q=is:unpacked", Filter{Scope: "unpacked"}},
 		{"vendor", "q=vendor:aws", Filter{Vendor: "aws"}},
@@ -104,8 +104,8 @@ func TestParseFilterOperators(t *testing.T) {
 		{"universe operators", "q=tag:hnsw+package:pgvector+build:pgrx+doc:bilingual+rel:requires+year:2026",
 			Filter{Tag: "hnsw", Pkg: "pgvector", Build: "pgrx", Docs: "bilingual", Relation: "requires", Active: "2026"}},
 		{"legacy cloud scope", "scope=cloud", Filter{Scope: "vendor"}},
-		{"explicit params", "cat=time&repo=pigsty&pg=17", Filter{Cat: "TIME", Repo: "PIGSTY", PG: []pgMajor{"17"}}},
-		{"multi pg params", "pg=14,18,14", Filter{PG: []pgMajor{"18", "14"}}},
+		{"explicit params", "cat=time&repo=pigsty&pg=17", Filter{Cat: "TIME", Repo: "PIGSTY", PG: []PGMajor{"17"}}},
+		{"multi pg params", "pg=14,18,14", Filter{PG: []PGMajor{"18", "14"}}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -174,8 +174,8 @@ func TestFilterApply(t *testing.T) {
 
 func TestPGTargetAlsoRequiresUniverseCoverage(t *testing.T) {
 	snap := &Snapshot{PGs: []int{18, 17}, OSs: []string{"el9.x86_64"}}
-	ext := &Ext{Name: "legacy_member", PG: []pgMajor{"18"}, TargetIdx: []int{0, 1}}
-	filter := Filter{PG: []pgMajor{"18", "17"}, OS: "el9.x86_64"}
+	ext := &Ext{Name: "legacy_member", PG: []PGMajor{"18"}, TargetIdx: []int{0, 1}}
+	filter := Filter{PG: []PGMajor{"18", "17"}, OS: "el9.x86_64"}
 	if _, ok := filter.match(ext, snap); ok {
 		t.Fatal("package-family targets must not bypass the extension's pg_ver coverage")
 	}
@@ -659,7 +659,7 @@ func TestSortOS(t *testing.T) {
 
 func TestPGMajors(t *testing.T) {
 	got := pgMajors([]string{"14", "18", "junk", "16", "", "9.0", "9.6", "14"})
-	want := []pgMajor{"18", "16", "14", "9.6", "9.0"}
+	want := []PGMajor{"18", "16", "14", "9.6", "9.0"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("pgMajors = %v, want %v", got, want)
 	}
@@ -689,6 +689,14 @@ func TestHistoricalPGCompatibility(t *testing.T) {
 	e.PG = pgMajors([]string{"9.0", "9.1", "9.6", "16", "18"})
 	if got := pgRange(e.PG); got != "9.0–9.1, 9.6, 16, 18" {
 		t.Fatalf("PG range %q", got)
+	}
+	var decoded Ext
+	body, err := json.Marshal(e)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(body, &decoded); err != nil || !reflect.DeepEqual(decoded.PG, e.PG) {
+		t.Fatalf("PG JSON round trip: %v, %v", decoded.PG, err)
 	}
 	mux := newMux(a)
 	for _, tc := range []struct {

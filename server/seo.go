@@ -296,7 +296,7 @@ func navMatch(snap *Snapshot, kind, raw string) (value string, match func(*Ext) 
 		if !pgMajorPattern.MatchString(raw) {
 			return "", nil, false
 		}
-		return raw, func(e *Ext) bool { return slices.Contains(e.PG, pgMajor(raw)) }, true
+		return raw, func(e *Ext) bool { return slices.Contains(e.PG, PGMajor(raw)) }, true
 	case "os":
 		value = strings.ToLower(raw)
 		if !slices.Contains(snap.OSs, value) {

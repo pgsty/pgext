@@ -263,9 +263,9 @@ func (c rc) boolHTML(v bool) string {
 	return `<span class="bool no">— ` + c.bi("no", "否") + `</span>`
 }
 
-func (c rc) pgBadgesHTML(values []pgMajor) string {
+func (c rc) pgBadgesHTML(values []PGMajor) string {
 	pgs := slices.Clone(values)
-	slices.SortFunc(pgs, func(a, b pgMajor) int { return comparePG(b, a) })
+	slices.SortFunc(pgs, func(a, b PGMajor) int { return comparePG(b, a) })
 	if len(pgs) == 0 {
 		return "—"
 	}
