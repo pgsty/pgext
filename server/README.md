@@ -7,6 +7,7 @@ pgext serve                                    # 本地开发：postgres:///data
 pgext serve --db postgres://user:pw@host/data  # 显式连接串
 pgext serve --db mydb --listen :8080           # 库名简写 + 自定义端口
 PGEXT_RELOAD_TOKEN=secret pgext serve           # 可选：启用带认证的手工刷新
+pgext serve --site-url https://staging.example  # canonical/hreflang/sitemap 使用的对外域名
 ```
 
 连接串优先级：`--db` > 全局 `-d/--database` > 环境变量 `PGURL` > `postgres:///data`。
@@ -33,8 +34,8 @@ PGEXT_RELOAD_TOKEN=secret pgext serve           # 可选：启用带认证的手
 首页“已打包”与筛选器使用同一 `packaged` 标记；基线 `pgext.extension` 的 627 个
 `available` 条目是另一口径，按包名归并后对应 520 个包族。
 
-前端从 bootstrap 行计算收录与已打包数，从 `pg/os` 数组计算目标数，软件包与槽位数
-直接读取服务端聚合，保留真实的零值。所有计数参与快照内容 ETag；仅矩阵统计变化也会
+首页从快照读取目录行数、`CountPackaged`、`CountPackages`、活跃 OS/PG 数量和 `CountBuildSlots`。
+浏览器在同一份 bootstrap 目录行上计算各项筛选计数。所有计数参与快照内容 ETag；仅矩阵统计变化也会
 使 bootstrap 缓存失效，重复加载相同内容则保持 ETag。
 
 ## 架构
@@ -57,8 +58,8 @@ PGEXT_RELOAD_TOKEN=secret pgext serve           # 可选：启用带认证的手
    内容 ETag 不包含加载时间，相同数据刷新后浏览器缓存仍然有效。按 `--cache-ttl`（默认 5m）后台自动刷新。
 2. **内存矩阵缓存（`matrix.go`）**——`/api/v1/matrix`（含 `?repo=pgdg|pigsty` what-if 视图）按需从
    `pgext.pkg`（及 `pgext.bin`/`repository`）以一条 `jsonb_object_agg` 聚合计算并常驻内存，
-   跟随 `Snapshot` 失效并在 `POST /api/v1/reload` 或启动预热时并发去重刷新。矩阵缓存只查询数据库，
-   访问计数仍由独立的计数器定期写入。旧库的 `pgext.matrix` 清理方式见 [升级说明](../docs/releases/v1.8.0.md#optional-legacy-matrix-cleanup)。
+   跟随 `Snapshot` 失效，并在 `POST /api/v1/reload` 或启动预热时合并并发刷新请求。矩阵缓存只查询数据库，
+   访问计数由独立的计数器定期写入。
 3. **ttlCache（`cache.go`）**——逐扩展 `pkg` 矩阵、`bin` 文件表、`doc` 正文与发布历史按需查询后按规范键缓存；
    键包含内容版本与快照加载时间，因此文档、制品或发布历史单独更新，也会在下一次快照刷新后失效。
 
@@ -66,6 +67,45 @@ PGEXT_RELOAD_TOKEN=secret pgext serve           # 可选：启用带认证的手
 gzip（204/304、HEAD 与图片/图标除外）。`POST /api/v1/reload` 默认关闭；仅在设置 `--reload-token` 或
 `PGEXT_RELOAD_TOKEN` 后启用，并要求 `Authorization: Bearer …` 或 `X-PGEXT-Reload-Token`。
 优雅退出：SIGINT/SIGTERM → `http.Server.Shutdown`（5s 期限）→ 等待访问计数器完成最后一次落盘。
+
+## 语言、服务端渲染与页面元数据
+
+英文页面在根路径，中文页面在 `/zh` 前缀下：`/ext/vector` 与 `/zh/ext/vector`，首页为 `/` 与 `/zh/`。
+页面语言只由 URL 决定。旧的 `?lang=zh|en` 界面语言开关会 301 到对应语言路径并保留其余查询串；
+首页的 `?lang=C` 等实现语言筛选不受影响。Hugo 时代的旧路由在两种前缀下都保留重定向，目标继承语言前缀。
+
+`/ext/{name}` 与 `/pkg/{pkg}` 由服务端渲染正文（`detail.go`，原 `web/js/detail.js` 的移植，保留同样的
+章节 id、CSS 类与交互钩子）：完整记录取自快照，可用性矩阵、制品、发布历史与用法文档走与 API 相同的查询与
+`ttlCache` 缓存键；某项查询失败只影响对应章节。用法文档由 goldmark（GFM）渲染（`markdown.go`）：
+标题锚点带 `doc-` 前缀并从 h3 起、`> [!NOTE]` 等 Alert、带语言标签与复制按钮的代码块（SQL / shell / 配置键值轻量高亮）、
+表格横向滚动容器；只放行 http(s)、mailto、站内与锚点链接，图片仅限 http(s)，原始 HTML 一律按文本显示。
+所有页面共用 Go 输出的导航、页脚与语言链接。`main#app[data-ssr]` 标明页面类型。
+
+| 页面 | 初始 HTML | 浏览器交互 |
+|---|---|---|
+| `/` | Hero、六项统计、查询框、画布、`noscript` 扩展列表 | `#dynamic` 筛选、排序和卡片，宇宙点阵 |
+| `/list`、`/list/{dim}` | 分类卡、维度索引和样例表 | 搜索表内取值 |
+| 分类、语言、许可证落地页 | 取值导航、计数、精选卡片和成员表 | 悬浮卡 |
+| `/pg/{n}`、`/os/{target}` | 取值导航及全局矩阵的 HTML 切片 | 普通链接 |
+| `/matrix`、`/repo/{value}` | 标题、导语、导航和矩阵容器 | 画布、搜索、状态筛选；PGDG/PIGSTY 用独立矩阵，CONTRIB/MIXED 根据目录包族筛选全局矩阵 |
+| `/about`、404 | 完整说明、代码示例或错误正文 | 复制及全站导航 |
+
+`dimensions.go` 使用快照顺序的前四个成员作页面样例，按各维度的展示顺序排列取值。JSON 维度 API 保持按计数排序，样例只收录有星标的成员。
+PG/OS 切片每次解码内存中的矩阵载荷，使用与 API 相同的矩阵缓存。历史 PG 大版本仍可展示支持它的扩展数，矩阵区域显示空提示。
+
+HTML 外壳 `web/index.html`（Go `html/template`）按 URL 填好 `<head>`（`seo.go` 的 `classifyPage`，全部读内存快照）：
+
+- title / description / `og:*`：扩展页取 `en_desc` / `zh_desc`，软件包页取主扩展描述，维度落地页附收录数与已打包数；
+- canonical 与 hreflang：同一路径的英文与 `/zh` 版本互为备选，`x-default` 指向英文；canonical 一律去掉查询串；
+- 状态码与 not-found 判定一致：不存在的扩展、软件包、维度取值或路径返回 404 + `noindex`；所有 HTML 404 均带找不到页正文；未知 `/api/*` 仍返回 JSON 404；
+- 页面标题和元数据始终取自服务端，首页筛选修改查询串时 canonical 仍指向相应语言的首页。
+
+`GET /robots.txt` 屏蔽 `/api/` 并给出站点地图地址。`GET /sitemap.xml` 列出首页、矩阵、索引与 19 个维度页、各维度取值落地页、
+全部扩展与软件包详情页，每页中英两个 URL，详情页带 `lastmod`（取 `universe.mtime`）；按快照缓存并支持 ETag。
+`/favicon.ico` 直接返回内嵌图标。canonical、hreflang 与站点地图的域名取 `--site-url`（默认 `$PGEXT_SITE_URL`，否则 `https://pgext.cloud`）。
+
+界面文案词典 `web/js/dict.js` 由浏览器与 Go 共用：ES 模块默认导出一个严格 JSON 对象，Go 在启动时解析（`i18n.go`）。
+修改时保持双引号、无注释、无尾逗号，否则服务启动即报错。
 
 ## 查询 API（/api/v1，全 JSON，只读）
 
@@ -81,14 +121,14 @@ gzip（204/304、HEAD 与图片/图标除外）。`POST /api/v1/reload` 默认�
 | `GET /api/v1/ext/{name}/changelog` | 所属软件包的发布历史（`pgext.changelog`，由 RPM/DEB 发布说明经 `bin/changelog.py` 蒸馏）：`{ds, old, new, note_en, note_zh}` 按日期降序；库中无该表时返回空列表 |
 | `GET/POST /api/v1/ext/{name}/visit` | 页面访问计数：POST 自增并返回 `{visits, downloads}`，GET 只读。计数持久化于 `pgext.counter`：内存中累积增量，每分钟以累加式 UPDATE（`visit = visit + Δ`）落库后回读全局值，因此多进程共用一表不冲突；表不存在时退化为内存计数并在每次落盘周期重试。旧 `--visits-file` JSON 文件首次启动时一次性导入并改名 |
 | `GET /api/v1/dim/{key}` | 19 个维度聚合：`category tag package kind lifecycle license lang distribution repo pg os build pgrx capability docs relation vendor kernel activity`（旧 `type` 仍是 `kind` 的兼容别名） |
-| `GET /api/v1/bootstrap` | SPA 引导载荷（紧凑位置数组 34 列，含 `repo_url/url/license_url/rpm_pkg/deb_pkg`；ETag/304，gzip 后约 200 KiB）。载荷格式版本 `bootFormat` 同时参与 ETag 与前端请求 URL（`?fmt=b34`）：改动列布局时必须同步递增，否则浏览器缓存可能把旧列布局供给新前端 |
+| `GET /api/v1/bootstrap` | 交互目录载荷（紧凑位置数组 34 列，含 `repo_url/url/license_url/rpm_pkg/deb_pkg`；ETag/304，gzip 后约 200 KiB）。载荷格式版本 `bootFormat` 同时参与 ETag 与前端请求 URL（`?fmt=b34`）：改动列布局时必须同步递增，否则浏览器缓存可能把旧列布局供给新前端 |
 | `POST /api/v1/reload` | 带令牌刷新内存快照；未配置令牌时返回 404 |
 | `GET /healthz` | 存活探针：db ping + 快照年龄 |
 
 路由层面：规范深链为 `/ext/{name}`、`/pkg/{name}`、`/cate/{CODE}` 与 `/list[/{dim}]`；旧的
-`/e/ /p/ /c/` 由服务端 301 永久重定向（保留查询串，含尾斜杠变体），`/browse`、`/dim/{key}`、`/cat/` 由客户端就地迁移。
-Hugo 时代的旧页面由 `server.go` 中集中的 `legacyRedirects` 表做 302 兼容跳转（保留查询串、覆盖有无尾斜杠）：
-`/zh(/...)`与 `/en(/...)` 去语言前缀、`/e` `/list/ext` → `/`、`/list/pkg|cate` → `/list/package|category`、
+`/e/ /p/ /c/ /cat/ /dim/` 与 `/browse` 由服务端 301 永久重定向（保留查询串，含尾斜杠变体）。
+Hugo 时代的旧页面由 `redirect.go` 中集中的 `legacyRedirects` 表做 302 兼容跳转（保留查询串、覆盖有无尾斜杠，
+英文与 `/zh` 两种前缀各注册一份，目标保持原语言）：`/en(/...)` 去语言前缀、`/e` `/list/ext` → `/`、`/list/pkg|cate` → `/list/package|category`、
 `/os` → `/list/os`、`/os/matrix` → `/matrix`、`/categories[/{code}]` `/tags[/{tag}]` 分别映射到
 `/list/category`、`/cate/{code}`、`/list/tag`、`/?tag={tag}`、`/repo` → `/list/repo`、
 `/repo/pgsql` → `/repo/PIGSTY`、`/pig/*` 与 `/release/pig` → `pig.pgsty.com` 对应页面，中文旧路由则进入 `pig.pgsty.com/zh`；新动态 `/repo/{value}`、`/os/{target}` 不受影响。
@@ -114,9 +154,10 @@ curl -X POST -H 'Authorization: Bearer secret' localhost:8432/api/v1/reload
 
 ## 前端（web/）
 
-`design/prototype/` 静态原型的 API 化版本：同一套设计系统，使用 History API 的干净路由
-（`/`、`/pkg/{pkg}`、`/ext/{name}`、`/cate/{CODE}`、`/matrix`、`/list`、`/list/{dim}`、`/about`）。旧的
-`/e/ /p/ /browse /dim/` 与 `#/…` 哈希链接会经服务端 301 或客户端迁移到对应新地址。差异：
+`design/prototype/` 静态原型的 API 化版本：同一套设计系统与干净路由
+（`/`、`/pkg/{pkg}`、`/ext/{name}`、`/cate/{CODE}`、`/matrix`、`/list`、`/list/{dim}`、`/about`，中文加 `/zh` 前缀）。
+站内链接都是普通的整页跳转。`main.js` 启动首页与矩阵岛屿，并绑定全站搜索、主题、访问计数、安装/文件页签、复制、页内导航、悬浮卡与提示。
+站内链接经 `i18n.js` 的 `loc()` 带上当前语言前缀。切换中英文会保留当前页面、查询条件和滚动位置，并记住选择（`pgext.lang`）。直接访问 `/` 时按已保存的选择或浏览器语言进入首页。详情链接、带筛选条件或锚点的链接按 URL 显示对应语言。
 
 - 启动时拉取 `/api/v1/bootstrap`（位置数组，列序与 `handleBootstrap` 注释同步维护）；上一次
   载荷缓存在 localStorage，回访先用缓存目录即时渲染，再以 `If-None-Match` 条件请求后台校验，
@@ -127,8 +168,8 @@ curl -X POST -H 'Authorization: Bearer secret' localhost:8432/api/v1/reload
   语言 + 许可证（≤2 个成员的取值折叠进"全部 N 种 →"索引链接）。SCOPE 级联：其余各行计数都在
   所选范围子集上重新聚合；分类固定 8 × 2 对齐、Any 独立成列；每行标题可点击直达对应
   `/list/{dim}` 索引页；无独立行的维度（形态、仓库来源、生命周期、二进制目标等）在激活时显示于
-  "当前筛选"并可一键清除。筛选参数统一为 `lang/license/repo/...`（`lng` 兼容保留，
-  `?lang=zh|en` 仍是界面语言开关）；
+  "当前筛选"并可一键清除。筛选参数统一为 `lang/license/repo/...`（`lng` 兼容保留；
+  `?lang=zh|en` 是旧的界面语言开关，由服务端 301 到语言路径）；
 - 扩展卡片固定四列：标题 + 角标（GitHub 仓库显示 GitHub 图标与星数，其余上游显示 ↗ 箭头，点击均
   跳首要 URL）、灰色 `pkg · version` 副标题、双语描述与维度标签（点击即筛选）；`pgext.extension`
   （packaged）条目带强调边框以示开箱即用。软件包卡片同构：标题携主扩展版本、正文列出全部交付
@@ -136,7 +177,8 @@ curl -X POST -H 'Authorization: Bearer secret' localhost:8432/api/v1/reload
   元数据与上游链接）。扩展表格列序为 name/version/description/category/license/lang/pg/stars，
   名称与许可证列设宽度上限，描述占满余宽；软件包表格为 扩展包/主扩展/描述/分类/许可证/PG/星标，
   多扩展的包在首列于包名下方逐行列出全部扩展并可直达；
-- 代码块内置轻量高亮（SQL / shell / yaml·conf 键值），Usage 文档、安装与构建命令统一生效；
+- 代码块内置轻量高亮（SQL / shell / yaml·conf 键值）：服务端渲染的 Usage 文档、安装与构建命令由 `markdown.go`
+  高亮，关于页命令也使用同一套服务端规则；
 - `/matrix` 是整页的全宽格子表：双行表头（OS 目标 + PG 大版本）+ 单张 canvas 一次绘制全部格子，
   搜索与状态图例即时过滤行集。`/repo/PGDG`、`/repo/PIGSTY` 各自内嵌同款矩阵块，但数据换成
   `?repo=` 单仓库 what-if 载荷：行恰为该仓库实际交付的扩展包、格子只分 该仓库可用 / 缺失 / N-A，
@@ -164,14 +206,11 @@ curl -X POST -H 'Authorization: Bearer secret' localhost:8432/api/v1/reload
 - 包族页只呈现包层信息：源码/RPM/DEB 定义、精确可用性、校验和下载、构建手册与按目标安装命令；
   页面末尾再链接该软件包交付的全部扩展，预加载和 `CREATE EXTENSION` 等扩展级步骤留在 EXT 页；
 - HTML 外壳始终重验证，内嵌 CSS/JS URL 带内容指纹，二进制升级后不会混用旧前端缓存；
-- 详情缓存（FULLC/MXC/FILEC/DOCC/CHLOGC）有效期为 5 分钟，目录内容版本变化时全部清空；
-  语言切换可复用有效缓存，再次访问过期详情会重取数据。矩阵及 PG/OS 分页首次进入时校验本地缓存，
+- 悬浮卡用到的完整记录缓存（FULLC）有效期为 5 分钟，目录内容版本变化时清空。矩阵画布首次进入时校验本地缓存，
   即使时间戳、行数不变也接纳新版本内容；
 - 移动端导航保留横排链接与图标，搜索框独占下一行，避免中文链接竖排或控件溢出。
 
-这里不再使用 Hash Router。`/#/...` 只适合无法把深层路径交回应用的纯静态托管；`pgext serve`
-本身可以为 `/ext/...`、`/pkg/...` 等任意 History API 深链返回 SPA 外壳，所以公开链接始终是干净路径。
-客户端仅保留一次性的旧链接迁移：访问旧 `/#/ext/vector` 会立即 `replaceState` 为 `/ext/vector`。
+旧式 `/#/cate/RAG` 与 `/#/ext/vector` 链接由浏览器迁移到对应的干净路径并整页加载。
 
 如果页面仍生成 `/#/`，说明当前端口运行的是升级前编译的进程；磁盘上的前端文件不会热替换已经运行的
 Go 二进制。请重启开发进程（例如 `go run . serve --listen :8432`），再用页面 HTML 中带内容指纹的
@@ -180,7 +219,13 @@ Go 二进制。请重启开发进程（例如 `go run . serve --listen :8432`）
 ## 测试
 
 ```bash
-go test ./server               # 过滤引擎、OS 排序、TTL 缓存、矩阵与资产指纹（无需数据库）
-node --test server/*_test.mjs  # 前端 ESM 模块：首页计数、缓存刷新与安装/构建命令渲染
-go build -o pgext . && ./pgext serve   # 端到端
+gofmt -l server cmd
+go vet ./server ./cmd
+go test ./...
+(cd server && node --test *_test.mjs)
 ```
+
+Go 测试使用内存快照覆盖双语页面、真实 404、语言链接、站点地图、首页数字、PG/OS 矩阵切片及加载失败。安装 Node 时，`TestBrowserAndServerCardsMatch` 会用同一份 bootstrap 输入逐字节比较 Go 与 JS 的卡片和表格行。ES 模块测试覆盖筛选、排序、缓存刷新、悬浮卡以及语言化链接。Node 仅用于开发测试。
+
+用本机目录库预览可运行 `go run . serve --db 'postgresql://postgres@%2Ftmp:5432/data' --listen 127.0.0.1:8433 --site-url http://127.0.0.1:8433`。
+通过 `curl --noproxy '*' http://127.0.0.1:8433/zh/list/lang` 可查看浏览器执行 JS 之前的完整 HTML。

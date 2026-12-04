@@ -478,7 +478,7 @@ func TestConfigTemplatesEmitTunedProfileDir(t *testing.T) {
 	}
 }
 
-func TestRPMTemplateAppStreamExcludesDistroPostgreSQLProviders(t *testing.T) {
+func TestRPMTemplateRepositoryExclusions(t *testing.T) {
 	const wantMeta = "meta: { excludepkgs: 'postgresql* libpq*' }"
 
 	for _, osCode := range []string{"el8", "el9", "el10"} {
@@ -495,7 +495,15 @@ func TestRPMTemplateAppStreamExcludesDistroPostgreSQLProviders(t *testing.T) {
 				t.Fatalf("appstream repo missing distro PostgreSQL exclude meta: %q", appstream)
 			}
 
-			for _, repo := range []string{"baseos", "extras", "powertools", "crb", "epel"} {
+			epel := renderedRepoUpstreamLine(rendered, "epel")
+			if !strings.Contains(epel, "releases: [8,9,10]") || !strings.Contains(epel, "arch: [x86_64, aarch64]") {
+				t.Fatalf("EPEL should cover both architectures on EL8/9/10: %q", epel)
+			}
+			if !strings.Contains(epel, "excludepkgs: 'pgbouncer'") {
+				t.Fatalf("EPEL should exclude the exact pgbouncer package: %q", epel)
+			}
+
+			for _, repo := range []string{"baseos", "extras", "powertools", "crb", "pgdg-common", "pigsty-pgsql"} {
 				line := renderedRepoUpstreamLine(rendered, repo)
 				if line == "" {
 					t.Fatalf("rendered RPM config missing %s repo", repo)

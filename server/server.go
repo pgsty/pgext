@@ -4,12 +4,14 @@ Copyright 2018-2026 Ruohang Feng <rh@vonng.com>
 package server
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha1"
 	"embed"
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"html/template"
 	"io/fs"
 	"net/http"
 	"path"
@@ -32,6 +34,7 @@ type Options struct {
 	Pool        *pgxpool.Pool // connected database pool (pgext schema expected)
 	ReloadToken string        // enables authenticated POST /api/v1/reload when non-empty
 	VisitsFile  string        // retired file-backed counter path, imported into pgext.counter once
+	SiteURL     string        // public origin for canonical, hreflang and sitemap URLs (default https://pgext.cloud)
 }
 
 // Serve runs the web server until ctx is cancelled.
@@ -63,6 +66,7 @@ func Serve(ctx context.Context, opts Options) error {
 	counter.startFlusher(flushCtx, time.Minute)
 
 	a := newAPI(store, opts.Pool, opts.CacheTTL, opts.ReloadToken, counter)
+	a.siteURL = strings.TrimRight(opts.SiteURL, "/")
 	go a.warmMatrixCache(ctx)
 
 	srv := &http.Server{
@@ -115,8 +119,11 @@ func newMux(a *api) *http.ServeMux {
 	mux.HandleFunc("POST /api/v1/reload", a.handleReload)
 	mux.HandleFunc("GET /healthz", a.handleHealth)
 	mux.HandleFunc("GET /assets/{path...}", handleAsset)
+	mux.HandleFunc("GET /favicon.ico", handleFavicon)
+	mux.HandleFunc("GET /robots.txt", a.handleRobots)
+	mux.HandleFunc("GET /sitemap.xml", a.handleSitemap)
 	registerLegacyRedirects(mux)
-	mux.HandleFunc("/", handleSPA)
+	mux.HandleFunc("/", a.handleSPA)
 	return mux
 }
 
@@ -147,8 +154,9 @@ var (
 	esmImportRe    = regexp.MustCompile(`(from\s+['"]\./[A-Za-z0-9_-]+\.js)(['"])`)
 	embeddedAssets = map[string]embeddedAsset{}
 	jsBundleVer    string
-	indexHTML      []byte
-	indexETag      string
+	shellTmpl      *template.Template
+	shellStyleURL  string
+	shellScriptURL string
 )
 
 func etagOf(data []byte) string {
@@ -218,15 +226,76 @@ func init() {
 		}
 	}
 
-	// Precompute the fingerprinted SPA shell and its ETag once at startup.
-	if b, err := webFS.ReadFile("web/index.html"); err == nil {
-		styleVer := strings.Trim(embeddedAssets["style.css"].etag, `"`)
-		html := string(b)
-		html = strings.ReplaceAll(html, `/assets/style.css`, `/assets/style.css?v=`+styleVer)
-		html = strings.ReplaceAll(html, `/assets/js/main.js`, `/assets/js/main.js?v=`+jsBundleVer)
-		indexHTML = []byte(html)
-		indexETag = etagOf(indexHTML)
+	// The SPA shell is a template: per-URL head metadata is filled at request
+	// time, around asset URLs fingerprinted once at startup.
+	b, err := webFS.ReadFile("web/index.html")
+	if err != nil {
+		panic(fmt.Sprintf("read embedded SPA shell: %v", err))
 	}
+	shellTmpl = template.Must(template.New("index.html").Parse(string(b)))
+	shellStyleURL = "/assets/style.css?v=" + strings.Trim(embeddedAssets["style.css"].etag, `"`)
+	shellScriptURL = "/assets/js/main.js?v=" + jsBundleVer
+}
+
+// shellData fills the web/index.html template.
+type shellData struct {
+	HTMLLang, OGLocale      string
+	Title, Description      string
+	NoIndex                 bool
+	Canonical, AltEN, AltZH string
+	StyleURL, ScriptURL     string
+	SSR, Visit              string
+	Nav, Body, Footer       template.HTML
+}
+
+// pageView is one response of the page shell: the head metadata of the URL
+// and, for server-rendered pages, the page body.
+type pageView struct {
+	pageHead
+	Nav, Footer string
+	SSR         string // page type used to start its browser islands
+	Visit       string // extension whose visit counter the page records
+	Body        string // trusted HTML built by the page renderers
+}
+
+// serveShell renders the page shell for one URL. Pages keep "no-cache" with a
+// content ETag, so a new binary or snapshot is picked up on the next
+// revalidation; 404 responses are never conditional.
+func serveShell(w http.ResponseWriter, r *http.Request, v pageView, site string) {
+	data := shellData{
+		HTMLLang: "en", OGLocale: "en_US",
+		Title: v.Title, Description: v.Description,
+		NoIndex:  v.Status != http.StatusOK,
+		StyleURL: shellStyleURL, ScriptURL: shellScriptURL,
+		SSR: v.SSR, Visit: v.Visit, Body: template.HTML(v.Body), Nav: template.HTML(v.Nav), Footer: template.HTML(v.Footer),
+	}
+	if v.Lang == "zh" {
+		data.HTMLLang, data.OGLocale = "zh-CN", "zh_CN"
+	}
+	if v.Path != "" && v.Status == http.StatusOK {
+		data.Canonical = pageURL(site, v.Path, v.Lang)
+		data.AltEN = pageURL(site, v.Path, "en")
+		data.AltZH = pageURL(site, v.Path, "zh")
+	}
+	var buf bytes.Buffer
+	if err := shellTmpl.Execute(&buf, data); err != nil {
+		logrus.Errorf("render page shell for %s: %v", r.URL.Path, err)
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
+	body := buf.Bytes()
+	w.Header().Set("Cache-Control", "no-cache")
+	if v.Status == http.StatusOK {
+		etag := etagOf(body)
+		w.Header().Set("ETag", etag)
+		if etagMatches(r.Header.Get("If-None-Match"), etag) {
+			w.WriteHeader(http.StatusNotModified)
+			return
+		}
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(v.Status)
+	w.Write(body)
 }
 
 func handleAsset(w http.ResponseWriter, r *http.Request) {
@@ -246,26 +315,15 @@ func handleAsset(w http.ResponseWriter, r *http.Request) {
 	w.Write(asset.data)
 }
 
-// serveIndex keeps the shell revalidated and fingerprints its embedded asset
-// URLs so a newly deployed binary never pairs with stale cached CSS or JS.
-func serveIndex(w http.ResponseWriter, r *http.Request) {
-	if len(indexHTML) == 0 {
-		http.NotFound(w, r)
-		return
-	}
-	w.Header().Set("ETag", indexETag)
-	w.Header().Set("Cache-Control", "no-cache")
-	if etagMatches(r.Header.Get("If-None-Match"), indexETag) {
-		w.WriteHeader(http.StatusNotModified)
-		return
-	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.WriteHeader(http.StatusOK)
-	w.Write(indexHTML)
+// handleFavicon serves the embedded icon at the root path browsers probe.
+func handleFavicon(w http.ResponseWriter, r *http.Request) {
+	r.SetPathValue("path", "favicon.ico")
+	handleAsset(w, r)
 }
 
-// handleSPA serves the app shell for any non-API GET; unknown API paths get a JSON 404.
-func handleSPA(w http.ResponseWriter, r *http.Request) {
+// handleSPA serves localized catalog pages with their HTML, metadata and HTTP
+// status. Unknown pages receive an HTML 404 and unknown API paths a JSON 404.
+func (a *api) handleSPA(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(r.URL.Path, "/api/") {
 		writeErr(w, http.StatusNotFound, "no such endpoint: %s %s", r.Method, r.URL.Path)
 		return
@@ -274,5 +332,30 @@ func handleSPA(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusMethodNotAllowed, "method not allowed")
 		return
 	}
-	serveIndex(w, r)
+	lang, path := splitLangPath(r.URL.Path)
+
+	// ?lang=zh|en was the SPA-era language switch (and briefly the hreflang
+	// alternate): move permanently to the language path. Other lang values are
+	// the home page's implementation-language filter and stay.
+	if q := r.URL.Query(); q.Get("lang") == "zh" || q.Get("lang") == "en" {
+		target := q.Get("lang")
+		q.Del("lang")
+		_, rest := splitLangPath(r.URL.EscapedPath())
+		dest := langPath(rest, target)
+		if enc := q.Encode(); enc != "" {
+			dest += "?" + enc
+		}
+		http.Redirect(w, r, dest, http.StatusMovedPermanently)
+		return
+	}
+
+	var snap *Snapshot
+	if a.store != nil {
+		snap = a.store.Get()
+	}
+	view := pageView{pageHead: classifyPage(snap, path, lang)}
+	if snap != nil {
+		a.renderPage(r, snap, path, &view)
+	}
+	serveShell(w, r, view, a.site())
 }

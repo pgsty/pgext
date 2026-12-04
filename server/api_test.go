@@ -377,9 +377,8 @@ func TestEtagMatchesRFC9110(t *testing.T) {
 }
 
 func TestServeIndexFingerprintsAssetsAndESModules(t *testing.T) {
-	req := httptest.NewRequest(http.MethodGet, "/", nil)
-	w := httptest.NewRecorder()
-	serveIndex(w, req)
+	mux := testMux()
+	w := get(t, mux, "/")
 
 	if w.Code != http.StatusOK {
 		t.Fatalf("index status = %d", w.Code)
@@ -403,7 +402,7 @@ func TestServeIndexFingerprintsAssetsAndESModules(t *testing.T) {
 	}
 
 	// Verify relative ESM imports inside js/main.js carry ?v=<jsBundleVer>.
-	req = httptest.NewRequest(http.MethodGet, "/assets/js/main.js", nil)
+	req := httptest.NewRequest(http.MethodGet, "/assets/js/main.js", nil)
 	req.SetPathValue("path", "js/main.js")
 	w = httptest.NewRecorder()
 	handleAsset(w, req)
@@ -415,7 +414,7 @@ func TestServeIndexFingerprintsAssetsAndESModules(t *testing.T) {
 	req = httptest.NewRequest(http.MethodGet, "/", nil)
 	req.Header.Set("If-None-Match", "W/"+etag)
 	w = httptest.NewRecorder()
-	serveIndex(w, req)
+	mux.ServeHTTP(w, req)
 	if w.Code != http.StatusNotModified {
 		t.Fatalf("conditional index status = %d", w.Code)
 	}
@@ -425,11 +424,10 @@ func TestServeIndexFingerprintsAssetsAndESModules(t *testing.T) {
 }
 
 func TestSPAHistoryRoutesServeShell(t *testing.T) {
+	mux := testMux()
 	for _, path := range []string{"/ext/vector", "/pkg/pgvector", "/cate/RAG", "/matrix", "/list", "/list/license", "/about"} {
 		t.Run(path, func(t *testing.T) {
-			req := httptest.NewRequest(http.MethodGet, path, nil)
-			w := httptest.NewRecorder()
-			handleSPA(w, req)
+			w := get(t, mux, path)
 			if w.Code != http.StatusOK {
 				t.Fatalf("GET %s status = %d", path, w.Code)
 			}
@@ -470,8 +468,8 @@ func readAllEmbeddedJS(t *testing.T) string {
 func TestEmbeddedGlobalMatrixContract(t *testing.T) {
 	js := readAllEmbeddedJS(t)
 	for _, want := range []string{
-		`href="/matrix"`, `/api/v1/matrix`, "globalMatrixShellHTML", "setupGlobalMatrix",
-		"gmx-sheet", "gmx-canvas", "matrix-row.v2", "gmx-readout", "sliceMatrixHTML", "osNavHTML", "matrixBlockHTML", "gmxTipHTML", "PIGSTY_LOGO",
+		`/api/v1/matrix`, "setupGlobalMatrix",
+		"gmx-sheet", "gmx-canvas", "matrix-row.v2", "gmx-readout", "matrixBlockHTML", "gmxTipHTML", "hydrateRepoMatrix",
 	} {
 		if !strings.Contains(js, want) {
 			t.Errorf("embedded matrix app is missing %q", want)
@@ -489,24 +487,26 @@ func TestEmbeddedGlobalMatrixContract(t *testing.T) {
 	}
 }
 
-func TestEmbeddedDetailManualContract(t *testing.T) {
+// The browser owns interactive islands and delegated controls on every page.
+func TestEmbeddedCatalogContract(t *testing.T) {
 	js := readAllEmbeddedJS(t)
 	for _, want := range []string{
-		`id="ext-overview"`, `id="ext-relations"`,
-		`id="ext-packages"`, `id="ext-build"`, `id="ext-install"`, `id="ext-usage"`,
-		`id="pkg-family"`, `id="pkg-packages"`, `id="pkg-downloads"`,
-		`id="pkg-build"`, `id="pkg-install"`, `id="pkg-changelog"`, "changelogHTML", "/changelog",
-		"metadataHTML", "packageVersionsHTML", "packageInstallHTML", "packageTabsHTML", "preload_libs", "pgext pkg",
-		"file-browser", "usage-prose", "function navigateTo", "export const extHref", "export const pkgHref",
-		"DIM_GROUPS", "relationbits", "migrateLegacyHash", "data-dim-search", "capabilityMatches",
-		"heroDimBadgesHTML", "heroLinkBadgesHTML", "data-hover-ext", "md-alert", "/visit", "ghCardHTML", "heroDatesHTML",
+		"file-browser", "data-ftab", "data-itab", "data-copy", "export const extHref", "export const pkgHref",
+		"export function loc", "dataset.ssr", "dataset.visit", "/visit", "pgext.lang",
+		"relationbits", "migrateLegacyHash", "data-dim-search", "capabilityMatches", "data-hover-ext",
 	} {
 		if !strings.Contains(js, want) {
-			t.Errorf("embedded detail app is missing %q", want)
+			t.Errorf("embedded app is missing %q", want)
 		}
 	}
-	if strings.Contains(js, `href="#/`) {
-		t.Error("embedded app still emits hash-prefixed links")
+	for _, gone := range []string{`href="#/`, "function navigateTo", "renderMD", "hydrateExt", "packageTabsHTML",
+		"homeHTML", "navPageHTML", "NAV_DIMS", "navValueHref", "browseHTML", "dimHTML", "aboutHTML",
+		"navHTML", "footerHTML", "notFoundHTML", "function skel", "pageTocHTML", "PIGSTY_LOGO",
+		"globalMatrixShellHTML", "osNavHTML", "sliceMatrixHTML", "hydrateSliceMatrix",
+		"titleFor", "updateHead", "serverHeadHolds", "document.title =", "app.innerHTML", "nav.innerHTML"} {
+		if strings.Contains(js, gone) {
+			t.Errorf("embedded app still contains %q", gone)
+		}
 	}
 
 	style, err := webFS.ReadFile("web/style.css")

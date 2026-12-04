@@ -2,13 +2,13 @@
    In-memory catalog snapshot, detail TTL caches, URL filter state
    and JSON fetch helpers.
    ================================================================ */
-import { getLang } from './i18n.js';
+import { loc } from './i18n.js';
 
 export const F = { LEAD: 1, CONTRIB: 2, BIN: 4, LIB: 8, DDL: 16, LOAD: 32, TRUSTED: 64, RELOC: 128 };
 export const B = { RPM: 1, DEB: 2, PGRX: 4, SOURCE: 8 };
 export const R = { REQUIRES: 1, REQUIRED_BY: 2, SEE_ALSO: 4 };
 
-// Revisited detail pages must pick up doc-only and package-only updates too.
+// Full extension records fetched for hovercards expire on their own too.
 export class DetailCache {
   constructor(ttlMs = 5 * 60 * 1000) { this.items = new Map(); this.ttlMs = ttlMs; }
   get(key) {
@@ -22,25 +22,18 @@ export class DetailCache {
 }
 
 export const FULLC = new DetailCache();
-export const MXC = new DetailCache();
-export const FILEC = new DetailCache();
-export const DOCC = new DetailCache();
-export const CHLOGC = new DetailCache();
 
 export const catalog = {
   boot: null,
   ext: [],
   byName: new Map(),
   byPkg: new Map(),
-  cats: {},
   catOrder: [],
   pgs: [],
   oss: [],
   osIdx: {},
   ufield: [],
-  nAll: 0, nAvail: 0, nProjects: 0, nSource: 0, nVendor: 0, nKernel: 0, nContrib: 0, nDocs: 0,
-  nPkgs: 0, nSlots: 0,
-  meta: {}
+  nAll: 0, nAvail: 0, nVendor: 0, nKernel: 0, nContrib: 0
 };
 
 export const matrixState = {
@@ -62,7 +55,7 @@ export const matrixState = {
    32 rpm_pkg 33 deb_pkg */
 export function decodeBoot(b) {
   if (catalog.boot && catalog.boot.version !== b.version) {
-    for (const cache of [FULLC, MXC, FILEC, DOCC, CHLOGC]) cache.clear();
+    FULLC.clear();
     matrixState.resetChecks();
   }
   catalog.boot = b;
@@ -83,20 +76,13 @@ export function decodeBoot(b) {
     if (!byPkg.has(e.pkg)) byPkg.set(e.pkg, []);
     byPkg.get(e.pkg).push(e);
   }
-  const cats = {}, catOrder = [];
-  for (const c of b.cats) {
-    cats[c.name] = { code: c.name, zh: c.zh_desc, en: c.en_desc, count: c.count };
-    catOrder.push(c.name);
-  }
+  const catOrder = b.cats.map(c => c.name);
   const pgs = b.pg || [], oss = b.os || [], osIdx = {};
   oss.forEach((os, i) => { osIdx[os] = i; });
 
-  // Counts derivable from the rows are derived so figures never disagree with
-  // the decoded catalog; only pkg-table aggregates rely on the server.
-  let nAvail = 0, nSource = 0, nVendor = 0, nKernel = 0, nContrib = 0;
+  let nAvail = 0, nVendor = 0, nKernel = 0, nContrib = 0;
   for (const e of ext) {
     if (e.avail) nAvail++;
-    else if (e.buildbits & B.SOURCE) nSource++;
     if (e.vendor) nVendor++;
     if (e.kernel) nKernel++;
     if (e.flags & F.CONTRIB) nContrib++;
@@ -109,19 +95,10 @@ export function decodeBoot(b) {
   }
 
   Object.assign(catalog, {
-    ext, byName, byPkg, cats, catOrder, pgs, oss, osIdx, ufield,
-    nAll: ext.length, nAvail, nProjects: byPkg.size, nSource, nVendor, nKernel, nContrib,
-    nDocs: (b.counts && b.counts.docs) || 0,
-    nPkgs: (b.counts && b.counts.packages) ?? 0,
-    nSlots: (b.counts && b.counts.build_slots) ?? 0,
-    meta: { generated: (b.generated || '').slice(0, 10) }
+    ext, byName, byPkg, catOrder, pgs, oss, osIdx, ufield,
+    nAll: ext.length, nAvail, nVendor, nKernel, nContrib
   });
 }
-
-export const catDesc = c => {
-  const m = catalog.cats[c];
-  return m ? (getLang() === 'zh' ? m.zh : m.en) : '';
-};
 
 /* ---------------- URL & filter state ---------------- */
 export const FILTER_KEYS = ['q', 'repo', 'license', 'lang', 'pg', 'os', 'kind', 'lifecycle', 'scope',
@@ -154,14 +131,10 @@ export function migrateLegacyHash() {
   let path = qi >= 0 ? raw.slice(0, qi) : raw;
   const query = qi >= 0 ? raw.slice(qi + 1) : '';
   if (path.startsWith('/cat/')) path = '/cate/' + path.slice(5);
-  history.replaceState(null, '', path + (query ? '?' + query : ''));
+  const target = new URL(loc(path) + (query ? '?' + query : ''), location.origin);
+  if (target.origin !== location.origin) return false;
+  location.replace(target.href);
   return true;
-}
-
-export function parseRoute() {
-  migrateLegacyHash();
-  const path = location.pathname.length > 1 ? location.pathname.replace(/\/+$/, '') : '/';
-  return { path, params: new URLSearchParams(location.search) };
 }
 
 export function pushState() {
@@ -172,7 +145,7 @@ export function pushState() {
   if (S.entity !== 'ext') p.set('entity', S.entity);
   if (S.layout !== 'card') p.set('layout', S.layout);
   const qs = p.toString();
-  history.replaceState(null, '', '/' + (qs ? '?' + qs : ''));
+  history.replaceState(null, '', loc('/') + (qs ? '?' + qs : ''));
 }
 
 const PARAM_ALIASES = {
@@ -186,7 +159,7 @@ export function readState(params) {
     if (v) S[k] = v;
   }
   S.cat = (params.get('cate') || params.get('cat') || '').toUpperCase();
-  // ?lang=zh|en switches UI language, not the implementation-language filter.
+  // lang=zh|en was the old UI switch (the server now redirects it), not the implementation-language filter.
   if (S.lang === 'zh' || S.lang === 'en') S.lang = params.get('lng') || '';
   if (S.scope.toLowerCase() === 'cloud') S.scope = 'vendor';
   else S.scope = S.scope.toLowerCase();
@@ -207,9 +180,4 @@ export async function j(url) {
     const err = new Error(msg); err.status = res.status; throw err;
   }
   return res.json();
-}
-
-export function fill(id, html) {
-  const el = document.getElementById(id);
-  if (el) el.innerHTML = html;
 }

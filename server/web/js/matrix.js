@@ -1,11 +1,11 @@
 /* ================================================================
-   Global, sliced (/pg, /os) and single-repo what-if build matrices.
+   Global and single-repo what-if build matrices.
    Payload format matrix-row.v2 (see server/matrix.go).
    ================================================================ */
 import { esc, fmtInt, pkgHref, debounce } from './util.js';
-import { t, bi } from './i18n.js';
+import { t, bi, loc } from './i18n.js';
 import { catalog, matrixState, j } from './state.js';
-import { skel, hydrateErr, showTip, hideTip } from './components.js';
+import { hydrateErr, showTip, hideTip } from './components.js';
 
 export const MATRIX_CACHE_KEY = 'pgext.matrix.v2';
 export const MATRIX_REPO_VIEWS = { PGDG: 'pgdg', PIGSTY: 'pigsty' };
@@ -69,16 +69,6 @@ export async function loadMatrix(view = '', opts = {}) {
 
 export const ensureGlobalMatrix = () => loadMatrix('');
 
-export function globalMatrixShellHTML() {
-  const combos = catalog.oss.length * catalog.pgs.length;
-  return '<article class="page wrap page-wide gmx-page">'
-    + '<header class="page-head"><p class="eyebrow">' + t('gmx.eyebrow') + '</p>'
-    + '<div class="gmx-titleline"><div><h1>' + t('gmx.title') + '</h1>'
-    + '<p class="gmx-lede">' + t('gmx.lede', { pkgs: fmtInt(catalog.nPkgs), combos: fmtInt(combos) }) + '</p></div>'
-    + '<a class="gmx-api" href="/api/v1/matrix" target="_blank" rel="noopener">' + t('gmx.api') + ' ↗</a></div></header>'
-    + '<div id="gmx-root">' + skel(7) + '</div></article>';
-}
-
 export function matrixBlockHTML(data, rows) {
   const pgCount = (data.pg || []).length;
   const cols = (data.os || []).length * pgCount;
@@ -95,11 +85,11 @@ export function matrixBlockHTML(data, rows) {
     '<button type="button" class="gmx-legend-item gmx-' + item[2] + '" data-gmx-code="' + item[0]
     + '" aria-pressed="false"><i></i><span>' + t(item[1]) + '</span><b>' + fmtInt(counts[item[0]] || 0) + '</b></button>').join('');
   const osHeads = (data.os || []).map(osName =>
-    '<a class="gmx-oshead" style="grid-column:span ' + pgCount + '" href="/os/' + encodeURIComponent(osName) + '">' + esc(osName) + '</a>').join('');
+    '<a class="gmx-oshead" style="grid-column:span ' + pgCount + '" href="' + loc('/os/' + encodeURIComponent(osName)) + '">' + esc(osName) + '</a>').join('');
   let pgHeads = '';
   for (let o = 0; o < (data.os || []).length; o++) {
     for (let i = 0; i < pgCount; i++) {
-      pgHeads += '<a class="gmx-pghead' + (i === 0 ? ' group-start' : '') + '" href="/pg/' + data.pg[i] + '">' + esc(data.pg[i]) + '</a>';
+      pgHeads += '<a class="gmx-pghead' + (i === 0 ? ' group-start' : '') + '" href="' + loc('/pg/' + encodeURIComponent(data.pg[i])) + '">' + esc(data.pg[i]) + '</a>';
     }
   }
   return '<div class="gmx-toolbar">'
@@ -237,52 +227,6 @@ export function setupGlobalMatrix(data, opts) {
   applyFilter();
 }
 
-export function osNavHTML(current) {
-  const bases = [];
-  for (const os of catalog.oss) { const b = os.split('.')[0]; if (!bases.includes(b)) bases.push(b); }
-  const cell = os => catalog.oss.includes(os)
-    ? '<a class="os-cell" href="/os/' + encodeURIComponent(os) + '" aria-current="' + (os === current) + '">' + esc(os) + '</a>'
-    : '<span class="os-cell off"></span>';
-  return '<nav class="os-nav" style="--os-cols:' + Math.max(bases.length, 1) + '">'
-    + bases.map(b => cell(b + '.x86_64')).join('') + bases.map(b => cell(b + '.aarch64')).join('') + '</nav>';
-}
-
-export function sliceMatrixHTML(data, fix) {
-  const pgCount = data.pg.length;
-  const fixedPG = fix.pg != null;
-  const free = fixedPG ? data.os : data.pg;
-  const osIdx = fixedPG ? -1 : data.os.indexOf(fix.os);
-  const pgIdx = fixedPG ? data.pg.indexOf(fix.pg) : -1;
-  if ((fixedPG && pgIdx < 0) || (!fixedPG && osIdx < 0)) return '<p class="empty-note">' + t('gmx.empty') + '</p>';
-  const ths = fixedPG
-    ? data.os.map(os => {
-      const [base, arch] = os.split('.');
-      return '<th class="os-th-cell"><a class="os-th" href="/os/' + encodeURIComponent(os) + '"><b>' + esc(base) + '</b><span>' + esc(arch) + '</span></a></th>';
-    }).join('')
-    : data.pg.map(pg => '<th><a href="/pg/' + pg + '">PG ' + pg + '</a></th>').join('');
-  let rows = '';
-  for (const row of data.rows) {
-    let cells = '';
-    for (let ci = 0; ci < free.length; ci++) {
-      const idx = fixedPG ? ci * pgCount + pgIdx : osIdx * pgCount + ci;
-      const ch = ((row.c || '').charAt(idx) || 'N').toUpperCase();
-      const version = row.i && row.v && row.i.charAt(idx) !== '.' ? (row.v[parseInt(row.i.charAt(idx), 36)] || '') : '';
-      const cls = ch === 'G' ? 'org-pgdg' : ch === 'P' ? 'org-pigsty' : ch === 'M' ? 'st-miss' : 'st-na';
-      cells += '<td><span class="cellv ' + cls + '">' + (ch === 'G' || ch === 'P' ? (esc(version) || '✓') : ch === 'M' ? 'MISS' : 'N/A') + '</span></td>';
-    }
-    rows += '<tr><td class="oslab"><a href="' + pkgHref(row.p) + '"><b>' + esc(row.p) + '</b></a></td>' + cells + '</tr>';
-  }
-  const legend = '<div class="mx-legend">'
-    + '<span><span class="cellv org-pgdg">PGDG</span> ' + t('mx.legend.pgdg') + '</span>'
-    + '<span><span class="cellv org-pigsty">PIGSTY</span> ' + t('mx.legend.pigsty') + '</span>'
-    + '<span><span class="cellv st-miss">MISS</span> ' + t('mx.legend.miss') + '</span>'
-    + '<span><span class="cellv st-na">N/A</span> ' + t('mx.legend.na') + '</span>'
-    + '</div>';
-  return '<div class="matrix-scroll"><table class="fmx slice-mx"><thead><tr><th class="corner">'
-    + bi(fixedPG ? 'PACKAGE / PLATFORM' : 'PACKAGE / PG', fixedPG ? '扩展包 / 平台' : '扩展包 / PG') + '</th>' + ths + '</tr></thead><tbody>'
-    + rows + '</tbody></table></div>' + legend;
-}
-
 function soloLedeHTML(data, org) {
   const stats = data.stats || {}, counts = stats.counts || {}, g = stats.global || {};
   if (!g.avail) return '';
@@ -316,18 +260,6 @@ export async function hydrateGlobalMatrix(isActive = () => true) {
       const root = document.getElementById('gmx-root');
       if (root) root.innerHTML = '<div class="gmx-frame">' + hydrateErr(err) + '</div>';
     }
-  }
-}
-
-export async function hydrateSliceMatrix(kind, value) {
-  if (!document.getElementById('slice-matrix')) return;
-  try {
-    const data = await ensureGlobalMatrix();
-    const box = document.getElementById('slice-matrix');
-    if (box) box.innerHTML = sliceMatrixHTML(data, kind === 'pg' ? { pg: Number(value) } : { os: String(value).toLowerCase() });
-  } catch (err) {
-    const box = document.getElementById('slice-matrix');
-    if (box) box.innerHTML = hydrateErr(err);
   }
 }
 

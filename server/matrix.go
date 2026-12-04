@@ -226,6 +226,9 @@ func (a *api) catalogMtime(ctx context.Context) (*time.Time, error) {
 // buildMatrixPayload computes one /api/v1/matrix response variant from
 // pgext.pkg with one aggregation query, ordered by lead-extension catalog id.
 func (a *api) buildMatrixPayload(ctx context.Context, snap *Snapshot, mv matrixView) ([]byte, error) {
+	if a.pool == nil {
+		return nil, fmt.Errorf("matrix database unavailable")
+	}
 	generated := snap.LoadedAt
 	if t, err := a.catalogMtime(ctx); err == nil && t != nil {
 		generated = *t

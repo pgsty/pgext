@@ -30,24 +30,14 @@ var legacyRedirects = map[string]string{
 }
 
 func registerLegacyRedirects(mux *http.ServeMux) {
-	// Canonical deep links are /ext/{name}, /pkg/{name} and /cate/{code}; the
-	// short legacy forms redirect permanently so old shared URLs keep working.
-	for _, route := range []struct{ from, to string }{
-		{"/e", "/ext/"}, {"/p", "/pkg/"}, {"/c", "/cate/"},
-	} {
-		mux.HandleFunc("GET "+route.from+"/{name}", redirectPrefix(route.to, http.StatusMovedPermanently))
-		mux.HandleFunc("GET "+route.from+"/{name}/{$}", redirectPrefix(route.to, http.StatusMovedPermanently))
+	// Every retired page exists in both UI languages: English at the root and
+	// Chinese under /zh, which keeps its prefix through the redirect.
+	for _, lp := range []string{"", "/zh"} {
+		registerLanguageRedirects(mux, lp)
 	}
-	for from, to := range legacyRedirects {
-		mux.HandleFunc("GET "+from, redirectTo(to))
-		mux.HandleFunc("GET "+from+"/{$}", redirectTo(to))
-	}
-	// The /zh mirror (and a defensive /en) drops its language prefix; the SPA
-	// switches UI language via ?lang= instead.
-	for _, lang := range []string{"/zh", "/en"} {
-		mux.HandleFunc("GET "+lang, redirectStripPrefix(lang))
-		mux.HandleFunc("GET "+lang+"/", redirectStripPrefix(lang))
-	}
+	// A defensive /en prefix drops away: English lives at the root.
+	mux.HandleFunc("GET /en", redirectStripPrefix("/en"))
+	mux.HandleFunc("GET /en/", redirectStripPrefix("/en"))
 	// The retired pig CLI handbook now has its own bilingual site. Preserve the
 	// old page suffix so bookmarks land on the corresponding new document.
 	mux.HandleFunc("GET /pig", redirectTo(pigSiteURL))
@@ -58,12 +48,48 @@ func registerLegacyRedirects(mux *http.ServeMux) {
 	mux.HandleFunc("GET /release/pig/", redirectTo(pigSiteURL+"/release/"))
 	mux.HandleFunc("GET /zh/release/pig", redirectTo(pigSiteURL+"/zh/release/"))
 	mux.HandleFunc("GET /zh/release/pig/", redirectTo(pigSiteURL+"/zh/release/"))
+}
+
+// registerLanguageRedirects wires the legacy routes under one language prefix
+// ("" or "/zh"); local targets carry the same prefix.
+func registerLanguageRedirects(mux *http.ServeMux, lp string) {
+	local := func(target string) string { return langPrefixed(lp, target) }
+	// Canonical deep links are /ext/{name}, /pkg/{name} and /cate/{code}; the
+	// short legacy forms redirect permanently so old shared URLs keep working.
+	// /cat/ and /dim/ were SPA-era aliases the browser migrated in place.
+	for _, route := range []struct{ from, to string }{
+		{"/e", "/ext/"}, {"/p", "/pkg/"}, {"/c", "/cate/"}, {"/cat", "/cate/"}, {"/dim", "/list/"},
+	} {
+		mux.HandleFunc("GET "+lp+route.from+"/{name}", redirectPrefix(local(route.to), http.StatusMovedPermanently))
+		mux.HandleFunc("GET "+lp+route.from+"/{name}/{$}", redirectPrefix(local(route.to), http.StatusMovedPermanently))
+	}
+	for from, to := range legacyRedirects {
+		mux.HandleFunc("GET "+lp+from, redirectTo(local(to)))
+		mux.HandleFunc("GET "+lp+from+"/{$}", redirectTo(local(to)))
+	}
+	for _, from := range []string{"GET " + lp + "/browse", "GET " + lp + "/browse/{$}"} {
+		mux.HandleFunc(from, func(w http.ResponseWriter, r *http.Request) {
+			http.Redirect(w, r, withQuery(local("/list"), r), http.StatusMovedPermanently)
+		})
+	}
 	// Hugo taxonomy term pages: categories have dedicated landing pages while
 	// tag terms map onto the catalog tag filter.
-	mux.HandleFunc("GET /categories/{name}", redirectPrefix("/cate/", http.StatusFound))
-	mux.HandleFunc("GET /categories/{name}/{$}", redirectPrefix("/cate/", http.StatusFound))
-	mux.HandleFunc("GET /tags/{name}", redirectTagTerm)
-	mux.HandleFunc("GET /tags/{name}/{$}", redirectTagTerm)
+	mux.HandleFunc("GET "+lp+"/categories/{name}", redirectPrefix(local("/cate/"), http.StatusFound))
+	mux.HandleFunc("GET "+lp+"/categories/{name}/{$}", redirectPrefix(local("/cate/"), http.StatusFound))
+	mux.HandleFunc("GET "+lp+"/tags/{name}", redirectTagTerm(lp))
+	mux.HandleFunc("GET "+lp+"/tags/{name}/{$}", redirectTagTerm(lp))
+}
+
+// langPrefixed places a local path under a language prefix: the home page
+// and home queries become "/zh/" and "/zh/?…".
+func langPrefixed(lp, target string) string {
+	if lp == "" {
+		return target
+	}
+	if target == "/" || strings.HasPrefix(target, "/?") {
+		return lp + "/" + target[1:]
+	}
+	return lp + target
 }
 
 // withQuery carries the request's query string over to a redirect target,
@@ -140,7 +166,9 @@ func redirectStripPrefix(prefix string) http.HandlerFunc {
 }
 
 // redirectTagTerm maps a Hugo /tags/{term} taxonomy page onto the catalog tag
-// filter, merging any extra query parameters behind it.
-func redirectTagTerm(w http.ResponseWriter, r *http.Request) {
-	http.Redirect(w, r, withQuery("/?tag="+url.QueryEscape(r.PathValue("name")), r), http.StatusFound)
+// filter of the same language, merging any extra query parameters behind it.
+func redirectTagTerm(lp string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, withQuery(langPrefixed(lp, "/?tag="+url.QueryEscape(r.PathValue("name"))), r), http.StatusFound)
+	}
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DetailCache, decodeBoot, FULLC, DOCC, CHLOGC, matrixState } from './web/js/state.js';
+import { DetailCache, decodeBoot, FULLC, matrixState } from './web/js/state.js';
 import { ensureGlobalMatrix, hydrateGlobalMatrix, MATRIX_CACHE_KEY } from './web/js/matrix.js';
 
 test('detail caches expire independently of bootstrap metadata', () => {
@@ -21,23 +21,19 @@ test('detail caches expire independently of bootstrap metadata', () => {
   }
 });
 
-test('a changed bootstrap clears detail caches and matrix validation', () => {
+test('a changed bootstrap clears the record cache and matrix validation', () => {
   const boot = { version: 'before', rows: [], cats: [], pg: [], os: [], counts: {} };
   decodeBoot(boot);
   FULLC.set('demo', {});
-  DOCC.set('demo|en', {});
-  CHLOGC.set('demo', {});
   matrixState.checked[''] = true;
   matrixState.checked.pgdg = true;
   decodeBoot({ ...boot, version: 'after' });
   assert.equal(FULLC.get('demo'), undefined);
-  assert.equal(DOCC.get('demo|en'), undefined);
-  assert.equal(CHLOGC.get('demo'), undefined);
   assert.equal(matrixState.checked[''], undefined);
   assert.equal(matrixState.checked.pgdg, undefined);
 });
 
-test('PG/OS matrix entry revalidates a localStorage payload', async () => {
+test('global matrix loader revalidates a localStorage payload', async () => {
   const old = {
     format: 'matrix-row.v2', generated: 'same-time', pg: [18], os: ['el9.x86_64'],
     stats: { cells: 1 }, rows: [{ p: 'demo', e: 'demo', c: 'P', v: ['1.9'] }]

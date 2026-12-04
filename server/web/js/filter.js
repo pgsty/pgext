@@ -3,61 +3,12 @@
    (mirrors server/api.go Filter semantics).
    ================================================================ */
 import { esc, fmtInt, osLabel, starOf } from './util.js';
-import { getLang, catName } from './i18n.js';
+import { getLang } from './i18n.js';
 import { F, B, R, catalog, S, effSort, parsePGs } from './state.js';
+import DICT from './dict.js';
 
-export const DIMS = {
-  category: { key: 'cate', label: 'dim.category', d: 'dim.category.d', field: 'category' },
-  tag: { key: 'tag', label: 'dim.tag', d: 'dim.tag.d', field: 'tags[]' },
-  package: { key: 'pkg', label: 'dim.package', d: 'dim.package.d', field: 'pkg · lead_ext' },
-  kind: { key: 'kind', label: 'dim.type', d: 'dim.type.d', field: 'kind' },
-  lifecycle: { key: 'lifecycle', label: 'dim.lifecycle', d: 'dim.lifecycle.d', field: 'lifecycle' },
-  license: { key: 'license', label: 'dim.license', d: 'dim.license.d', field: 'license' },
-  lang: { key: 'lang', label: 'dim.lang', d: 'dim.lang.d', field: 'lang' },
-  distribution: { key: 'scope', label: 'dim.distribution', d: 'dim.distribution.d', field: 'packaged · contrib · vendor · kernel' },
-  repo: { key: 'repo', label: 'dim.repo', d: 'dim.repo.d', field: 'rpm_repo · deb_repo' },
-  pg: { key: 'pg', label: 'dim.pg', d: 'dim.pg.d', field: 'pg_ver[]' },
-  os: { key: 'os', label: 'dim.os', d: 'dim.os.d', field: 'pgext.pkg targets' },
-  build: { key: 'build', label: 'dim.build', d: 'dim.build.d', field: 'rpm_build · deb_build · pgrx_ver' },
-  pgrx: { key: 'pgrx', label: 'dim.pgrx', d: 'dim.pgrx.d', field: 'pgrx_ver' },
-  capability: { key: 'capability', label: 'dim.capability', d: 'dim.capability.d', field: 'has_* · need_* · trusted · relocatable' },
-  docs: { key: 'docs', label: 'dim.docs', d: 'dim.docs.d', field: 'pgext.doc en_doc · zh_doc' },
-  relation: { key: 'relation', label: 'dim.relation', d: 'dim.relation.d', field: 'requires[] · required_by[] · see_also[]' },
-  vendor: { key: 'vendor', label: 'dim.vendor', d: 'dim.vendor.d', field: 'vendor' },
-  kernel: { key: 'kernel', label: 'dim.kernel', d: 'dim.kernel.d', field: 'kernel' },
-  activity: { key: 'active', label: 'dim.activity', d: 'dim.activity.d', field: 'last_active' }
-};
-
-export const DIM_GROUPS = [
-  ['browse.catalog', ['tag', 'package', 'kind', 'lifecycle', 'license', 'lang']],
-  ['browse.delivery', ['distribution', 'repo', 'pg', 'os', 'build', 'pgrx']],
-  ['browse.attrs', ['capability', 'docs', 'relation', 'vendor', 'kernel', 'activity']]
-];
-
-export const DIM_VALUE_NAMES = {
-  distribution: {
-    packaged: ['Packaged', '已打包'], source: ['Source-only', '仅源码'], vendor: ['Vendor catalog', '厂商目录'],
-    kernel: ['Kernel-specific', '内核特定'], contrib: ['PostgreSQL contrib', 'PG 自带']
-  },
-  build: {
-    rpm: ['RPM recipe', 'RPM 配方'], deb: ['DEB recipe', 'DEB 配方'], pgrx: ['pgrx / Rust', 'pgrx / Rust'],
-    source: ['Upstream source', '上游源码'], packaged: ['Binary package', '二进制包']
-  },
-  capability: {
-    binary: ['Ships executables', '携带命令行工具'], library: ['Ships libraries', '携带动态库'],
-    'create-extension': ['CREATE EXTENSION', 'CREATE EXTENSION'], preload: ['Explicit loading', '显式加载'],
-    trusted: ['Trusted install', '非超户可装'], relocatable: ['Relocatable schema', '模式可迁移']
-  },
-  docs: {
-    bilingual: ['English + Chinese', '中英双语'], 'english-only': ['English only', '仅英文'],
-    'chinese-only': ['Chinese only', '仅中文'], undocumented: ['Usage manual missing', '尚缺用法手册']
-  },
-  relation: {
-    requires: ['Has dependencies', '存在前置依赖'], 'required-by': ['Has dependants', '存在下游依赖'],
-    'see-also': ['Has related entries', '存在相关扩展'], 'no-relations': ['No recorded relations', '暂无关联记录']
-  },
-  activity: { unknown: ['Unknown', '未知'] }
-};
+export const DIMS = Object.fromEntries(DICT.dims.map(({ name, ...def }) => [name, def]));
+export const DIM_VALUE_NAMES = DICT.dimValues;
 
 export function dimValueName(dim, value) {
   const raw = String(value == null ? '' : value);
@@ -66,16 +17,6 @@ export function dimValueName(dim, value) {
   if (dim === 'pg') return 'PG ' + raw;
   if (dim === 'os') return osLabel(raw);
   return raw;
-}
-
-export function dimValueHTML(dim, value) {
-  const raw = String(value);
-  if (dim === 'category') return '<span class="dim-category"><code>' + esc(raw) + '</code><b>' + esc(catName(raw)) + '</b></span>';
-  const name = dimValueName(dim, raw);
-  if (name !== raw && dim !== 'pg' && dim !== 'os' && dim !== 'activity') {
-    return '<span class="dim-value-name"><b>' + esc(name) + '</b><code>' + esc(raw) + '</code></span>';
-  }
-  return '<span class="mono">' + esc(name) + '</span>';
 }
 
 export function targetAvailable(e, pg, os) {

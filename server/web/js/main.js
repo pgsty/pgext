@@ -1,15 +1,11 @@
-/* ================================================================
-   PGEXT.CLOUD — SPA entry point, History API router, event binding
-   and warm-start bootstrap.
-   ================================================================ */
+/* Page interactions and catalog-backed islands on server-rendered pages. */
 import { esc, fmtInt, extHref, catVar, debounce, copyText } from './util.js';
-import { getLang, setLangValue, t, desc } from './i18n.js';
-import { catalog, matrixState, S, parsePGs, decodeBoot, parseRoute, pushState, readState } from './state.js';
-import { DIMS, navSuggest } from './filter.js';
-import { navHTML, footerHTML, notFoundHTML, showTip, hideTip, hideHovercard, bindHovercard, currentTheme, themeIcon, applyTheme, setThemeOverride } from './components.js';
-import { MATRIX_REPO_VIEWS, globalMatrixShellHTML, hydrateGlobalMatrix, hydrateSliceMatrix, hydrateRepoMatrix, destroyMatrixView, rerenderMatrixView } from './matrix.js';
-import { extHTML, pkgHTML, hydrateExt, hydratePkg } from './detail.js';
-import { homeHTML, dynamicHTML, drawField, setFieldHover, fieldHit, navPageHTML, browseHTML, dimHTML, aboutHTML } from './views.js';
+import { getLang, t, desc, preferredHomePath } from './i18n.js';
+import { catalog, S, parsePGs, decodeBoot, migrateLegacyHash, pushState, readState } from './state.js';
+import { navSuggest } from './filter.js';
+import { hydrateErr, showTip, hideTip, bindHovercard, currentTheme, themeIcon, applyTheme, setThemeOverride, ICON_EYE } from './components.js';
+import { MATRIX_REPO_VIEWS, hydrateGlobalMatrix, hydrateRepoMatrix, rerenderMatrixView } from './matrix.js';
+import { dynamicHTML, drawField, setFieldHover, fieldHit } from './views.js';
 
 /* ---------------- Google Analytics (GA4) ---------------- */
 const GA_ID = 'G-5HDLR6CMB4';
@@ -31,135 +27,49 @@ function gaPageView(path) {
   gtag('event', 'page_view', { page_location: location.href, page_title: document.title });
 }
 
+/* ---------------- language ---------------- */
+const inLang = (path, lang) => lang === 'zh' ? (path === '/' ? '/zh/' : '/zh' + path) : path;
+
+// The current page in another UI language: same path, query and hash.
+function langURL(target) {
+  const path = location.pathname.replace(/^\/zh(?=\/|$)/, '') || '/';
+  return inLang(path, target) + location.search + location.hash;
+}
+
+function redirectHome() {
+  let stored;
+  try { stored = localStorage.getItem('pgext.lang'); } catch (e) {}
+  const languages = navigator.languages?.length ? navigator.languages : [navigator.language];
+  const target = preferredHomePath(location, stored, languages);
+  if (!target) return false;
+  location.replace(target);
+  return true;
+}
+
 /* ---------------- router ---------------- */
-const DIM_ALIASES = { cate: 'category', cat: 'category', lic: 'license', language: 'lang', pkg: 'package', type: 'kind' };
-let currentPath = null;
+const APP = typeof document !== 'undefined' ? document.getElementById('app') : null;
+const SSR = (APP && APP.dataset.ssr) || '';
+const repo = APP?.querySelector('#repo-matrix')?.dataset.repo;
 
-function navigateTo(url, replace) {
-  history[replace ? 'replaceState' : 'pushState'](null, '', url);
-  route();
-  if (location.hash && !location.hash.startsWith('#/')) {
-    requestAnimationFrame(() => {
-      const id = decodeURIComponent(location.hash.slice(1));
-      const target = document.getElementById(id);
-      if (target) target.scrollIntoView({ block: 'start' });
-    });
-  }
-}
-
-function titleFor(path) {
-  if (path.startsWith('/ext/')) return decodeURIComponent(path.slice(5)) + ' · PGEXT.CLOUD';
-  if (path.startsWith('/pkg/')) return decodeURIComponent(path.slice(5)) + ' package · PGEXT.CLOUD';
-  if (path.startsWith('/cate/')) return decodeURIComponent(path.slice(6)).toUpperCase() + ' · PGEXT.CLOUD';
-  if (path.startsWith('/lang/')) return decodeURIComponent(path.slice(6)) + ' · PGEXT.CLOUD';
-  if (path.startsWith('/repo/')) return decodeURIComponent(path.slice(6)).toUpperCase() + ' · PGEXT.CLOUD';
-  if (path.startsWith('/license/')) return decodeURIComponent(path.slice(9)) + ' · PGEXT.CLOUD';
-  if (path.startsWith('/pg/')) return 'PostgreSQL ' + decodeURIComponent(path.slice(4)) + ' · PGEXT.CLOUD';
-  if (path.startsWith('/os/')) return decodeURIComponent(path.slice(4)) + ' · PGEXT.CLOUD';
-  if (path === '/matrix') return t('gmx.title') + ' · PGEXT.CLOUD';
-  if (path === '/list') return t('browse.title') + ' · PGEXT.CLOUD';
-  if (path.startsWith('/list/')) {
-    const raw = decodeURIComponent(path.slice(6));
-    const dim = DIM_ALIASES[raw] || raw;
-    return (DIMS[dim] ? t(DIMS[dim].label) : dim) + ' · PGEXT.CLOUD';
-  }
-  if (path === '/about') return t('nav.about') + ' · PGEXT.CLOUD';
-  return 'PostgreSQL Extension Catalog';
-}
-
-function route() {
-  const { path, params } = parseRoute();
-  if (path.startsWith('/e/')) return navigateTo('/ext/' + path.slice(3) + location.search, true);
-  if (path.startsWith('/p/')) return navigateTo('/pkg/' + path.slice(3) + location.search, true);
-  if (path.startsWith('/c/')) return navigateTo('/cate/' + path.slice(3) + location.search, true);
-  if (path.startsWith('/cat/')) return navigateTo('/cate/' + path.slice(5) + location.search, true);
-  if (path === '/browse') return navigateTo('/list' + location.search, true);
-  if (path.startsWith('/dim/')) return navigateTo('/list/' + path.slice(5) + location.search, true);
-
-  hideHovercard();
-  const app = document.getElementById('app');
-  const nav = document.getElementById('nav');
-  const pathChanged = path !== currentPath;
-  currentPath = path;
-  if (path !== '/matrix') { destroyMatrixView(); matrixState.hydSeq++; }
-
-  let active = 'home';
-  if (path === '/' || path === '') {
-    readState(params);
-    app.innerHTML = homeHTML();
+// CONTRIB and MIXED use the catalog to filter rows of the global matrix.
+async function route() {
+  if (SSR === 'home') {
+    document.getElementById('dynamic').innerHTML = dynamicHTML();
     drawField(true);
-    bindSearch();
-  } else if (path.startsWith('/ext/')) {
-    const name = decodeURIComponent(path.slice(5));
-    app.innerHTML = extHTML(name);
-    hydrateExt(name);
-    active = '';
-  } else if (path.startsWith('/pkg/')) {
-    const pkg = decodeURIComponent(path.slice(5));
-    app.innerHTML = pkgHTML(pkg);
-    hydratePkg(pkg);
-    active = '';
-  } else if (path.startsWith('/cate/')) {
-    app.innerHTML = navPageHTML('category', decodeURIComponent(path.slice(6))); active = '';
-  } else if (path.startsWith('/lang/')) {
-    app.innerHTML = navPageHTML('lang', decodeURIComponent(path.slice(6))); active = '';
-  } else if (path.startsWith('/repo/')) {
-    const repoValue = decodeURIComponent(path.slice(6));
-    app.innerHTML = navPageHTML('repo', repoValue); active = '';
-    hydrateRepoMatrix(repoValue.toUpperCase());
-  } else if (path.startsWith('/license/')) {
-    app.innerHTML = navPageHTML('license', decodeURIComponent(path.slice(9))); active = '';
-  } else if (path.startsWith('/pg/')) {
-    const pgValue = decodeURIComponent(path.slice(4));
-    app.innerHTML = navPageHTML('pg', pgValue); active = 'matrix';
-    hydrateSliceMatrix('pg', pgValue);
-  } else if (path.startsWith('/os/')) {
-    const osValue = decodeURIComponent(path.slice(4));
-    app.innerHTML = navPageHTML('os', osValue); active = 'matrix';
-    hydrateSliceMatrix('os', osValue);
-  } else if (path === '/matrix') {
-    app.innerHTML = globalMatrixShellHTML(); active = 'matrix';
-    hydrateGlobalMatrix(() => currentPath === '/matrix');
-  } else if (path === '/list') {
-    app.innerHTML = browseHTML(); active = 'browse';
-  } else if (path.startsWith('/list/')) {
-    const raw = decodeURIComponent(path.slice(6));
-    app.innerHTML = dimHTML(DIM_ALIASES[raw] || raw); active = 'browse';
-  } else if (path === '/about') {
-    app.innerHTML = aboutHTML(); active = 'about';
+  } else if (repo && !MATRIX_REPO_VIEWS[repo]) {
+    await hydrateRepoMatrix(repo);
   } else {
-    app.innerHTML = notFoundHTML(path); active = '';
+    return;
   }
-
-  nav.innerHTML = navHTML(active);
-  bindNavSearch();
-  document.getElementById('footer').innerHTML = footerHTML();
-  if (pathChanged) window.scrollTo(0, 0);
-  document.title = titleFor(path);
-
-  const zh = getLang() === 'zh';
-  let description = zh ? 'PostgreSQL 扩展、项目包族、依赖关系与 PG/OS 精确可用性目录。' : 'Search PostgreSQL extensions, package families, dependencies, and exact PG/OS availability.';
-  if (path.startsWith('/ext/')) { const e = catalog.byName.get(decodeURIComponent(path.slice(5))); if (e) description = desc(e); }
-  if (path.startsWith('/pkg/')) { const family = catalog.byPkg.get(decodeURIComponent(path.slice(5))); if (family && family[0]) description = desc(catalog.byName.get(family[0].lead) || family[0]); }
-  if (path === '/matrix') description = zh ? '跨扩展包、操作系统与 PostgreSQL 大版本的全局构建矩阵。' : 'The global build matrix across extension packages, operating systems, and PostgreSQL majors.';
-  if (path.startsWith('/repo/')) {
-    const repoName = decodeURIComponent(path.slice(6)).toUpperCase();
-    if (MATRIX_REPO_VIEWS[repoName]) description = zh
-      ? '假设只剩 ' + repoName + ' 仓库时的独立构建矩阵：它实际交付哪些扩展包，又会缺失多少构建槽位。'
-      : 'The standalone ' + repoName + ' build matrix: exactly what this repository ships, and how much would go missing without the other one.';
-  }
-  const meta = document.querySelector('meta[name="description"]');
-  const ogTitle = document.querySelector('meta[property="og:title"]');
-  const ogDesc = document.querySelector('meta[property="og:description"]');
-  if (meta) meta.content = description;
-  if (ogTitle) ogTitle.content = document.title;
-  if (ogDesc) ogDesc.content = description;
-  gaPageView(path);
+  restoreLangScroll();
 }
 
 function renderDynamic() {
   const d = document.getElementById('dynamic');
-  if (d) { d.innerHTML = dynamicHTML(); pushState(); }
+  if (!d) return;
+  d.innerHTML = dynamicHTML();
+  pushState();
+  for (const link of document.querySelectorAll('a[data-lang-set]')) link.href = langURL(link.dataset.langSet);
 }
 
 function bindNavSearch() {
@@ -191,7 +101,7 @@ function bindNavSearch() {
       paint();
     } else if (ev.key === 'Enter') {
       const pick = items[active] || items[0];
-      if (pick) { navigateTo(extHref(pick.name)); input.value = ''; close(); input.blur(); }
+      if (pick) { location.href = extHref(pick.name); input.value = ''; close(); input.blur(); }
     } else if (ev.key === 'Escape') {
       input.value = ''; close(); input.blur();
     }
@@ -219,47 +129,48 @@ function cycleTheme() {
   rerenderMatrixView();
 }
 
+// Switching language remembers the choice and loads the same page under the
+// other language's URL, keeping the reader's scroll position.
+const LANG_SCROLL_KEY = 'pgext.langScroll';
+
 function setLang(next) {
-  if ((next !== 'zh' && next !== 'en') || next === getLang()) return;
-  setLangValue(next);
+  if (next !== 'zh' && next !== 'en') return;
   try { localStorage.setItem('pgext.lang', next); } catch (e) {}
-  document.documentElement.lang = next === 'zh' ? 'zh-CN' : 'en';
-  const y = window.scrollY;
-  currentPath = null;
-  route();
-  window.scrollTo(0, y);
+  if (next === getLang()) return;
+  const target = langURL(next);
+  try { sessionStorage.setItem(LANG_SCROLL_KEY, JSON.stringify({ to: target, y: window.scrollY })); } catch (e) {}
+  location.href = target;
+}
+
+function restoreLangScroll() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(LANG_SCROLL_KEY) || 'null');
+    sessionStorage.removeItem(LANG_SCROLL_KEY);
+    if (saved && saved.to === location.pathname + location.search + location.hash) window.scrollTo({ top: saved.y, behavior: 'instant' });
+  } catch (e) {}
 }
 
 /* ---------------- global events ---------------- */
 function attachEvents() {
   bindHovercard();
-  window.addEventListener('popstate', route);
-  window.addEventListener('hashchange', route);
   window.addEventListener('resize', debounce(() => { drawField(false); rerenderMatrixView(); }, 150));
   window.addEventListener('scroll', hideTip, { passive: true });
 
   document.addEventListener('click', ev => {
-    const link = ev.target.closest('a[href]');
-    if (!link || link.target || link.hasAttribute('download') || ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
-    const url = new URL(link.href, location.href);
-    if (url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
-    if (url.hash && url.pathname === location.pathname && url.search === location.search && !url.hash.startsWith('#/')) return;
-    ev.preventDefault();
-    navigateTo(url.pathname + url.search + url.hash);
-  });
-
-  document.addEventListener('click', ev => {
-    const el = ev.target.closest('[data-fkey],[data-pg-toggle],[data-entity],[data-layout],[data-sql],[data-copy],[data-scroll],[data-itab],[data-ftab],[data-fall],[data-target-ext],[data-target-pkg],[data-lang-toggle],[data-lang-set],#random-ext,#theme-toggle,#ufield');
+    const el = ev.target.closest('[data-fkey],[data-pg-toggle],[data-entity],[data-layout],[data-sql],[data-copy],[data-scroll],[data-itab],[data-ftab],[data-fall],[data-target-ext],[data-target-pkg],[data-lang-set],#random-ext,#theme-toggle,#ufield');
     if (!el) return;
-    if (el.dataset.langSet) return setLang(el.dataset.langSet);
-    if (el.dataset.langToggle !== undefined) return setLang(getLang() === 'zh' ? 'en' : 'zh');
+    if (el.dataset.langSet) {
+      if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+      ev.preventDefault();
+      return setLang(el.dataset.langSet);
+    }
     if (el.id === 'theme-toggle') return cycleTheme();
     if (el.id === 'random-ext') {
       const packed = catalog.ext.filter(x => x.avail);
       const rest = catalog.ext.filter(x => !x.avail);
       const pool = Math.random() * (packed.length * 5 + rest.length) < packed.length * 5 && packed.length ? packed : rest;
       const pick = (pool.length ? pool : catalog.ext)[Math.floor(Math.random() * (pool.length || catalog.ext.length))];
-      if (pick) navigateTo(extHref(pick.name));
+      if (pick) location.href = extHref(pick.name);
       return;
     }
     if (el.dataset.scroll) {
@@ -269,7 +180,7 @@ function attachEvents() {
     }
     if (el.id === 'ufield') {
       const e = fieldHit(ev);
-      if (e) navigateTo(extHref(e.name));
+      if (e) location.href = extHref(e.name);
       return;
     }
     if (el.dataset.fkey) {
@@ -356,8 +267,7 @@ function attachEvents() {
       const tag = (document.activeElement && document.activeElement.tagName) || '';
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       ev.preventDefault();
-      const { path } = parseRoute();
-      const target = (path === '/' || path === '') ? document.getElementById('q') : document.getElementById('nav-q');
+      const target = SSR === 'home' ? document.getElementById('q') : document.getElementById('nav-q');
       if (target) target.focus();
     }
   });
@@ -368,7 +278,7 @@ function attachEvents() {
       const e = fieldHit(ev);
       if (e) {
         setFieldHover(e.name);
-        showTip('<b>' + esc(e.name) + '</b> <span style="color:var(--c-' + e.cat + ')">' + e.cat + '</span><br><span class="d">' + esc(desc(e)) + '</span>', ev.clientX, ev.clientY);
+        showTip('<b>' + esc(e.name) + '</b> <span style="color:var(--c-' + esc(e.cat) + ')">' + esc(e.cat) + '</span><br><span class="d">' + esc(desc(e)) + '</span>', ev.clientX, ev.clientY);
         cv.style.cursor = 'pointer';
       } else {
         setFieldHover(null);
@@ -388,22 +298,32 @@ function attachEvents() {
 const BOOT_CACHE_KEY = 'pgext.boot.v5';
 
 function bootError(err) {
-  const app = document.getElementById('app');
-  app.innerHTML = '<div class="boot"><div class="boot-err">'
-    + '<span class="e">psql: error:</span> ' + esc(t('boot.err')) + '\n'
-    + '<span class="muted">DETAIL:  ' + esc((err && err.message) || 'network error') + '</span>\n'
-    + '<button class="chip" id="boot-retry">↻ ' + esc(t('boot.retry')) + '</button>'
-    + '</div></div>';
+  const box = document.getElementById('dynamic');
+  if (!box) return;
+  box.innerHTML = hydrateErr(err) + '<button class="chip" id="boot-retry">↻ ' + t('boot.retry') + '</button>';
   document.getElementById('boot-retry').addEventListener('click', boot);
 }
 
+// Server-rendered detail pages count a visit as soon as they load.
+function recordVisit() {
+  const name = APP && APP.dataset.visit;
+  if (!name) return;
+  fetch('/api/v1/ext/' + encodeURIComponent(name) + '/visit', { method: 'POST' })
+    .then(res => res.ok ? res.json() : null)
+    .then(v => {
+      const chip = document.getElementById(SSR === 'pkg' ? 'p-visits' : 'd-visits');
+      if (!v || !chip) return;
+      chip.hidden = false;
+      chip.innerHTML = ICON_EYE + fmtInt(v.visits);
+      chip.dataset.tip = fmtInt(v.visits) + ' ' + t('ext.visits');
+    }).catch(() => {});
+}
+
 async function boot() {
-  applyTheme();
-  document.documentElement.lang = getLang() === 'zh' ? 'zh-CN' : 'en';
   let cached = null;
   try { cached = JSON.parse(localStorage.getItem(BOOT_CACHE_KEY) || 'null'); } catch (e) {}
   if (cached && Array.isArray(cached.rows) && cached.rows.length && cached.rows[0].length >= 34) {
-    try { decodeBoot(cached); route(); } catch (e) { cached = null; }
+    try { decodeBoot(cached); await route(); } catch (e) { cached = null; }
   } else { cached = null; }
   try {
     const headers = { Accept: 'application/json' };
@@ -412,17 +332,31 @@ async function boot() {
     if (res.status === 304) return;
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const b = await res.json();
-    const hadCache = Boolean(cached);
     decodeBoot(b);
     try { localStorage.setItem(BOOT_CACHE_KEY, JSON.stringify(b)); } catch (e) {}
-    const y = window.scrollY;
-    currentPath = null;
-    route();
-    if (hadCache) window.scrollTo(0, y);
+    await route();
   } catch (err) {
     if (!cached) bootError(err);
   }
 }
 
-attachEvents();
-boot();
+if (typeof document !== 'undefined' && !redirectHome() && !migrateLegacyHash()) {
+  applyTheme();
+  document.getElementById('theme-toggle').innerHTML = themeIcon();
+  attachEvents();
+  bindNavSearch();
+  if (SSR === 'home') {
+    readState(new URLSearchParams(location.search));
+    document.getElementById('q').value = S.q;
+    bindSearch();
+  } else if (SSR === 'matrix') {
+    hydrateGlobalMatrix().then(restoreLangScroll);
+  } else if (repo && MATRIX_REPO_VIEWS[repo]) {
+    hydrateRepoMatrix(repo).then(restoreLangScroll);
+  } else if (!repo) {
+    restoreLangScroll();
+  }
+  gaPageView(location.pathname);
+  recordVisit();
+  boot();
+}

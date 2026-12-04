@@ -1,26 +1,38 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{.HTMLLang}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PostgreSQL Extension Catalog</title>
-<meta name="description" content="The catalog of the PostgreSQL extension universe">
+<title>{{.Title}}</title>
+<meta name="description" content="{{.Description}}">
+{{- if .NoIndex}}
+<meta name="robots" content="noindex">
+{{- end}}
+{{- if .Canonical}}
+<link rel="canonical" href="{{.Canonical}}">
+<link rel="alternate" hreflang="en" href="{{.AltEN}}">
+<link rel="alternate" hreflang="zh-CN" href="{{.AltZH}}">
+<link rel="alternate" hreflang="x-default" href="{{.AltEN}}">
+{{- end}}
 <meta name="theme-color" content="#336791">
-<meta property="og:title" content="PostgreSQL Extension Catalog">
-<meta property="og:description" content="Search PostgreSQL extensions, package families, dependencies, and exact PG/OS availability.">
+<meta property="og:site_name" content="PGEXT.CLOUD">
+<meta property="og:title" content="{{.Title}}">
+<meta property="og:description" content="{{.Description}}">
 <meta property="og:type" content="website">
+<meta property="og:locale" content="{{.OGLocale}}">
+{{- if .Canonical}}
+<meta property="og:url" content="{{.Canonical}}">
+{{- end}}
 <link rel="icon" href="/assets/favicon.ico" sizes="any">
-<link rel="stylesheet" href="/assets/style.css">
+<link rel="stylesheet" href="{{.StyleURL}}">
 </head>
 <body>
-<header class="nav" id="nav"></header>
-<main id="app">
-  <div class="boot" id="boot">
-    <p class="line"><span class="p">pgext=#</span> SELECT * FROM pgext.universe; <span class="cursor"></span></p>
-  </div>
+<header class="nav" id="nav">{{.Nav}}</header>
+<main id="app"{{with .SSR}} data-ssr="{{.}}"{{end}}{{with .Visit}} data-visit="{{.}}"{{end}}>
+{{.Body}}
 </main>
-<footer class="footer" id="footer"></footer>
+<footer class="footer" id="footer">{{.Footer}}</footer>
 <div class="tip" id="tip" role="tooltip"></div>
-<script type="module" src="/assets/js/main.js"></script>
+<script type="module" src="{{.ScriptURL}}"></script>
 </body>
 </html>

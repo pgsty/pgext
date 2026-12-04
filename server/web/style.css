@@ -1092,3 +1092,7 @@ a.gmx-oshead:hover, a.gmx-pghead:hover { color: var(--accent-fg); background: va
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   html { scroll-behavior: auto; }
 }
+
+.footer-langs a { padding: 0; color: var(--ink-3); font-size: 12.5px; }
+.footer-langs a:hover { color: var(--accent-fg); }
+.footer-langs a[aria-current="true"] { color: var(--ink); font-weight: 650; }

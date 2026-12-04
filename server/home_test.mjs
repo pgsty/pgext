@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { setLangValue } from './web/js/i18n.js';
+import { setLangValue, loc, preferredHomePath } from './web/js/i18n.js';
+import { extHref, dimHref } from './web/js/util.js';
 import { decodeBoot, S, resetState, readState } from './web/js/state.js';
 import { runFilter } from './web/js/filter.js';
 import { hovercardHTML, pkgHovercardHTML } from './web/js/components.js';
-import { homeHTML, aboutHTML } from './web/js/views.js';
+import { dynamicHTML } from './web/js/views.js';
 
 function fixture() {
   const row = (name, pkg, packaged, cat, flags = 0, overrides = {}) => {
@@ -25,59 +26,18 @@ function fixture() {
   };
 }
 
-function metrics(html) {
-  const stats = html.match(/<ul class="hero-stats">([\s\S]*?)<\/ul>/)[1];
-  return [...stats.matchAll(/<span class="num">([^<]+)<\/span>/g)].map(m => m[1]);
-}
-
 for (const lang of ['en', 'zh']) {
-  test(`home, scope counts and about share live totals (${lang})`, () => {
+  test('live scope and project counts (' + lang + ')', () => {
     resetState();
     setLangValue(lang);
     decodeBoot(fixture());
-    const html = homeHTML();
-    assert.deepEqual(metrics(html), ['4', '3', '2', '2', '2', '5']);
-    assert.match(html, /class="hero-sub oneline">[^\n]*<b>3<\/b>/);
-    assert.match(html, /data-fval="packaged"[^>]*><span>[^<]+<\/span><small>3<\/small>/);
-    assert.match(html, lang === 'en' ? /Linux targets/ : /Linux 目标/);
-    assert.match(html, lang === 'en' ? /not a count of successful builds/ : /并非成功构建数/);
-    const about = aboutHTML();
-    assert.doesNotMatch(about, /<b>600<\/b>/);
-    assert.equal((about.match(/<b>3<\/b>/g) || []).length, 2);
-
+    assert.match(dynamicHTML(), /data-fval="packaged"[^>]*><span>[^<]+<\/span><small>3<\/small>/);
     S.scope = 'packaged';
-    const filtered = homeHTML();
-    assert.deepEqual(metrics(filtered), metrics(html));
+    const filtered = dynamicHTML();
     assert.match(filtered, /class="result-summary"><strong>3<\/strong>/);
     assert.match(filtered, /data-fval="GIS"[^>]*>[\s\S]*?<small>2<\/small>/);
     S.entity = 'pkg';
-    assert.match(homeHTML(), /class="result-summary"><strong>2<\/strong>/);
-  });
-
-  test(`fresh bootstrap updates all six metrics (${lang})`, () => {
-    resetState();
-    setLangValue(lang);
-    const payload = fixture();
-    decodeBoot(payload);
-    payload.rows[2][2] = 1;
-    payload.rows.push([...payload.rows[2]]);
-    payload.rows[4][0] = 'new_extension';
-    payload.pg.push(16);
-    payload.os.push('u24.aarch64');
-    payload.counts = { packages: 3, build_slots: 1234 };
-    decodeBoot(payload);
-    assert.deepEqual(metrics(homeHTML()), ['5', '5', '3', '3', '3', '1,234']);
-  });
-}
-
-for (const slots of [0, undefined]) {
-  test(`matrix slots do not assume full coverage when count is ${slots}`, () => {
-    resetState();
-    setLangValue('en');
-    const payload = fixture();
-    payload.counts.build_slots = slots;
-    decodeBoot(payload);
-    assert.deepEqual(metrics(homeHTML()), ['4', '3', '2', '2', '2', '0']);
+    assert.match(dynamicHTML(), /class="result-summary"><strong>2<\/strong>/);
   });
 }
 
@@ -107,4 +67,34 @@ test('package hovercard shares body renderer without string slicing', () => {
   assert.match(extCard, /class="hc-title" href="\/ext\/spatial"/);
   assert.match(pkgCard, /class="hc-title" href="\/pkg\/spatial"/);
   assert.match(pkgCard, /class="hc-exts"/);
+});
+
+test('internal links follow the page language', () => {
+  setLangValue('zh');
+  assert.equal(loc('/'), '/zh/');
+  assert.equal(loc('/?tag=vector'), '/zh/?tag=vector');
+  assert.equal(loc('/matrix'), '/zh/matrix');
+  assert.equal(extHref('pg_trgm'), '/zh/ext/pg_trgm');
+  assert.equal(dimHref('license'), '/zh/list/license');
+  assert.equal(loc('https://pig.pgsty.com'), 'https://pig.pgsty.com');
+  assert.equal(loc('//cdn.example'), '//cdn.example');
+  setLangValue('en');
+  assert.equal(loc('/'), '/');
+  assert.equal(extHref('pg_trgm'), '/ext/pg_trgm');
+});
+
+test('language preferences apply only to the bare home URL', () => {
+  for (const [path, stored, languages, expected] of [
+    ['/', 'en', ['zh-CN'], ''],
+    ['/', 'zh', ['en-US'], '/zh/'],
+    ['/', null, ['zh-TW'], '/zh/'],
+    ['/', null, ['en-US'], ''],
+    ['/zh/', 'en', ['en-US'], ''],
+    ['/zh/ext/vector', 'en', ['en-US'], ''],
+    ['/ext/vector', 'zh', ['zh-CN'], ''],
+    ['/?lang=C', 'zh', ['zh-CN'], ''],
+    ['/#/ext/vector', 'zh', ['zh-CN'], ''],
+  ]) {
+    assert.equal(preferredHomePath(new URL(path, 'https://example.test'), stored, languages), expected, path);
+  }
 });

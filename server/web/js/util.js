@@ -1,12 +1,12 @@
 /* ================================================================
    Pure formatting, escaping, URL, hue and clipboard utilities.
    ================================================================ */
+import { loc } from './i18n.js';
 
 const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ESC_MAP[m]);
 export const fmtNum = n => n == null ? '—' : n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1) + 'k' : String(n);
 export const fmtInt = n => n == null ? '—' : String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-export const fmtSize = b => b == null || b === 0 ? '—' : b >= 1048576 ? (b / 1048576).toFixed(1) + ' MiB' : (b / 1024).toFixed(0) + ' KiB';
 export const starOf = e => (e && e.stars != null ? e.stars : -1);
 
 export const pgRange = arr => {
@@ -15,10 +15,9 @@ export const pgRange = arr => {
   return s.length > 1 ? s[0] + '–' + s[s.length - 1] : String(s[0]);
 };
 
-export const extHref = n => '/ext/' + encodeURIComponent(n);
-export const pkgHref = n => '/pkg/' + encodeURIComponent(n);
-export const catHref = n => '/cate/' + encodeURIComponent(n);
-export const dimHref = n => '/list/' + encodeURIComponent(n);
+export const extHref = n => loc('/ext/' + encodeURIComponent(n));
+export const pkgHref = n => loc('/pkg/' + encodeURIComponent(n));
+export const dimHref = n => loc('/list/' + encodeURIComponent(n));
 export const catVar = c => 'style="--seg:var(--c-' + esc(c) + ')"';
 
 /* Dimension hues: cool = permissive/common, warm = copyleft/modern,
@@ -65,8 +64,6 @@ export const osLabel = os => {
   return family + (arch ? ' · ' + arch : '');
 };
 
-export const sqlIdent = name => /^[a-z_][a-z0-9_$]*$/.test(name) ? name : '"' + String(name).replaceAll('"', '""') + '"';
-export const shellArg = value => "'" + String(value).replaceAll("'", "'\"'\"'") + "'";
 
 export function copyText(txt, cb) {
   const done = ok => cb && cb(ok);
@@ -81,4 +78,9 @@ export function copyText(txt, cb) {
   } else {
     done(false);
   }
+}
+
+export function mdSafeURL(raw) {
+  const url = String(raw || '').trim().replace(/^<|>$/g, '');
+  return /^(https?:\/\/|mailto:|\/|#)/i.test(url) ? url : '';
 }
