@@ -110,7 +110,11 @@ func Render(r Repository, p Platform, opts RenderOptions) (string, error) {
 		if len(parts) < 2 || len(parts) == 2 && !strings.HasSuffix(parts[1], "/") {
 			return "", fmt.Errorf("%s needs an APT URL, suite and components (or a flat suite ending in /)", r.Name)
 		}
-		if err := validateEndpoint(parts[0]); err != nil {
+		endpoint := parts[0]
+		if strings.HasPrefix(endpoint, "mirror+https://") {
+			endpoint = strings.TrimPrefix(endpoint, "mirror+")
+		}
+		if err := validateEndpoint(endpoint); err != nil {
 			return "", fmt.Errorf("%s: %w", r.Name, err)
 		}
 		if _, ok := meta["arch"]; !ok {
