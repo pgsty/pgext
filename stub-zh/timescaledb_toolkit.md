@@ -2,6 +2,12 @@
 
 来源：
 
+- [Release 1.30.0](https://github.com/timescale/timescaledb-toolkit/releases/tag/1.30.0)
+- [Cargo 1.30.0](https://github.com/timescale/timescaledb-toolkit/blob/1.30.0/extension/Cargo.toml)
+
+- [Release 1.29.0](https://github.com/timescale/timescaledb-toolkit/releases/tag/1.29.0)
+- [Cargo 1.29.0](https://github.com/timescale/timescaledb-toolkit/blob/1.29.0/extension/Cargo.toml)
+
 - [Official source](https://github.com/timescale/timescaledb-toolkit/releases/tag/1.28.0)
 
 - [Documentation index](https://github.com/timescale/timescaledb-toolkit/blob/1.28.0/docs/README.md)
@@ -20,7 +26,7 @@ TimescaleDB Toolkit 提供了一系列专用于时序数据分析的函数，采
 
 ### 启用与兼容性
 
-`timescaledb_toolkit` 1.27.0 的发布标签为 1.27.0+p2，上游 CI 覆盖 PostgreSQL 16–18。安装匹配库后，在使用它的数据库执行：
+`timescaledb_toolkit` 1.30.0 支持 PostgreSQL 16–19。安装匹配库后，在使用它的数据库执行：
 
 ```sql
 CREATE EXTENSION timescaledb_toolkit;
@@ -281,4 +287,21 @@ FROM daily_summaries;
 
 ```sql
 ALTER EXTENSION timescaledb_toolkit UPDATE TO '1.28.0';
+```
+
+### 版本 1.29.0
+
+1.29.0 支持 PostgreSQL 16–19，新增 PostgreSQL 19 发行构建，并停止 Debian 11 构建。前面的版本段落描述历史兼容性。安装与服务器主版本匹配的文件，然后使用发行版提供的升级路径：
+
+```sql
+ALTER EXTENSION timescaledb_toolkit UPDATE TO '1.29.0';
+```
+
+### 版本 1.30.0
+
+本版新增 `toolkit_experimental.get_toolkit_git_commit()`，用于检查编译时嵌入的源码修订，并将上游 pgrx 依赖更新到 0.19.5。继续支持 PostgreSQL 16–19，实验函数不属于稳定 API 契约。安装匹配文件后，使用发行版提供的升级路径：
+
+```sql
+ALTER EXTENSION timescaledb_toolkit UPDATE TO '1.30.0';
+SELECT toolkit_experimental.get_toolkit_git_commit();
 ```

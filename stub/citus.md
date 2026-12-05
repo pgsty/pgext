@@ -2,6 +2,13 @@
 
 Sources:
 
+- [Citus 15.0.0](https://github.com/citusdata/citus/blob/v15.0.0/CHANGELOG.md)
+- [15.0.0 citus.control](https://github.com/citusdata/citus/blob/v15.0.0/src/backend/distributed/citus.control)
+- [13.6.0 citus.control](https://github.com/citusdata/citus/blob/v13.6.0/src/backend/distributed/citus.control)
+- [v14.4.1](https://github.com/citusdata/citus/releases/tag/v14.4.1)
+- [citus.control](https://github.com/citusdata/citus/blob/v14.4.1/src/backend/distributed/citus.control)
+- [citus--14.3-1--14.4-1.sql](https://github.com/citusdata/citus/blob/v14.4.1/src/backend/distributed/sql/citus--14.3-1--14.4-1.sql)
+
 - [Citus v14.3.0 release](https://github.com/citusdata/citus/releases/tag/v14.3.0)
 - [Citus v14.3.0 CHANGELOG](https://github.com/citusdata/citus/blob/v14.3.0/CHANGELOG.md)
 - [Citus v14.3.0 control file](https://github.com/citusdata/citus/blob/v14.3.0/src/backend/distributed/citus.control)
@@ -12,7 +19,13 @@ Sources:
 
 Citus turns PostgreSQL into a distributed database by sharding tables across worker nodes while keeping PostgreSQL SQL, indexes, extensions, transactions, and operational tooling as the user-facing surface. It is commonly used for multi-tenant SaaS databases, real-time analytics, time-series/event workloads, and distributed microservice schemas.
 
-The extension name is `citus`. Release 14.3.0 uses SQL/control version `14.3-1` and supports PostgreSQL 16-18. Every node must preload the library before a superuser runs `CREATE EXTENSION`; the extension is not relocatable.
+On PG17–19, Citus 15.0.0 uses SQL version `15.0-1`. Preload `citus` on every node before a superuser runs `CREATE EXTENSION`.
+
+| PostgreSQL | Package | `citus` SQL | `citus_columnar` SQL |
+| --- | --- | --- | --- |
+| 15 | 13.6.0 | 13.6-1 | 13.5-1 |
+| 16 | 14.4.1 | 14.4-1 | 14.4-1 |
+| 17–19 | 15.0.0 | 15.0-1 | 15.0-1 |
 
 ### Enable Citus
 
@@ -160,21 +173,21 @@ The release also adds `citus.allow_unsafe_insert_select_pushdown` for explicitly
 
 ### Caveats
 
-- Citus 14 supports PostgreSQL 16-18 and dropped PostgreSQL 15 support.
+- PG15 and PG16 use the 13.x and 14.x maintenance branches shown above.
 - `shared_preload_libraries = 'citus'` must be set before extension creation. A plain `CREATE EXTENSION citus` is not enough on a fresh server.
 - Choose the distribution column carefully. Primary keys and unique constraints on distributed tables generally need to include the distribution column.
 - Cross-shard joins, repartition joins, distributed DDL, and multi-shard writes are powerful but have different planning and locking behavior from single-node PostgreSQL.
 - The distribution also provides `citus_columnar`; its storage and maintenance requirements are separate from distributing row tables.
 - The cluster-change blocking functions are operational tools for backups. Do not leave a cluster blocked after a failed backup script.
 
-### Release 14.3 and Upgrades
+### 14.3 and 14.4 Maintenance
 
 Release 14.3.0 merges sorted worker results for multi-shard ORDER BY queries and fetches rows in smaller batches where possible. It adds `citus.enable_or_clause_arm_pruning` to prune irrelevant OR-clause arms per shard. It also restricts internal metadata cleanup to superusers, uses an empty search path for internal SPI queries, and replays object definitions under their owner's restricted execution context.
 
-Coordinate the upgrade across all nodes. After installing matching binaries and restarting PostgreSQL, run the SQL update in each database containing Citus:
+For the PG16 maintenance update from 14.3.0 to 14.4.1, install matching libraries and restart PostgreSQL on every node, then run this in each Citus database.
 
 ```sql
-ALTER EXTENSION citus UPDATE TO '14.3-1';
+ALTER EXTENSION citus UPDATE TO '14.4-1';
 SELECT extversion FROM pg_extension WHERE extname = 'citus';
 SELECT citus_version();
 ```
@@ -186,3 +199,18 @@ CALL citus_finish_citus_upgrade();
 ```
 
 Use the SQL/control version in ALTER EXTENSION, not the package version. If both Citus and PostgreSQL need upgrading, complete the Citus upgrade first and follow the separate PostgreSQL-major upgrade procedure.
+
+### Release 14.4.1
+
+Release 14.4.1 restricts the `citus_use_authinfo` subscription option to superusers and preserves password verifiers during role propagation. Its maintenance upgrade script advances the SQL revision to `14.4-1`.
+
+### 15.0.0 and Existing Databases
+
+15.0.0 supports distributed `EXPLAIN IO` on PG19. Single-shard fast-path queries can reuse worker plans with `citus.enable_prepared_statement_caching`.
+
+On PG18, the packaged SQL files provide no in-place path from `14.3-1` to `15.0-1` for either extension. Check the installed revision and the available scripts in each existing database. A null `path` means the scripts cannot perform this transition.
+
+```sql
+SELECT path FROM pg_extension_update_paths('citus')
+WHERE source = '14.3-1' AND target = '15.0-1';
+```

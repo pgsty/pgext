@@ -1,43 +1,25 @@
-
-
-
 ## 用法
 
-> [ivorysql_ora: PostgreSQL 数据库上的 Oracle 兼容扩展](https://github.com/IvorySQL/IvorySQL/tree/master/contrib/ivorysql_ora)
+来源：
 
-`ivorysql_ora` 扩展作为 IvorySQL 项目的一部分，为 PostgreSQL 提供 Oracle 兼容特性。它添加了 Oracle 兼容的数据类型、函数和 PL/SQL 行为。
+- [IvorySQL 6.0](https://github.com/IvorySQL/IvorySQL/releases/tag/IvorySQL_6.0)
+- [ivorysql_ora.control](https://github.com/IvorySQL/IvorySQL/blob/IvorySQL_6.0/contrib/ivorysql_ora/ivorysql_ora.control)
+- [README.md](https://github.com/IvorySQL/IvorySQL/blob/IvorySQL_6.0/README.md)
+- [ivorysql_ora_merge_sqls](https://github.com/IvorySQL/IvorySQL/blob/IvorySQL_6.0/contrib/ivorysql_ora/ivorysql_ora_merge_sqls)
+- [initdb.c](https://github.com/IvorySQL/IvorySQL/blob/IvorySQL_6.0/src/bin/initdb/initdb.c)
 
-### 启用
+这个扩展在 `sys` 中安装 Oracle 兼容类型、内置函数和包，包括 `NUMBER`、`VARCHAR2`、Oracle 风格的日期和时间戳类型，以及 `DBMS_OUTPUT` 等包。
 
-```sql
-CREATE EXTENSION ivorysql_ora;
-```
+IvorySQL 6.0 基于 PostgreSQL 19.0，随包的 `ivorysql_ora` SQL 版本为 `1.1`。PG18 使用 IvorySQL 5.6。
 
-### Oracle 兼容数据类型
-
-该扩展添加了 Oracle 风格的数据类型，包括：
-
-- `NUMBER` / `NUMBER(p,s)` - Oracle 兼容的数值类型
-- `VARCHAR2(n)` - Oracle 兼容的变长字符串
-- `DATE` - 带时间部分的 Oracle 风格 DATE
-- `BINARY_FLOAT` / `BINARY_DOUBLE` - IEEE 浮点类型
-
-### Oracle 兼容函数
-
-提供 Oracle 风格的字符串操作、日期运算、数值操作和类型转换内置函数，行为与 Oracle 语义一致。
-
-### 兼容模式
-
-IvorySQL 支持 Oracle 兼容模式，可更改解析器行为：
+IvorySQL 初始化时会在模板库创建该扩展。要在当前会话中使用 Oracle 的序列语法，可按下例切换解析器。
 
 ```sql
-SET compatible_mode TO oracle;  -- 启用 Oracle 兼容
-SET compatible_mode TO pg;      -- 恢复为标准 PostgreSQL
+CREATE EXTENSION IF NOT EXISTS ivorysql_ora;
+CREATE SEQUENCE demo_seq;
+SET ivorysql.compatible_mode = oracle;
+SELECT demo_seq.nextval;
+SET ivorysql.compatible_mode = pg;
 ```
 
-在 Oracle 模式下，SQL 解析器接受 Oracle 风格语法，包括：
-
-- Oracle 风格外连接（`(+)` 语法）
-- `CONNECT BY` 层次查询
-- Oracle 风格序列（`sequence.NEXTVAL`）
-- 包风格对象引用
+新建序列首次取值得到 1。将 `ivorysql.compatible_mode` 切回 `pg` 后，后续语句使用 PostgreSQL 语法。此参数由 IvorySQL 内核提供。

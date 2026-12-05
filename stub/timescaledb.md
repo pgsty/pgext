@@ -2,9 +2,12 @@
 
 Sources:
 
-- [Official source](https://github.com/timescale/timescaledb/releases/tag/2.32.1)
-- [Official source](https://github.com/timescale/timescaledb/blob/2.32.1/version.config)
-- [Official source](https://github.com/timescale/timescaledb/blob/2.32.1/CHANGELOG.md)
+- [2.32.1 historical release](https://github.com/timescale/timescaledb/releases/tag/2.32.1)
+
+
+- [Official source](https://github.com/timescale/timescaledb/releases/tag/2.32.2)
+- [Official source](https://github.com/timescale/timescaledb/blob/2.32.2/version.config)
+- [Official source](https://github.com/timescale/timescaledb/blob/2.32.2/CHANGELOG.md)
 
 - [TimescaleDB v2.30.2 README](https://github.com/timescale/timescaledb/blob/2.30.2/README.md)
 - [TimescaleDB 2.29.0 release](https://github.com/timescale/timescaledb/releases/tag/2.29.0)
@@ -154,3 +157,9 @@ Install matching files, follow the preload-library restart procedure, and use a 
 ALTER EXTENSION timescaledb UPDATE TO '2.32.1';
 SELECT extversion FROM pg_extension WHERE extname = 'timescaledb';
 ```
+
+### Version 2.32.2
+
+Version 2.32.2 fixes snapshot races, scheduler bookkeeping, trigger-related chunk creation and vectorized aggregation crashes. `create_hypertable` now requires table ownership. Background jobs owned by a superuser are blocked when the database owner is not a superuser; review job/database ownership after upgrading. Chunk constraint operators no longer depend on the caller's search path.
+
+Use matching binaries, the existing preload/restart procedure and a fresh psql session, then run `ALTER EXTENSION timescaledb UPDATE TO '2.32.2'`. PostgreSQL 16–18 support and the older minor-version migration warnings above still apply.

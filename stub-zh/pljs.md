@@ -1,114 +1,69 @@
-
-
-
 ## 用法
 
-> [pljs: PL/JavaScript 可信过程语言](https://github.com/plv8/pljs)
+来源：
 
-`pljs` 允许使用 QuickJS 引擎在 PostgreSQL 中编写 JavaScript 函数。
+- [README.md](https://github.com/plv8/pljs/blob/v1.0.6/README.md)
+- [pljs.control](https://github.com/plv8/pljs/blob/v1.0.6/pljs.control)
+- [pljs.sql](https://github.com/plv8/pljs/blob/v1.0.6/pljs.sql)
+- [docs/FUNCTIONS.md](https://github.com/plv8/pljs/blob/v1.0.6/docs/FUNCTIONS.md)
+- [docs/TYPES.md](https://github.com/plv8/pljs/blob/v1.0.6/docs/TYPES.md)
+- [docs/CHANGELOG.md](https://github.com/plv8/pljs/blob/v1.0.6/docs/CHANGELOG.md)
+- [src/pljs.c](https://github.com/plv8/pljs/blob/v1.0.6/src/pljs.c)
+- [.github/workflows/build_and_test.yml](https://github.com/plv8/pljs/blob/v1.0.6/.github/workflows/build_and_test.yml)
 
-```sql
-CREATE EXTENSION pljs;
-DO $$ pljs.elog(NOTICE, "Hello, World!") $$ LANGUAGE pljs;
-```
+`pljs` 1.0.6 使用 QuickJS JavaScript 引擎运行 PostgreSQL 函数。上游 README 描述支持 PostgreSQL 14 及以后版本；本版明确新增 PostgreSQL 19 支持，CI 矩阵覆盖 16–19。升级已有函数前应检查下文的类型转换变化。
 
 ### 创建函数
 
-```sql
-CREATE FUNCTION pljs_add(a int, b int) RETURNS int AS $$
-  return a + b;
-$$ LANGUAGE pljs;
-
-SELECT pljs_add(1, 2);  -- 3
-```
-
-### 数据库访问
+由超级用户将扩展安装到 `pg_catalog`。它创建可信过程语言，但安装扩展本身仍需超级用户，且不允许重定位。不要求共享预加载。
 
 ```sql
-CREATE FUNCTION get_users() RETURNS SETOF json AS $$
-  var rows = pljs.execute('SELECT * FROM users');
-  for (var i = 0; i < rows.length; i++) {
-    pljs.return_next(JSON.stringify(rows[i]));
-  }
-$$ LANGUAGE pljs;
+CREATE EXTENSION pljs;
+CREATE FUNCTION js_add(a integer, b integer) RETURNS integer
+LANGUAGE pljs AS $$ return a + b; $$;
+SELECT js_add(1, 2);
+DO $$ pljs.elog(NOTICE, "Hello, World!"); $$ LANGUAGE pljs;
+SELECT pljs_version();
 ```
 
-使用参数执行：
+函数遵循 PostgreSQL 的常规权限。`pljs_info()` 返回运行时内存信息，但安装 SQL 撤销了其 PUBLIC 权限，应按实际需要授权。
 
-```js
-var rows = pljs.execute('SELECT * FROM tbl WHERE id = $1', [42]);
-var affected = pljs.execute('DELETE FROM tbl WHERE price > $1', [1000]);
-```
+### SQL 访问与资源
 
-### 预备语句
-
-```js
-var plan = pljs.prepare('SELECT * FROM tbl WHERE col = $1', ['int']);
-var rows = plan.execute([1]);
-plan.free();
-```
-
-### 游标
-
-```js
-var plan = pljs.prepare('SELECT * FROM tbl WHERE col = $1', ['int']);
-var cursor = plan.cursor([1]);
-var row;
-while (row = cursor.fetch()) {
-    // 处理行
-}
-cursor.close();
-plan.free();
-```
-
-### 子事务
-
-```js
-try {
-  pljs.subtransaction(function() {
-    pljs.execute("INSERT INTO tbl VALUES(1)");
-    pljs.execute("INSERT INTO tbl VALUES(1/0)"); // 出错 - 回滚
-  });
-} catch(e) {
-  // 处理错误
-}
-```
-
-### 日志记录
-
-```js
-pljs.elog(DEBUG1, 'debug message');
-pljs.elog(NOTICE, 'notice message');
-pljs.elog(WARNING, 'warning message');
-pljs.elog(ERROR, 'error message');
-```
-
-### 查找其他 PLJS 函数
+`pljs.execute(sql, args)` 使用位置参数执行 SQL，返回结果行或受影响行数。`pljs.prepare(sql, types)` 创建可复用计划，用完后应调用 `plan.free()`。计划还支持 `plan.cursor(args)`，游标提供 `fetch()`、`move()` 和 `close()`。
 
 ```sql
-CREATE FUNCTION callee(a int) RETURNS int AS $$ return a * a $$ LANGUAGE pljs;
-CREATE FUNCTION caller(a int, t int) RETURNS int AS $$
-  var func = pljs.find_function("callee");
-  return func(a);
-$$ LANGUAGE pljs;
+CREATE FUNCTION js_lookup(value integer) RETURNS integer
+LANGUAGE pljs AS $$
+    var plan = pljs.prepare('SELECT $1::integer + 1 AS result', ['integer']);
+    try {
+        return plan.execute([value])[0].result;
+    } finally {
+        plan.free();
+    }
+$$;
+SELECT js_lookup(41);
 ```
 
-### 窗口函数
+`pljs.subtransaction(callback)` 在子事务中运行回调，使 JavaScript 能捕获其中的 PostgreSQL 错误。1.0.6 中，捕获的 PostgreSQL 错误通过 `e.sqlstate` 提供 SQLSTATE，重新抛出该对象会保留原 SQLSTATE。游标错误和 `pljs.return_next()` 的错误可被捕获，不会悄悄破坏外层 SPI 连接。
 
-```sql
-CREATE FUNCTION my_window_func(val int) RETURNS int AS $$
-  var winobj = pljs.get_window_object();
-  var pos = winobj.get_current_position();
-  var total = winobj.get_partition_row_count();
-  return winobj.get_func_arg_in_current(0);
-$$ LANGUAGE pljs WINDOW;
-```
+### 其他接口
 
-窗口对象方法：`get_current_position()`、`get_partition_row_count()`、`set_mark_position(pos)`、`rows_are_peers(pos1, pos2)`、`get_func_arg_in_partition(argno, relpos, seektype, mark_pos)`、`get_func_arg_in_frame(argno, relpos, seektype, mark_pos)`、`get_func_arg_in_current(argno)`、`get_partition_local()`、`set_partition_local(obj)`。
+`pljs.return_next(row)` 为集合返回函数输出行，返回对象必须匹配声明的结果列。`pljs.find_function(name)` 在执行权限检查后解析另一个 PLJS 函数。`pljs.elog(level, message)` 输出 PostgreSQL 消息。触发器函数接收触发器上下文，并可在 1.0.6 中执行 SQL。窗口函数通过 `pljs.get_window_object()` 访问分区位置、行数、同级行比较、参数和分区本地状态。
 
-### 实用函数
+### 配置
 
-```sql
-SELECT pljs_info();     -- 以 JSON 格式返回内存和栈使用情况
-SELECT pljs_version();  -- 扩展版本
-```
+版本化实现将 `pljs.execution_timeout` 定义为按秒计的用户级设置，默认 300，范围 1–65536。`pljs.memory_limit` 是按 MB 计的超级用户设置，默认 512，范围 64–3096；修改后会更新已初始化的运行时。`pljs.start_proc` 指定用户 JavaScript 上下文初始化时调用的函数，并检查执行权限。这些设置作用于会话或服务器配置，内存限制应按每个后端规划，不能视为集群总预算。
+
+### 1.0.6 升级边界
+
+本版修复游标和内存安全故障、Linux 上 `localeCompare()` 与 `normalize()` 导致的崩溃、复合集合返回结果、触发器 SQL 访问及可变参数传递。安装新版本后应替换仍使用旧库的会话，用 `pljs_version()` 核实加载版本；源码 Makefile 生成的是全新安装 SQL，不能假定它提供任意版本间的 SQL 升级路径。
+
+应检查已有 JavaScript 是否依赖以下旧行为：
+
+- `bytea` 现在以 `Uint8Array` 传入，保留任意字节；原先将其当作 UTF-8 文本处理的代码需要显式转换。
+- `int8` 以 `BigInt` 传入；返回 JSON 前应显式转换，因为普通 JSON 序列化拒绝 `BigInt`。
+- 没有专用转换器的类型使用自身文本输入输出。枚举、`money` 和 OID 别名现在可能以字符串传入；需要数值 OID 时，在 SQL 中将 OID 别名转换为 `oid`。
+- 域遵循基础类型的转换并检查约束。JSON 域现在传入已解析值，布尔域传入布尔值；返回复合值或触发器列时也检查类型修饰符。
+
+替换旧安装前应测试受影响的函数及存储数据转换；修复转换器不会自动修复此前被错误转换的数据。

@@ -2,12 +2,25 @@
 
 来源：
 
+- [Citus 15.0.0](https://github.com/citusdata/citus/blob/v15.0.0/CHANGELOG.md)
+- [15.0.0 citus_columnar.control](https://github.com/citusdata/citus/blob/v15.0.0/src/backend/columnar/citus_columnar.control)
+- [13.6.0 citus_columnar.control](https://github.com/citusdata/citus/blob/v13.6.0/src/backend/columnar/citus_columnar.control)
+- [v14.4.1](https://github.com/citusdata/citus/releases/tag/v14.4.1)
+- [citus_columnar.control](https://github.com/citusdata/citus/blob/v14.4.1/src/backend/columnar/citus_columnar.control)
+- [citus_columnar--14.3-1--14.4-1.sql](https://github.com/citusdata/citus/blob/v14.4.1/src/backend/columnar/sql/citus_columnar--14.3-1--14.4-1.sql)
+
 - [Citus v14.3.0 columnar 控制文件](https://github.com/citusdata/citus/blob/v14.3.0/src/backend/columnar/citus_columnar.control)
 - [Citus v14.3.0 columnar 选项辅助函数](https://github.com/citusdata/citus/blob/v14.3.0/src/backend/columnar/sql/udfs/alter_columnar_table_set/latest.sql)
 - [Citus 列存储文档](https://docs.citusdata.com/en/stable/admin_guide/table_management.html#columnar-storage)
 - [Citus v14.3.0 发行说明](https://github.com/citusdata/citus/releases/tag/v14.3.0)
 
-`citus_columnar` 为 PostgreSQL 提供面向追加写入的列式表访问方法。它随 Citus 14.3 软件包交付，但属于独立扩展：软件包版本为 `14.3.0`，而扩展控制版本为 `14.3-1`。适用于以扫描为主，且工作负载符合其写入与功能限制的归档或分析表。
+`citus_columnar` 随 Citus 软件包提供，为以扫描为主、以追加方式写入的归档或分析表提供列式存储。PG17–19 的 15.0.0 包使用 SQL `15.0-1`。
+
+| PostgreSQL | 软件包 | `citus` SQL | `citus_columnar` SQL |
+| --- | --- | --- | --- |
+| 15 | 13.6.0 | 13.6-1 | 13.5-1 |
+| 16 | 14.4.1 | 14.4-1 | 14.4-1 |
+| 17–19 | 15.0.0 | 15.0-1 | 15.0-1 |
 
 ### 创建列存储表
 
@@ -74,8 +87,23 @@ SELECT alter_columnar_table_set(
 - TOAST 不可用；大值会保持行内存储，并可能触及 PostgreSQL 行大小限制。
 - 不支持行锁、`AFTER ... FOR EACH ROW` 触发器、可串行化隔离、逻辑解码、外键、非日志表以及多种扫描类型。采用该访问方法前，应检查当前上游限制列表。
 - 不应把普通堆表在索引、vacuum、复制、触发器和约束方面的惯例直接套用到列存储上。应使用有代表性的列存储表验证每项必需的数据库功能。
-- 扩展安装在 `pg_catalog` 中，不可重定位，SQL 版本为 `14.3-1`；检查或更新 `pg_extension` 时应使用该版本，而不是软件包版本 `14.3.0`。
+- 此扩展固定安装于 `pg_catalog`。可在 `pg_extension` 中查询本数据库的 SQL 版本。
 
 ### 14.3 可见性修复
 
 14.3.0 修复列存条带 xmin 可见性。应在整个部署中安装匹配的动态库与 SQL 更新，使用扩展版本 `14.3-1`；此修复并未取消上述访问方法限制。
+
+### PG16 维护版本 14.4.1
+
+Citus 14.4.1 将独立扩展 `citus_columnar` 的 SQL 版本对齐为 `14.4-1`。从 14.3 到 14.4 的转换不修改目录定义。安装匹配文件后执行 `ALTER EXTENSION citus_columnar UPDATE TO '14.4-1'`；上述存储限制仍然适用。升级命令应使用确切的 SQL 修订号；上游发行版号为 14.4.1。
+
+### 15.0.0 与已有数据库
+
+15.0.0 为大规模列扫描使用缓冲区访问策略，以减少对共享缓冲区的影响。
+
+PG18 的实包验证中，两个扩展从 `14.3-1` 到 `15.0-1` 都缺少原位 SQL 升级路径。对已有数据库，先核对实际安装版本和可用脚本。以下查询的 `path` 为空时，升级脚本无法完成这一步。
+
+```sql
+SELECT path FROM pg_extension_update_paths('citus_columnar')
+WHERE source = '14.3-1' AND target = '15.0-1';
+```

@@ -1,33 +1,23 @@
-
-
-
 ## Usage
 
-> [ora_btree_gin: Support for indexing oracle datatypes in GIN](https://github.com/IvorySQL/IvorySQL/tree/master/contrib/ora_btree_gin)
+Sources:
 
-The `ora_btree_gin` extension adds GIN (Generalized Inverted Index) operator class support for Oracle-compatible data types provided by IvorySQL.
+- [IvorySQL 6.0](https://github.com/IvorySQL/IvorySQL/releases/tag/IvorySQL_6.0)
+- [ora_btree_gin.control](https://github.com/IvorySQL/IvorySQL/blob/IvorySQL_6.0/contrib/ora_btree_gin/ora_btree_gin.control)
+- [ora_btree_gin--1.0.sql](https://github.com/IvorySQL/IvorySQL/blob/IvorySQL_6.0/contrib/ora_btree_gin/ora_btree_gin--1.0.sql)
+- [number.sql](https://github.com/IvorySQL/IvorySQL/blob/IvorySQL_6.0/contrib/ora_btree_gin/sql/number.sql)
 
-### Enabling
+The extension adds GIN operator classes for IvorySQL types, including `sys.number`. It supports indexed comparisons on these scalar values and can share a multicolumn GIN index with other GIN operator classes.
+
+IvorySQL 6.0 is based on PostgreSQL 19.0 and ships `ora_btree_gin` at SQL version `1.0`. The PG18 package uses IvorySQL 5.6.
+
+Install `ivorysql_ora` in the database first. This example indexes a numeric column with `sys.gin_number_ops`.
 
 ```sql
-CREATE EXTENSION ora_btree_gin;
+CREATE EXTENSION IF NOT EXISTS ora_btree_gin;
+CREATE TEMP TABLE gin_amounts (amount sys.number);
+CREATE INDEX ON gin_amounts USING gin (amount sys.gin_number_ops);
+SELECT amount FROM gin_amounts WHERE amount >= 100;
 ```
 
-### Creating GIN Indexes on Oracle Types
-
-This extension allows you to create GIN indexes on Oracle-compatible data types such as `NUMBER`, `VARCHAR2`, and Oracle-style `DATE`, similar to how the standard `btree_gin` extension works for native PostgreSQL types.
-
-```sql
-CREATE TABLE t (val NUMBER);
-CREATE INDEX t_val_gin_idx ON t USING gin (val);
-```
-
-### Use Cases
-
-GIN indexes with Oracle-compatible types are particularly useful for:
-
-- Multi-column index queries where some columns use Oracle data types
-- Queries combining full-text search with Oracle-type column filters
-- Any scenario requiring inverted index support for Oracle-compatible data types
-
-This extension is part of the IvorySQL Oracle compatibility suite and requires `ivorysql_ora` to be available.
+The control file marks the extension as trusted and fixes the operator classes in `sys`. Creating the index requires ownership of the table.

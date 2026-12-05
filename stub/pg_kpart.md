@@ -2,8 +2,8 @@
 
 Sources:
 
-- [Official v1.0 README](https://github.com/HexaCluster/pg_kpart/blob/v1.0/README.md)
-- [v1.0 control file](https://github.com/HexaCluster/pg_kpart/blob/v1.0/pg_kpart.control)
+- [Official v2.0 README](https://github.com/HexaCluster/pg_kpart/blob/v2.0/README.md)
+- [v2.0 control file](https://github.com/HexaCluster/pg_kpart/blob/v2.0/pg_kpart.control)
 
 `pg_kpart` prevents accidental queries that would scan every leaf partition of a partitioned table without effective partition pruning. Its planner hook can raise, warn, or log before execution. The functional unit is the preloaded library; there are no SQL objects to create, and upstream describes `CREATE EXTENSION` only as optional catalog registration.
 
@@ -11,13 +11,13 @@ Sources:
 
 For cluster-wide enforcement, preload the library and restart PostgreSQL:
 
-```conf
+```ini
 shared_preload_libraries = 'pg_kpart'
 ```
 
 It can also be loaded for selected sessions or databases without a server restart:
 
-```conf
+```ini
 session_preload_libraries = 'pg_kpart'
 ```
 
@@ -61,5 +61,16 @@ Violations use SQLSTATE `FS001`, which applications can trap when `message_level
 - `pg_kpart.whitelisted`: hierarchies exempt from checking when no blacklist is set.
 - A predicate whose range still includes every partition is treated as a full scan and rejected, even if it mentions the partition key.
 - The hook also applies to `UPDATE`, `DELETE`, and `EXPLAIN` without `ANALYZE`. It relies on PostgreSQL's planned pruning result, not textual inspection of `WHERE` clauses.
-- Upstream v1.0 is tested on PostgreSQL 14 and newer.
+- Upstream v2.0 is tested on PostgreSQL 14 and newer.
 
+### Version 2.0 Controls
+
+```sql
+ALTER SYSTEM SET pg_kpart.nouser_change = on;
+ALTER SYSTEM SET pg_kpart.deny_partition_creation = '08:00-12:00,14:00-18:30';
+SELECT pg_reload_conf();
+```
+
+`pg_kpart.nouser_change` prevents non-superusers from changing the extension's settings. Without it, USERSET switches allow a session to bypass checks. Existing cached plans are checked only when replanned; this remains an accidental-scan guard rather than a complete authorization policy.
+
+`pg_kpart.deny_partition_creation` uses server time in log_timezone. Windows include the start and exclude the end, and can cross midnight. During a window it rejects partition creation or ATTACH PARTITION with SQLSTATE FS002, including superusers and operations issued by pg_partman or pg_restore. DETACH PARTITION and creating a partitioned parent are unaffected; binary-upgrade mode is exempt.

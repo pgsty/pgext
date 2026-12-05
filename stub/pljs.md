@@ -1,114 +1,69 @@
-
-
-
 ## Usage
 
-> [pljs: PL/JavaScript trusted procedural language](https://github.com/plv8/pljs)
+Sources:
 
-`pljs` enables writing PostgreSQL functions in JavaScript using the QuickJS engine.
+- [README.md](https://github.com/plv8/pljs/blob/v1.0.6/README.md)
+- [pljs.control](https://github.com/plv8/pljs/blob/v1.0.6/pljs.control)
+- [pljs.sql](https://github.com/plv8/pljs/blob/v1.0.6/pljs.sql)
+- [docs/FUNCTIONS.md](https://github.com/plv8/pljs/blob/v1.0.6/docs/FUNCTIONS.md)
+- [docs/TYPES.md](https://github.com/plv8/pljs/blob/v1.0.6/docs/TYPES.md)
+- [docs/CHANGELOG.md](https://github.com/plv8/pljs/blob/v1.0.6/docs/CHANGELOG.md)
+- [src/pljs.c](https://github.com/plv8/pljs/blob/v1.0.6/src/pljs.c)
+- [.github/workflows/build_and_test.yml](https://github.com/plv8/pljs/blob/v1.0.6/.github/workflows/build_and_test.yml)
 
-```sql
-CREATE EXTENSION pljs;
-DO $$ pljs.elog(NOTICE, "Hello, World!") $$ LANGUAGE pljs;
-```
+`pljs` 1.0.6 runs PostgreSQL functions in the QuickJS JavaScript engine. The upstream README describes PostgreSQL 14 and later; this release explicitly adds PostgreSQL 19 and its CI matrix covers 16–19. Review the conversion changes below before upgrading existing functions.
 
 ### Create Functions
 
-```sql
-CREATE FUNCTION pljs_add(a int, b int) RETURNS int AS $$
-  return a + b;
-$$ LANGUAGE pljs;
-
-SELECT pljs_add(1, 2);  -- 3
-```
-
-### Database Access
+A superuser installs the extension into `pg_catalog`. It creates a trusted procedural language; the extension itself still requires superuser installation and is not relocatable. No shared preload is required.
 
 ```sql
-CREATE FUNCTION get_users() RETURNS SETOF json AS $$
-  var rows = pljs.execute('SELECT * FROM users');
-  for (var i = 0; i < rows.length; i++) {
-    pljs.return_next(JSON.stringify(rows[i]));
-  }
-$$ LANGUAGE pljs;
+CREATE EXTENSION pljs;
+CREATE FUNCTION js_add(a integer, b integer) RETURNS integer
+LANGUAGE pljs AS $$ return a + b; $$;
+SELECT js_add(1, 2);
+DO $$ pljs.elog(NOTICE, "Hello, World!"); $$ LANGUAGE pljs;
+SELECT pljs_version();
 ```
 
-Execute with arguments:
+Functions use ordinary PostgreSQL privileges. `pljs_info()` returns runtime memory information, but the installation SQL revokes its PUBLIC permission; grant it only where appropriate.
 
-```js
-var rows = pljs.execute('SELECT * FROM tbl WHERE id = $1', [42]);
-var affected = pljs.execute('DELETE FROM tbl WHERE price > $1', [1000]);
-```
+### SQL Access and Resources
 
-### Prepared Statements
-
-```js
-var plan = pljs.prepare('SELECT * FROM tbl WHERE col = $1', ['int']);
-var rows = plan.execute([1]);
-plan.free();
-```
-
-### Cursors
-
-```js
-var plan = pljs.prepare('SELECT * FROM tbl WHERE col = $1', ['int']);
-var cursor = plan.cursor([1]);
-var row;
-while (row = cursor.fetch()) {
-    // process row
-}
-cursor.close();
-plan.free();
-```
-
-### Subtransactions
-
-```js
-try {
-  pljs.subtransaction(function() {
-    pljs.execute("INSERT INTO tbl VALUES(1)");
-    pljs.execute("INSERT INTO tbl VALUES(1/0)"); // error - rolls back
-  });
-} catch(e) {
-  // handle error
-}
-```
-
-### Logging
-
-```js
-pljs.elog(DEBUG1, 'debug message');
-pljs.elog(NOTICE, 'notice message');
-pljs.elog(WARNING, 'warning message');
-pljs.elog(ERROR, 'error message');
-```
-
-### Find Other PLJS Functions
+`pljs.execute(sql, args)` executes SQL with positional parameters and returns result rows or the affected-row count. `pljs.prepare(sql, types)` creates a reusable plan; call `plan.free()` when finished. A plan also supports `plan.cursor(args)`, with `fetch()`, `move()` and `close()` on the cursor.
 
 ```sql
-CREATE FUNCTION callee(a int) RETURNS int AS $$ return a * a $$ LANGUAGE pljs;
-CREATE FUNCTION caller(a int, t int) RETURNS int AS $$
-  var func = pljs.find_function("callee");
-  return func(a);
-$$ LANGUAGE pljs;
+CREATE FUNCTION js_lookup(value integer) RETURNS integer
+LANGUAGE pljs AS $$
+    var plan = pljs.prepare('SELECT $1::integer + 1 AS result', ['integer']);
+    try {
+        return plan.execute([value])[0].result;
+    } finally {
+        plan.free();
+    }
+$$;
+SELECT js_lookup(41);
 ```
 
-### Window Functions
+`pljs.subtransaction(callback)` runs a callback in a subtransaction, allowing JavaScript to catch its PostgreSQL errors. In 1.0.6 caught PostgreSQL errors expose `e.sqlstate`; rethrowing the caught object preserves that SQLSTATE. Cursor errors and errors from `pljs.return_next()` can be caught without silently tearing down the outer SPI connection.
 
-```sql
-CREATE FUNCTION my_window_func(val int) RETURNS int AS $$
-  var winobj = pljs.get_window_object();
-  var pos = winobj.get_current_position();
-  var total = winobj.get_partition_row_count();
-  return winobj.get_func_arg_in_current(0);
-$$ LANGUAGE pljs WINDOW;
-```
+### Additional Interfaces
 
-Window object methods: `get_current_position()`, `get_partition_row_count()`, `set_mark_position(pos)`, `rows_are_peers(pos1, pos2)`, `get_func_arg_in_partition(argno, relpos, seektype, mark_pos)`, `get_func_arg_in_frame(argno, relpos, seektype, mark_pos)`, `get_func_arg_in_current(argno)`, `get_partition_local()`, `set_partition_local(obj)`.
+`pljs.return_next(row)` emits rows from a set-returning function. Return objects must match the declared result columns. `pljs.find_function(name)` resolves another PLJS function subject to execution permission. `pljs.elog(level, message)` emits PostgreSQL messages. Trigger functions receive the trigger context and can execute SQL in 1.0.6. Window functions use `pljs.get_window_object()` for partition positions, row counts, peer comparisons, argument access and partition-local state.
 
-### Utility Functions
+### Configuration
 
-```sql
-SELECT pljs_info();     -- memory and stack usage as JSON
-SELECT pljs_version();  -- extension version
-```
+The versioned implementation defines `pljs.execution_timeout` in seconds: default 300, range 1–65536, user-settable. `pljs.memory_limit` is a superuser setting in MB: default 512, range 64–3096; changing it updates an initialized runtime. `pljs.start_proc` names a function invoked when the user's JavaScript context is initialized, subject to execution permission. These are session/server settings; memory limits should be considered per backend, not as a cluster-wide budget.
+
+### 1.0.6 Upgrade Boundaries
+
+The release fixes cursor and memory safety failures, Linux crashes in `localeCompare()` and `normalize()`, composite set-returning results, trigger SQL access and variadic argument forwarding. Replace sessions still using the old library after installing the release. Verify the loaded version with `pljs_version()`; the source Makefile generates a fresh installation SQL script, so do not assume it provides an arbitrary SQL upgrade path.
+
+Review existing JavaScript for these behavior changes:
+
+- `bytea` arrives as `Uint8Array`, preserving arbitrary bytes. Code that treated it as UTF-8 text must convert deliberately.
+- `int8` arrives as `BigInt`. Convert it explicitly before returning JSON, since ordinary JSON serialization rejects `BigInt`.
+- Types without dedicated converters use their own text I/O. Enums, `money` and OID aliases can now arrive as strings; cast an OID alias to `oid` in SQL when a numeric OID is required.
+- Domains follow their base conversions and enforce constraints. A domain over JSON now supplies a parsed value, and a domain over boolean supplies a boolean. Type modifiers are checked on returned composite/trigger columns.
+
+Test affected functions and stored data conversions before replacing an older installation; fixing a converter does not repair data previously altered by it.

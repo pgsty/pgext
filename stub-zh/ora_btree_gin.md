@@ -1,33 +1,23 @@
-
-
-
 ## 用法
 
-> [ora_btree_gin: 支持在 GIN 中索引 Oracle 数据类型](https://github.com/IvorySQL/IvorySQL/tree/master/contrib/ora_btree_gin)
+来源：
 
-`ora_btree_gin` 扩展为 IvorySQL 提供的 Oracle 兼容数据类型添加了 GIN（广义倒排索引）操作符类支持。
+- [IvorySQL 6.0](https://github.com/IvorySQL/IvorySQL/releases/tag/IvorySQL_6.0)
+- [ora_btree_gin.control](https://github.com/IvorySQL/IvorySQL/blob/IvorySQL_6.0/contrib/ora_btree_gin/ora_btree_gin.control)
+- [ora_btree_gin--1.0.sql](https://github.com/IvorySQL/IvorySQL/blob/IvorySQL_6.0/contrib/ora_btree_gin/ora_btree_gin--1.0.sql)
+- [number.sql](https://github.com/IvorySQL/IvorySQL/blob/IvorySQL_6.0/contrib/ora_btree_gin/sql/number.sql)
 
-### 启用
+该扩展为 `sys.number` 等 IvorySQL 类型提供 GIN 运算符类。这些运算符类支持对标量值做索引比较，还可以和其他 GIN 运算符类一起构建多列索引。
+
+IvorySQL 6.0 基于 PostgreSQL 19.0，随包的 `ora_btree_gin` SQL 版本为 `1.0`。PG18 使用 IvorySQL 5.6。
+
+先在目标数据库安装 `ivorysql_ora`。下例使用 `sys.gin_number_ops` 为数值列创建索引。
 
 ```sql
-CREATE EXTENSION ora_btree_gin;
+CREATE EXTENSION IF NOT EXISTS ora_btree_gin;
+CREATE TEMP TABLE gin_amounts (amount sys.number);
+CREATE INDEX ON gin_amounts USING gin (amount sys.gin_number_ops);
+SELECT amount FROM gin_amounts WHERE amount >= 100;
 ```
 
-### 在 Oracle 类型上创建 GIN 索引
-
-该扩展允许您在 Oracle 兼容数据类型（如 `NUMBER`、`VARCHAR2` 和 Oracle 风格 `DATE`）上创建 GIN 索引，类似于标准 `btree_gin` 扩展对原生 PostgreSQL 类型的作用。
-
-```sql
-CREATE TABLE t (val NUMBER);
-CREATE INDEX t_val_gin_idx ON t USING gin (val);
-```
-
-### 使用场景
-
-Oracle 兼容类型的 GIN 索引特别适用于：
-
-- 包含 Oracle 数据类型列的多列索引查询
-- 结合全文搜索和 Oracle 类型列过滤的查询
-- 任何需要 Oracle 兼容数据类型倒排索引支持的场景
-
-该扩展是 IvorySQL Oracle 兼容套件的一部分，需要 `ivorysql_ora` 可用。
+control 将该扩展标记为可信，并将运算符类固定在 `sys` 中。建立索引需要表的所有权。

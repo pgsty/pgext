@@ -1,9 +1,14 @@
-
-
-
 ## 用法
 
-- 来源：[README](https://github.com/tds-fdw/tds_fdw/blob/master/README.md), [foreign server](https://github.com/tds-fdw/tds_fdw/blob/master/ForeignServerCreation.md), [foreign table](https://github.com/tds-fdw/tds_fdw/blob/master/ForeignTableCreation.md), [user mapping](https://github.com/tds-fdw/tds_fdw/blob/master/UserMappingCreation.md), [foreign schema](https://github.com/tds-fdw/tds_fdw/blob/master/ForeignSchemaImporting.md), [variables](https://github.com/tds-fdw/tds_fdw/blob/master/Variables.md)
+来源：
+
+- [README.md](https://github.com/tds-fdw/tds_fdw/blob/v2.0.6/README.md)
+- [tds_fdw.control](https://github.com/tds-fdw/tds_fdw/blob/v2.0.6/tds_fdw.control)
+- [ForeignServerCreation.md](https://github.com/tds-fdw/tds_fdw/blob/v2.0.6/ForeignServerCreation.md)
+- [ForeignTableCreation.md](https://github.com/tds-fdw/tds_fdw/blob/v2.0.6/ForeignTableCreation.md)
+- [UserMappingCreation.md](https://github.com/tds-fdw/tds_fdw/blob/v2.0.6/UserMappingCreation.md)
+- [ForeignSchemaImporting.md](https://github.com/tds-fdw/tds_fdw/blob/v2.0.6/ForeignSchemaImporting.md)
+- [Variables.md](https://github.com/tds-fdw/tds_fdw/blob/v2.0.6/Variables.md)
 
 `tds_fdw` 是一个 foreign data wrapper，用于通过 FreeTDS 等 DB-Library 实现查询 Sybase 和 Microsoft SQL Server 等 TDS 数据库。
 
@@ -92,4 +97,6 @@ SET tds_fdw.show_finished_memory_stats = 1;
 
 可用变量包括 `tds_fdw.show_before_row_memory_stats`、`tds_fdw.show_after_row_memory_stats` 和 `tds_fdw.show_finished_memory_stats`。
 
-Pigsty package metadata 是来自 PGDG 的版本 `2.0.5`，覆盖 PostgreSQL 14-18。上游文档说该 FDW 应支持 PostgreSQL 9.2+，当前 build matrix 包含 PostgreSQL 13-18，但此 stub 遵循 `db/extension.csv` 中的已打包 PostgreSQL 版本。
+### 2.0.6 版本
+
+本版新增 PostgreSQL 19 构建兼容性，同时保留上游文档描述的历史支持。它改进 Sybase 用户定义类型处理、外表行数估算与 EXPLAIN VERBOSE 诊断，并在 IMPORT FOREIGN SCHEMA 时转换部分默认值。字符集转换问题现在发出警告，而非终止整个查询；应检查警告并验证返回文本。上述只读与下推限制仍然适用。应使用匹配的 FreeTDS 和扩展文件，安装后替换仍加载旧库的会话。

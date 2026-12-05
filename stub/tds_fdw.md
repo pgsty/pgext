@@ -1,9 +1,14 @@
-
-
-
 ## Usage
 
-- Sources: [README](https://github.com/tds-fdw/tds_fdw/blob/master/README.md), [foreign server](https://github.com/tds-fdw/tds_fdw/blob/master/ForeignServerCreation.md), [foreign table](https://github.com/tds-fdw/tds_fdw/blob/master/ForeignTableCreation.md), [user mapping](https://github.com/tds-fdw/tds_fdw/blob/master/UserMappingCreation.md), [foreign schema](https://github.com/tds-fdw/tds_fdw/blob/master/ForeignSchemaImporting.md), [variables](https://github.com/tds-fdw/tds_fdw/blob/master/Variables.md)
+Sources:
+
+- [README.md](https://github.com/tds-fdw/tds_fdw/blob/v2.0.6/README.md)
+- [tds_fdw.control](https://github.com/tds-fdw/tds_fdw/blob/v2.0.6/tds_fdw.control)
+- [ForeignServerCreation.md](https://github.com/tds-fdw/tds_fdw/blob/v2.0.6/ForeignServerCreation.md)
+- [ForeignTableCreation.md](https://github.com/tds-fdw/tds_fdw/blob/v2.0.6/ForeignTableCreation.md)
+- [UserMappingCreation.md](https://github.com/tds-fdw/tds_fdw/blob/v2.0.6/UserMappingCreation.md)
+- [ForeignSchemaImporting.md](https://github.com/tds-fdw/tds_fdw/blob/v2.0.6/ForeignSchemaImporting.md)
+- [Variables.md](https://github.com/tds-fdw/tds_fdw/blob/v2.0.6/Variables.md)
 
 `tds_fdw` is a foreign data wrapper for querying TDS databases such as Sybase and Microsoft SQL Server through a DB-Library implementation such as FreeTDS.
 
@@ -92,4 +97,6 @@ SET tds_fdw.show_finished_memory_stats = 1;
 
 Available variables are `tds_fdw.show_before_row_memory_stats`, `tds_fdw.show_after_row_memory_stats`, and `tds_fdw.show_finished_memory_stats`.
 
-Pigsty package metadata is version `2.0.5` from PGDG for PostgreSQL 14-18. Upstream docs say the FDW should support PostgreSQL 9.2+ and the current build matrix includes PostgreSQL 13-18, but this stub follows the packaged PostgreSQL versions from `db/extension.csv`.
+### Version 2.0.6
+
+The release adds PostgreSQL 19 build compatibility while retaining historical support described by upstream. It improves Sybase user-defined type handling, foreign-table row estimates and EXPLAIN VERBOSE diagnostics, and conversion of some defaults during IMPORT FOREIGN SCHEMA. Character-set conversion problems now warn rather than terminating the whole query; examine warnings and validate returned text. The read-only and pushdown limits above remain. Use matching FreeTDS and extension files, and replace sessions using an older library after installation.

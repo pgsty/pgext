@@ -2,13 +2,14 @@
 
 Sources:
 
-- [README.md](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.1/README.md)
-- [pg_fts.control](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.1/pg_fts.control)
-- [CHANGELOG.md](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.1/CHANGELOG.md)
-- [pg_fts--1.18.1.sql](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.1/pg_fts--1.18.1.sql)
-- [pg_fts--1.16.0--1.17.0.sql](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.1/pg_fts--1.16.0--1.17.0.sql)
+- [README.md](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.5/README.md)
+- [pg_fts.control](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.5/pg_fts.control)
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.5/CHANGELOG.md)
+- [pg_fts--1.18.4--1.18.5.sql](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.5/pg_fts--1.18.4--1.18.5.sql)
+- [pg_fts--1.18.5.sql](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.5/pg_fts--1.18.5.sql)
+- [pg_fts--1.16.0--1.17.0.sql](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.5/pg_fts--1.16.0--1.17.0.sql)
 
-`pg_fts` 1.18.1 provides full-text search with BM25/BM25F ranking and the dedicated fts inverted index. PostgreSQL 17, 18 and 19 are supported; 19 is tested against the 19.0 release. The control is trusted and relocatable, and core use needs no shared preload.
+`pg_fts` 1.18.5 provides full-text search with BM25/BM25F ranking and the dedicated fts inverted index. PostgreSQL 17, 18 and 19 are supported; 19 is tested against the 19.0 release. The control is trusted and relocatable, and basic use needs no shared preload. Correct first-query ranked planning has the preload requirement below.
 
 ### Search and Rank
 
@@ -89,3 +90,17 @@ Version 1.18.0 validates PostgreSQL 19.0 support and fixes an autovacuum-worker 
 ### Wide Filters in 1.18.1
 
 Version 1.18.1 removes an allocation-size failure for broad boolean filters over large corpora. Such filters still retain memory proportional to the matching set, so bound concurrent whole-corpus filters on memory-limited hosts. SQL objects, scoring and disk format are unchanged; `ALTER EXTENSION pg_fts UPDATE TO '1.18.1'` needs no new REINDEX from 1.18.0.
+
+### 1.18.3: Ranked Query Planning
+
+The 1.18.2 and 1.18.3 fixes rewrite eligible canonical and commuted ascending distance sorts over a bitmap heap scan into the index ordering scan, restoring corpus-based BM25 ordering. Phrase queries also avoid three oversized allocation failures. A brand-new backend can still plan its first ranked query before loading the planner hook. Add `pg_fts` to the existing `shared_preload_libraries` and restart if every query, including the first, must use that fix. Confirm the plan with EXPLAIN.
+
+Descending sorts, select-list distance evaluation and queries forced away from the index retain the corpus-free fallback score. Install matching files and apply `ALTER EXTENSION pg_fts UPDATE TO '1.18.3'`; SQL objects and index format are unchanged and no new REINDEX is required. Historical data repairs above remain necessary.
+
+### 1.18.4: Phrase Memory Budget
+
+`pg_fts.phrase_pos_budget_mb` bounds positional decoding per segment for phrase and NEAR queries; its default is 256 MB and 0 disables the limit. When the estimated decode exceeds the budget, the query uses AND candidates followed by heap adjacency rechecks. The release also bounds memory retained during those rechecks. It changes neither SQL objects, index format nor scoring. Install matching files, replace old-library sessions and apply `ALTER EXTENSION pg_fts UPDATE TO '1.18.4'`; no additional routine REINDEX is required.
+
+### 1.18.5: Query Text in Error Logs
+
+Version 1.18.5 stops `to_ftsquery()` and the `ftsquery` input function from embedding the complete search text in parse-error messages. Errors now report a generic message and the failure position. PostgreSQL can still log the failing SQL statement according to `log_min_error_statement` and parameter logging settings; this fix does not make statement logging private. Install matching files, replace sessions using the old library and apply `ALTER EXTENSION pg_fts UPDATE TO '1.18.5'`. SQL objects, disk format and scoring are unchanged, with no new REINDEX requirement.

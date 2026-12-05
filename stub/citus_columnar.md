@@ -2,12 +2,25 @@
 
 Sources:
 
+- [Citus 15.0.0](https://github.com/citusdata/citus/blob/v15.0.0/CHANGELOG.md)
+- [15.0.0 citus_columnar.control](https://github.com/citusdata/citus/blob/v15.0.0/src/backend/columnar/citus_columnar.control)
+- [13.6.0 citus_columnar.control](https://github.com/citusdata/citus/blob/v13.6.0/src/backend/columnar/citus_columnar.control)
+- [v14.4.1](https://github.com/citusdata/citus/releases/tag/v14.4.1)
+- [citus_columnar.control](https://github.com/citusdata/citus/blob/v14.4.1/src/backend/columnar/citus_columnar.control)
+- [citus_columnar--14.3-1--14.4-1.sql](https://github.com/citusdata/citus/blob/v14.4.1/src/backend/columnar/sql/citus_columnar--14.3-1--14.4-1.sql)
+
 - [Citus v14.3.0 columnar control file](https://github.com/citusdata/citus/blob/v14.3.0/src/backend/columnar/citus_columnar.control)
 - [Citus v14.3.0 columnar option helper](https://github.com/citusdata/citus/blob/v14.3.0/src/backend/columnar/sql/udfs/alter_columnar_table_set/latest.sql)
 - [Citus columnar-storage documentation](https://docs.citusdata.com/en/stable/admin_guide/table_management.html#columnar-storage)
 - [Citus v14.3.0 release](https://github.com/citusdata/citus/releases/tag/v14.3.0)
 
-`citus_columnar` provides an append-oriented columnar table access method for PostgreSQL. It is shipped by the Citus 14.3 package but is a separate extension: the package release is `14.3.0`, while the extension control version is `14.3-1`. Use it for scan-heavy archival or analytical tables whose workload fits its write and feature restrictions.
+`citus_columnar` ships in the Citus package and provides a columnar table access method for scan-heavy, append-oriented archival or analytical tables. On PG17–19, package 15.0.0 uses SQL `15.0-1`.
+
+| PostgreSQL | Package | `citus` SQL | `citus_columnar` SQL |
+| --- | --- | --- | --- |
+| 15 | 13.6.0 | 13.6-1 | 13.5-1 |
+| 16 | 14.4.1 | 14.4-1 | 14.4-1 |
+| 17–19 | 15.0.0 | 15.0-1 | 15.0-1 |
 
 ### Create a Columnar Table
 
@@ -74,8 +87,23 @@ New settings affect newly written stripes. Rewrite existing data when old stripe
 - TOAST is not available; large values remain inline and can hit PostgreSQL's row-size limits.
 - Row locks, `AFTER ... FOR EACH ROW` triggers, serializable isolation, logical decoding, foreign keys, unlogged tables, and several scan types are unsupported. Check the current upstream limitation list before adopting the access method.
 - Ordinary heap assumptions about indexes, vacuum, replication, triggers, and constraints do not automatically apply. Validate every required database feature against a representative columnar table.
-- The extension installs in `pg_catalog`, is not relocatable, and has SQL version `14.3-1`; use that version when checking or updating `pg_extension`, not the package version `14.3.0`.
+- The extension is installed in `pg_catalog`. Read its SQL revision from `pg_extension` in the target database.
 
 ### 14.3 Visibility Fix
 
 Release 14.3.0 corrects columnar stripe xmin visibility. Apply matching library and SQL updates throughout the deployment using extension version `14.3-1`; this does not remove the access-method restrictions above.
+
+### PG16 Maintenance Release 14.4.1
+
+Citus 14.4.1 aligns the independent `citus_columnar` SQL version to `14.4-1`. The 14.3-to-14.4 transition has no catalog definition changes. Install matching files and use `ALTER EXTENSION citus_columnar UPDATE TO '14.4-1'`; the storage restrictions above remain. Use the exact SQL revision in the upgrade command; the upstream release number is 14.4.1.
+
+### 15.0.0 and Existing Databases
+
+15.0.0 uses a buffer access strategy for large columnar scans to reduce pressure on shared buffers.
+
+On PG18, the packaged SQL files provide no in-place path from `14.3-1` to `15.0-1` for either extension. Check the installed revision and the available scripts in each existing database. A null `path` means the scripts cannot perform this transition.
+
+```sql
+SELECT path FROM pg_extension_update_paths('citus_columnar')
+WHERE source = '14.3-1' AND target = '15.0-1';
+```

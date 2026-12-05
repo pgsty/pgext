@@ -2,6 +2,10 @@
 
 Sources:
 
+- [v0.0.10](https://github.com/aiyou178/pg_pinyin/releases/tag/v0.0.10)
+- [readme.md](https://github.com/aiyou178/pg_pinyin/blob/v0.0.10/readme.md)
+- [pg_pinyin--0.0.9--0.0.10.sql](https://github.com/aiyou178/pg_pinyin/blob/v0.0.10/pg_pinyin--0.0.9--0.0.10.sql)
+
 - [Upstream source](https://github.com/aiyou178/pg_pinyin/releases/tag/v0.0.9)
 - [Upstream source](https://github.com/aiyou178/pg_pinyin/blob/v0.0.9/readme.md)
 - [Upstream source](https://github.com/aiyou178/pg_pinyin/blob/v0.0.9/pg_pinyin--0.0.8--0.0.9.sql)
@@ -14,7 +18,7 @@ Sources:
 
 pg_pinyin romanizes Chinese text and exposes tokenizer and query helpers for search applications. Use pg_pinyin to create stable Pinyin search keys, tokenize Han text, or expand Pinyin input into a pg_search regular-expression query.
 
-Version 0.0.8 fixes read-only SPI access for parallel romanization, tokenizer conversion and suffix-dictionary queries. It uses pgrx 0.19.3 and supports PostgreSQL 14-18 plus PostgreSQL 19 beta4. The provided 0.0.7-to-0.0.8 migration makes no SQL object changes; the runtime fix is in the shared library. After installing the new extension files, run ALTER EXTENSION pg_pinyin UPDATE TO '0.0.8'. Pigsty package metadata is maintained separately.
+0.0.10 supports PostgreSQL 15–19. Install the library for the matching server major before applying the packaged SQL update.
 
 ### Create the Extension
 
@@ -72,8 +76,16 @@ The extension ships generated character and word dictionaries in its pinyin sche
 
 ### 0.0.9 query modes and batch input
 
-The current release requires pgrx 0.20.0-compatible servers and headers: PostgreSQL 15.20, 16.16, 17.12 or 18.7 and later minors. PostgreSQL 14 is removed; 19 RC2 is experimental. Reconnect after replacing the library and run ALTER EXTENSION pg_pinyin UPDATE TO '0.0.9'. This supersedes the older compatibility paragraph.
+Version 0.0.9 used pgrx 0.20.0 and introduced the query modes and batch interfaces below. PostgreSQL 19 was a release candidate at the time.
 
 Explicit apostrophes preserve syllable boundaries such as xi'an. pinyin_regex_phrase_mode adds opt-in full, initials, autocomplete and auto modes; pinyin_phrase provides exact native term/phrase queries for plain syllable fields. Use a mode matching the field encoding and user intent. pg_search remains optional and its native phrase APIs must be available for that integration.
 
 pinyin_word_romanize_batch(text[]) accepts independent plain-text documents with NULL and optional suffix handling. Use the documented COPY staging/batch workflow for imports. Embedded Rust pattern parsers are immutable and parallel safe without runtime SPI; this does not imply every dictionary-dependent romanization function has the same contract. Existing defaults remain available; malformed explicit-mode input raises errors rather than searching a silently truncated prefix.
+
+### 0.0.10 Parsing and Compatibility
+
+Version 0.0.10 adds PostgreSQL 19 GA support. Its minimum server minors are 15.20, 16.16, 17.12, 18.7 and 19.0; source builds use pgrx 0.20.1. The core extension does not require pg_search; the release's pg_search integration was validated separately on PostgreSQL 18 with pg_search 0.27.0.
+
+Longest-first parsing can now backtrack when a complete sequence exists: tuikuanguize resolves to tui kuan gui ze. Explicit spaces, apostrophes and tone boundaries still constrain parsing. Dictionary lookup caches now respect snapshot and command state, savepoint rollback, dictionary refresh and suffix-table changes. Tokenizer cast caching respects role and privilege changes, including casts returning SQL NULL.
+
+After installing matching files, reconnect and run `ALTER EXTENSION pg_pinyin UPDATE TO '0.0.10'`. The migration preserves live dictionaries and stored generated values; it does not retroactively recompute stored search keys. Independent SQL-backend users must refresh sql/pinyin.sql and sql/word.sql. Test existing search inputs and regenerate derived keys deliberately when required.

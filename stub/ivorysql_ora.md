@@ -1,43 +1,25 @@
-
-
-
 ## Usage
 
-> [ivorysql_ora: Oracle Compatible extension on Postgres Database](https://github.com/IvorySQL/IvorySQL/tree/master/contrib/ivorysql_ora)
+Sources:
 
-The `ivorysql_ora` extension provides Oracle compatibility features for PostgreSQL as part of the IvorySQL project. It adds Oracle-compatible data types, functions, and PL/SQL behavior.
+- [IvorySQL 6.0](https://github.com/IvorySQL/IvorySQL/releases/tag/IvorySQL_6.0)
+- [ivorysql_ora.control](https://github.com/IvorySQL/IvorySQL/blob/IvorySQL_6.0/contrib/ivorysql_ora/ivorysql_ora.control)
+- [README.md](https://github.com/IvorySQL/IvorySQL/blob/IvorySQL_6.0/README.md)
+- [ivorysql_ora_merge_sqls](https://github.com/IvorySQL/IvorySQL/blob/IvorySQL_6.0/contrib/ivorysql_ora/ivorysql_ora_merge_sqls)
+- [initdb.c](https://github.com/IvorySQL/IvorySQL/blob/IvorySQL_6.0/src/bin/initdb/initdb.c)
 
-### Enabling
+The extension installs Oracle-compatible types, built-in functions and packages in `sys`. These include `NUMBER`, `VARCHAR2`, Oracle date and timestamp types, and packages such as `DBMS_OUTPUT`.
 
-```sql
-CREATE EXTENSION ivorysql_ora;
-```
+IvorySQL 6.0 is based on PostgreSQL 19.0 and ships `ivorysql_ora` at SQL version `1.1`. The PG18 package uses IvorySQL 5.6.
 
-### Oracle-Compatible Data Types
-
-The extension adds Oracle-style data types including:
-
-- `NUMBER` / `NUMBER(p,s)` - Oracle-compatible numeric type
-- `VARCHAR2(n)` - Oracle-compatible variable-length string
-- `DATE` - Oracle-style DATE with time component
-- `BINARY_FLOAT` / `BINARY_DOUBLE` - IEEE floating point types
-
-### Oracle-Compatible Functions
-
-Provides Oracle-style built-in functions for string manipulation, date arithmetic, numeric operations, and type conversion that behave consistently with Oracle semantics.
-
-### Compatibility Mode
-
-IvorySQL supports an Oracle compatibility mode that changes parser behavior:
+IvorySQL initializes the extension in the database template. To use Oracle sequence syntax in a session, switch parsers for that session.
 
 ```sql
-SET compatible_mode TO oracle;  -- enable Oracle compatibility
-SET compatible_mode TO pg;      -- revert to standard PostgreSQL
+CREATE EXTENSION IF NOT EXISTS ivorysql_ora;
+CREATE SEQUENCE demo_seq;
+SET ivorysql.compatible_mode = oracle;
+SELECT demo_seq.nextval;
+SET ivorysql.compatible_mode = pg;
 ```
 
-In Oracle mode, the SQL parser accepts Oracle-style syntax including:
-
-- Oracle-style outer joins (`(+)` syntax)
-- `CONNECT BY` hierarchical queries
-- Oracle-style sequences (`sequence.NEXTVAL`)
-- Package-style object references
+The example returns 1 for a new sequence. Switching `ivorysql.compatible_mode` back to `pg` restores PostgreSQL syntax for subsequent statements. The parser setting belongs to the IvorySQL server.

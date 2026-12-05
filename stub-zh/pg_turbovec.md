@@ -2,9 +2,12 @@
 
 来源：
 
-- [2.16.4 变更日志](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.16.4/CHANGELOG.md)
-- [2.16.4 控制文件](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.16.4/pg_turbovec.control)
-- [2.16.4 README](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.16.4/README.md)
+- [2.17.0 filtering](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.17.0/docs/FILTERING.md)
+
+
+- [2.17.0 变更日志](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.17.0/CHANGELOG.md)
+- [2.17.0 控制文件](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.17.0/pg_turbovec.control)
+- [2.17.0 README](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.17.0/README.md)
 - [Threads per query](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.16.0/docs/PRODUCTION.md)
 - [v2.16.0 README](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.16.0/README.md)
 - [v2.16.0 变更日志](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.16.0/CHANGELOG.md)
@@ -12,7 +15,7 @@
 - [控制文件](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.16.0/pg_turbovec.control)
 - [过滤指南](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.16.0/docs/FILTERING.md)
 
-`pg_turbovec` 2.16.4 提供 `turbovec.vector` 类型和紧凑向量索引，并用堆中的原始向量对候选项重新排序。平坦搜索扫描量化编码，IVF 则进一步只搜索选定的单元；除非候选集覆盖所有真实近邻，两者都属于近似搜索。**任何 1.x 索引升级到 2.x 都必须重建。**
+`pg_turbovec` 2.17.0 提供 `turbovec.vector` 类型和紧凑向量索引，并用堆中的原始向量对候选项重新排序。平坦搜索扫描量化编码，IVF 则进一步只搜索选定的单元；除非候选集覆盖所有真实近邻，两者都属于近似搜索。**任何 1.x 索引升级到 2.x 都必须重建。**
 
 ### 创建和查询向量
 
@@ -143,3 +146,9 @@ WHERE a.amname = 'turbovec';
 ### 2.16.4 的事务正确性修复
 
 2.16.4 修复保存点回滚后索引遗漏行、其他会话提交后仍读取旧索引内容，以及无日志索引的崩溃初始化问题。此次升级无需因格式变化重建索引，但不会自动修复已遗漏的行。曾发生相关保存点回滚或捕获 PL/pgSQL 异常时，应按上游步骤先执行 VACUUM 再核对计数，存在遗漏则执行 REINDEX。
+
+### 2.17.0：过滤列与可取消构建
+
+新索引可在向量列后添加一个普通过滤列。等值过滤可使用该列上有效、非部分、非表达式且排序规则与操作符族匹配的 B-tree。过滤值不存入向量索引。匹配数不超过 `turbovec.filter_exact_max`（默认 1024）时，会对所有匹配项计算距离并精确重排；更大的集合用于限制近似搜索。没有合适的 B-tree，或超过 `turbovec.filter_max_matches`（默认 1000000）时，扫描改为后过滤，可能返回较少行。`turbovec.last_filter_mode()` 显示实际路径。支持整数、文本、UUID、布尔和日期过滤；这是等值支持，不是通用谓词索引。
+
+IVF 训练现在能及时响应取消。本版新增 SQL 对象，保留格式 8，无需常规 REINDEX。安装匹配文件、替换已加载旧库的会话，再执行 `ALTER EXTENSION pg_turbovec UPDATE TO '2.17.0'`。此前的必要修复与 1.x 索引重建要求仍适用。

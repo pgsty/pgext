@@ -1,59 +1,25 @@
-
-
-
 ## Usage
 
-> [plisql: PL/iSQL procedural language](https://github.com/IvorySQL/IvorySQL/tree/master/src/pl/plisql)
+Sources:
 
-PL/iSQL is an Oracle-compatible procedural language for PostgreSQL, provided by the IvorySQL project. It extends PL/pgSQL with Oracle PL/SQL syntax and semantics.
+- [IvorySQL 6.0](https://github.com/IvorySQL/IvorySQL/releases/tag/IvorySQL_6.0)
+- [plisql.control](https://github.com/IvorySQL/IvorySQL/blob/IvorySQL_6.0/src/pl/plisql/src/plisql.control)
+- [plisql--1.0.sql](https://github.com/IvorySQL/IvorySQL/blob/IvorySQL_6.0/src/pl/plisql/src/plisql--1.0.sql)
+- [plisql_simple.sql](https://github.com/IvorySQL/IvorySQL/blob/IvorySQL_6.0/src/pl/plisql/src/sql/plisql_simple.sql)
+- [initdb.c](https://github.com/IvorySQL/IvorySQL/blob/IvorySQL_6.0/src/bin/initdb/initdb.c)
 
-### Enabling
+PL/iSQL is the IvorySQL procedural language for Oracle-style blocks, functions, procedures and packages. It supports exception handling, parameter modes and nested subprograms.
+
+IvorySQL 6.0 is based on PostgreSQL 19.0 and ships `plisql` at SQL version `1.0`. The PG18 package uses IvorySQL 5.6.
+
+IvorySQL initializes `plisql` in the template database. An anonymous block can select the language explicitly.
 
 ```sql
-CREATE EXTENSION plisql;
-```
-
-### Creating Functions
-
-```sql
-CREATE OR REPLACE FUNCTION hello_world
-RETURN VARCHAR2
-AS
+DO LANGUAGE plisql $$
 BEGIN
-    RETURN 'Hello, World!';
-END;
-/
+    RAISE NOTICE 'PL/iSQL is ready';
+END
+$$;
 ```
 
-### Oracle-Style Procedures
-
-```sql
-CREATE OR REPLACE PROCEDURE update_salary(
-    p_emp_id IN NUMBER,
-    p_amount IN NUMBER
-)
-AS
-BEGIN
-    UPDATE employees SET salary = salary + p_amount WHERE emp_id = p_emp_id;
-END;
-/
-
-CALL update_salary(100, 5000);
-```
-
-### Key Features
-
-- Oracle-style `BEGIN...END` blocks
-- `IN`, `OUT`, `IN OUT` parameter modes
-- Oracle-style exception handling with named exceptions
-- `%TYPE` and `%ROWTYPE` attribute references
-- Oracle-compatible cursor syntax (`CURSOR...IS`, `OPEN`, `FETCH`, `CLOSE`)
-- `RETURN` instead of `RETURNS` in function declarations
-- Package-like variable scoping
-
-### Differences from PL/pgSQL
-
-- Uses `AS` keyword instead of `$$` delimiters
-- Supports Oracle-style `/` as statement terminator
-- `VARCHAR2`, `NUMBER`, and other Oracle types natively supported
-- Oracle-compatible `DBMS_OUTPUT` integration
+Oracle-style function and package declarations use the Oracle parser. In an IvorySQL session select it with `SET ivorysql.compatible_mode = oracle`.

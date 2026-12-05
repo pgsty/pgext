@@ -1,59 +1,25 @@
-
-
-
 ## 用法
 
-> [plisql: PL/iSQL 过程语言](https://github.com/IvorySQL/IvorySQL/tree/master/src/pl/plisql)
+来源：
 
-PL/iSQL 是 IvorySQL 项目提供的 PostgreSQL Oracle 兼容过程语言。它使用 Oracle PL/SQL 语法和语义扩展了 PL/pgSQL。
+- [IvorySQL 6.0](https://github.com/IvorySQL/IvorySQL/releases/tag/IvorySQL_6.0)
+- [plisql.control](https://github.com/IvorySQL/IvorySQL/blob/IvorySQL_6.0/src/pl/plisql/src/plisql.control)
+- [plisql--1.0.sql](https://github.com/IvorySQL/IvorySQL/blob/IvorySQL_6.0/src/pl/plisql/src/plisql--1.0.sql)
+- [plisql_simple.sql](https://github.com/IvorySQL/IvorySQL/blob/IvorySQL_6.0/src/pl/plisql/src/sql/plisql_simple.sql)
+- [initdb.c](https://github.com/IvorySQL/IvorySQL/blob/IvorySQL_6.0/src/bin/initdb/initdb.c)
 
-### 启用
+PL/iSQL 是 IvorySQL 提供的过程语言，支持 Oracle 风格的代码块、函数、过程和包，也支持异常处理、参数模式及嵌套子程序。
+
+IvorySQL 6.0 基于 PostgreSQL 19.0，随包的 `plisql` SQL 版本为 `1.0`。PG18 使用 IvorySQL 5.6。
+
+IvorySQL 初始化时在模板库安装 `plisql`。执行匿名块时可以显式指定该语言。
 
 ```sql
-CREATE EXTENSION plisql;
-```
-
-### 创建函数
-
-```sql
-CREATE OR REPLACE FUNCTION hello_world
-RETURN VARCHAR2
-AS
+DO LANGUAGE plisql $$
 BEGIN
-    RETURN 'Hello, World!';
-END;
-/
+    RAISE NOTICE 'PL/iSQL is ready';
+END
+$$;
 ```
 
-### Oracle 风格过程
-
-```sql
-CREATE OR REPLACE PROCEDURE update_salary(
-    p_emp_id IN NUMBER,
-    p_amount IN NUMBER
-)
-AS
-BEGIN
-    UPDATE employees SET salary = salary + p_amount WHERE emp_id = p_emp_id;
-END;
-/
-
-CALL update_salary(100, 5000);
-```
-
-### 关键特性
-
-- Oracle 风格 `BEGIN...END` 块
-- `IN`、`OUT`、`IN OUT` 参数模式
-- Oracle 风格异常处理，带命名异常
-- `%TYPE` 和 `%ROWTYPE` 属性引用
-- Oracle 兼容游标语法（`CURSOR...IS`、`OPEN`、`FETCH`、`CLOSE`）
-- 函数声明中使用 `RETURN` 替代 `RETURNS`
-- 类包变量作用域
-
-### 与 PL/pgSQL 的区别
-
-- 使用 `AS` 关键字替代 `$$` 分隔符
-- 支持 Oracle 风格 `/` 作为语句终结符
-- 原生支持 `VARCHAR2`、`NUMBER` 和其他 Oracle 类型
-- Oracle 兼容 `DBMS_OUTPUT` 集成
+Oracle 风格的函数和包声明需要 Oracle 解析器。在 IvorySQL 会话中使用 `SET ivorysql.compatible_mode = oracle` 即可切换。

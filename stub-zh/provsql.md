@@ -2,6 +2,10 @@
 
 来源：
 
+- [CHANGELOG.md](https://github.com/PierreSenellart/provsql/blob/12154cdd250be7fa469b200589d89a350599bb1f/CHANGELOG.md)
+- [provsql.common.control](https://github.com/PierreSenellart/provsql/blob/12154cdd250be7fa469b200589d89a350599bb1f/provsql.common.control)
+- [README.md](https://github.com/PierreSenellart/provsql/blob/12154cdd250be7fa469b200589d89a350599bb1f/README.md)
+
 - [ProvSQL 1.14.0 变更日志](https://github.com/PierreSenellart/provsql/blob/v1.14.0/CHANGELOG.md)
 - [1.13.1 到 1.14.0 SQL](https://api.pgxn.org/src/provsql/provsql-1.14.0/sql/upgrades/provsql--1.13.1--1.14.0.sql)
 - [ProvSQL 1.14.0 控制文件](https://api.pgxn.org/src/provsql/provsql-1.14.0/provsql.common.control)
@@ -176,3 +180,13 @@ ALTER EXTENSION provsql UPDATE;
 1.14.0 会独立求值互不共享输入元组的 lineage 部分，并在同一会话内按规范电路结构复用 d-DNNF。新增设置包括 `provsql.idp_fold`、`provsql.prob_cache` 和 `provsql.prob_cache_size`。概率结果不变，但 `provsql.last_eval_method` 现在可能报告 `fold` 或 `cache:<method>`。
 
 超出预期预算的方法之后可能以更大预算重试。自动选择的外部编译器运行过久时会被停止并重新考虑；显式指定的编译器或最后一个可用方法仍会运行到 `statement_timeout`。替换预加载库后先重连会话，再执行 SQL 升级。
+
+### 1.14.1 版本
+
+当前版本支持 PostgreSQL 11–19，将 `add_provenance` 改为在重写表时填充溯源列，不再通过后续 UPDATE 初始化。因此，既有 UPDATE 触发器不会因初始化而执行；旧 REPEATABLE READ 快照也会受到表重写的可见性边界影响。执行前应考虑锁和快照影响。
+
+此版本还修正聚合条件与 d-tree 求值。应替换匹配的预加载库、重启 PostgreSQL、应用 SQL 升级并重连旧会话，同时保留上文所述的独立电路存储备份。
+
+```sql
+ALTER EXTENSION provsql UPDATE TO '1.14.1';
+```

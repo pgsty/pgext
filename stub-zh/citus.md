@@ -2,6 +2,13 @@
 
 来源：
 
+- [Citus 15.0.0](https://github.com/citusdata/citus/blob/v15.0.0/CHANGELOG.md)
+- [15.0.0 citus.control](https://github.com/citusdata/citus/blob/v15.0.0/src/backend/distributed/citus.control)
+- [13.6.0 citus.control](https://github.com/citusdata/citus/blob/v13.6.0/src/backend/distributed/citus.control)
+- [v14.4.1](https://github.com/citusdata/citus/releases/tag/v14.4.1)
+- [citus.control](https://github.com/citusdata/citus/blob/v14.4.1/src/backend/distributed/citus.control)
+- [citus--14.3-1--14.4-1.sql](https://github.com/citusdata/citus/blob/v14.4.1/src/backend/distributed/sql/citus--14.3-1--14.4-1.sql)
+
 - [Citus v14.3.0 发行说明](https://github.com/citusdata/citus/releases/tag/v14.3.0)
 - [Citus v14.3.0 CHANGELOG](https://github.com/citusdata/citus/blob/v14.3.0/CHANGELOG.md)
 - [Citus v14.3.0 控制文件](https://github.com/citusdata/citus/blob/v14.3.0/src/backend/distributed/citus.control)
@@ -12,7 +19,13 @@
 
 Citus 通过把表分片到工作节点，将 PostgreSQL 转换为分布式数据库，同时仍以 PostgreSQL SQL、索引、扩展、事务和运维工具作为面向用户的接口。它常用于多租户 SaaS 数据库、实时分析、时序/事件工作负载和分布式微服务模式。
 
-扩展名称为 `citus`。14.3.0 发行版使用 SQL/control 版本 `14.3-1`，支持 PostgreSQL 16-18。每个节点都必须先预加载库，再由超级用户执行 `CREATE EXTENSION`；扩展不可重定位。
+PG17–19 使用 Citus 15.0.0，SQL 版本为 `15.0-1`。各节点均须预加载 `citus`，再由超级用户执行 `CREATE EXTENSION`。
+
+| PostgreSQL | 软件包 | `citus` SQL | `citus_columnar` SQL |
+| --- | --- | --- | --- |
+| 15 | 13.6.0 | 13.6-1 | 13.5-1 |
+| 16 | 14.4.1 | 14.4-1 | 14.4-1 |
+| 17–19 | 15.0.0 | 15.0-1 | 15.0-1 |
 
 ### 启用 Citus
 
@@ -160,21 +173,21 @@ Citus 14.2 新增了仅限超级用户使用的 `citus_internal.distribute_objec
 
 ### 注意事项
 
-- Citus 14 支持 PostgreSQL 16-18，已停止支持 PostgreSQL 15。
+- PG15 和 PG16 分别使用上表中的 13.x 和 14.x 维护分支。
 - 必须在创建扩展之前设置 `shared_preload_libraries = 'citus'`。在全新服务器上，仅执行 `CREATE EXTENSION citus` 并不充分。
 - 应仔细选择分布列。分布式表上的主键和唯一约束通常需要包含分布列。
 - 跨分片连接、重分区连接、分布式 DDL 和多分片写入功能强大，但其规划与锁行为不同于单节点 PostgreSQL。
 - 同一发行项目还提供 `citus_columnar`；其存储与维护要求独立于行存表的分布操作。
 - 集群变更阻塞函数是用于备份的运维工具。备份脚本失败后，不要让集群一直处于阻塞状态。
 
-### 14.3 发行版与升级
+### 14.3 和 14.4 维护线
 
 14.3.0 可为跨分片 ORDER BY 查询合并工作节点的有序结果，并在适用时分小批读取结果。新增的 `citus.enable_or_clause_arm_pruning` 可按分片裁剪无关的 OR 子句分支。该版本还将内部元数据清理限制为超级用户操作，为内部 SPI 查询使用空搜索路径，并在对象所有者的受限执行上下文中重放对象定义。
 
-升级须协调所有节点。安装匹配的二进制文件并重启 PostgreSQL 后，在每个包含 Citus 的数据库中执行 SQL 升级：
+在 PG16 的 14.x 维护线上，从 14.3.0 升到 14.4.1 时，先在所有节点安装对应的库、重启 PostgreSQL，再在各数据库执行：
 
 ```sql
-ALTER EXTENSION citus UPDATE TO '14.3-1';
+ALTER EXTENSION citus UPDATE TO '14.4-1';
 SELECT extversion FROM pg_extension WHERE extname = 'citus';
 SELECT citus_version();
 ```
@@ -186,3 +199,18 @@ CALL citus_finish_citus_upgrade();
 ```
 
 ALTER EXTENSION 使用 SQL/control 版本号，而不是软件包版本号。如果 Citus 和 PostgreSQL 都需要升级，应先完成 Citus 升级，再按独立的 PostgreSQL 主版本升级流程操作。
+
+### 14.4.1 版本
+
+14.4.1 将 `citus_use_authinfo` 订阅选项限制为超级用户使用，并在传播角色时保留密码验证值。14.3 到 14.4 维护线的升级脚本将 SQL 版本置为 `14.4-1`。
+
+### 15.0.0 与已有数据库
+
+15.0.0 支持 PG19 的分布式 `EXPLAIN IO`。单分片快速路径查询可以通过 `citus.enable_prepared_statement_caching` 在工作节点复用预备语句计划。
+
+PG18 的实包验证中，两个扩展从 `14.3-1` 到 `15.0-1` 都缺少原位 SQL 升级路径。对已有数据库，先核对实际安装版本和可用脚本。以下查询的 `path` 为空时，升级脚本无法完成这一步。
+
+```sql
+SELECT path FROM pg_extension_update_paths('citus')
+WHERE source = '14.3-1' AND target = '15.0-1';
+```

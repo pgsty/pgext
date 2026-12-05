@@ -2,6 +2,10 @@
 
 来源：
 
+- [Release 3.7.2](https://github.com/Snowflake-Labs/pg_lake/releases/tag/v3.7.2)
+- [Release 3.7.3](https://github.com/Snowflake-Labs/pg_lake/releases/tag/v3.7.3)
+- [Control 3.7.3](https://github.com/Snowflake-Labs/pg_lake/blob/v3.7.3/pg_lake/pg_lake.control)
+
 - [3.7.0 pg_lake.control](https://github.com/Snowflake-Labs/pg_lake/blob/v3.7.0/pg_lake/pg_lake.control)
 - [3.7.0 v3.7.0](https://github.com/Snowflake-Labs/pg_lake/releases/tag/v3.7.0)
 - [3.7.0 table-options.md](https://github.com/Snowflake-Labs/pg_lake/blob/v3.7.0/docs/table-options.md)
@@ -24,14 +28,16 @@
 
 - [Upstream 3.6.0](https://github.com/Snowflake-Labs/pg_lake/releases/tag/v3.6.0)
 - [3.5 to 3.6 SQL](https://github.com/Snowflake-Labs/pg_lake/blob/v3.6.0/pg_lake/pg_lake--3.5--3.6.sql)
+- [Release 3.7.4](https://github.com/Snowflake-Labs/pg_lake/releases/tag/v3.7.4)
+- [Control 3.7.4](https://github.com/Snowflake-Labs/pg_lake/blob/v3.7.4/pg_lake/pg_lake.control)
 
 `pg_lake` 是 Snowflake PostgreSQL 湖仓套件的顶层扩展。它会安装查询对象存储文件和创建事务型 Iceberg 表所需的表访问、Iceberg、COPY、查询引擎、扩展基础设施和映射组件。PostgreSQL 扩展负责查询规划与事务协调，独立的本地 `pgduck_server` 进程则使用 DuckDB 执行向量化计算。
 
-下述软件包启动示例保留已有 `3.5.3` 路径。本次核验的上游发布为 `3.6.0`，SQL 版本为 `3.6`，支持 PostgreSQL 16–19；这不代表 3.6 软件包已提供。动态库与查询服务器应使用同一发布版本。
+3.7.4 软件包支持 PostgreSQL 16–19，八个随包扩展的 SQL 版本均为 `3.7`。扩展库和查询服务器须使用同一发行版本。
 
 ### 启动打包版服务栈
 
-版本 `3.5` 支持 PostgreSQL 16 至 18。PIGSTY 的 RPM 与 DEB 包会安装扩展文件和带版本路径的 `pgduck_server` 二进制，但目前不会安装或自动启动 `systemd` 服务；执行 `CREATE EXTENSION` 也不会拉起 `pgduck_server`。
+PIGSTY 的 RPM 和 DEB 将 `pgduck_server` 安装在相应 PostgreSQL 主版本的 bin 目录中。启动并监管该进程后再创建扩展。
 
 将 `pg_extension_base` 加入 `shared_preload_libraries`，然后重启 PostgreSQL：
 
@@ -42,7 +48,7 @@ shared_preload_libraries = 'pg_extension_base'
 `pgduck_server` 默认监听 `/tmp/.s.PGSQL.5332`，socket 权限为 `0770`。应使用 PostgreSQL 的操作系统用户启动它，确保 PostgreSQL 可以访问该 socket；不要直接使用无关的登录用户运行裸命令。
 
 ```bash
-# Debian/Ubuntu with PostgreSQL 18; use 16 or 17 as appropriate.
+# PostgreSQL 18 example. Substitute the installed major (16-19).
 PG_LAKE_SERVER=/usr/lib/postgresql/18/bin/pgduck_server
 # RHEL-compatible systems use /usr/pgsql-18/bin/pgduck_server.
 
@@ -50,6 +56,7 @@ sudo install -d -o postgres -g postgres -m 0700 \
   /var/lib/pg_lake /var/lib/pg_lake/extensions
 sudo install -d -o postgres -g postgres -m 0750 /var/cache/pg_lake
 sudo -u postgres -H "$PG_LAKE_SERVER" \
+  --pidfile /var/lib/pg_lake/pgduck_server.pid \
   --duckdb_database_file_path /var/lib/pg_lake/pgduck_server.db \
   --extensions_dir /var/lib/pg_lake/extensions \
   --cache_dir /var/cache/pg_lake
@@ -144,6 +151,7 @@ SELECT count(*) FROM external_events;
 - `pg_lake_copy`：拦截针对对象存储文件和湖格式的 `COPY`。
 - `pg_lake_engine`：共享查询重写、类型转换、清理以及 `pgduck_server` 客户端层。
 - `pg_extension_base`：预加载和生命周期工作进程基础设施。
+- `pg_extension_updater`：可选的启动工作进程，用于更新已安装的扩展。
 - `pg_map`：为嵌套湖数据生成 PostgreSQL 映射类型。
 
 ### 运营注意事项
@@ -159,10 +167,10 @@ SELECT count(*) FROM external_events;
 
 ### 升级服务栈
 
-部署同一 `3.5.3` 发布的扩展文件与 `pgduck_server`，然后重启已经加载旧动态库的进程。在每个数据库执行迁移，并检查各组件版本：
+把库和 `pgduck_server` 一并升至 3.7.4，重启加载旧库的进程。已有 3.7.3 安装保留 SQL 版本 3.7。从更早的 SQL 版本升级时，按依赖顺序将已安装的组件更新到 3.7，再在各库核对版本。
 
 ```sql
-ALTER EXTENSION pg_lake UPDATE TO '3.5';
+ALTER EXTENSION pg_lake UPDATE TO '3.7';
 SELECT extname, extversion
 FROM pg_extension
 WHERE extname LIKE 'pg_lake%'
@@ -174,7 +182,7 @@ ORDER BY extname;
 
 ### 上游 3.5.10 变化
 
-3.5.10 加强了对目录返回的凭据端点与文件路径的限制，固定后台工作进程的搜索路径，并增加 Iceberg 元数据校验。它支持目录下发的 Azure SAS 令牌，以及通过 `pg_lake_iceberg.horizon_tls_ca_path` 设置自定义 Horizon TLS CA 路径。查询服务器也将无效嵌套值和过大结果处理为错误，避免崩溃。这些属于上游变化；文档所述的 3.5.3 软件包并不能证明这些修复已安装。升级时应部署互相匹配的扩展动态库和查询服务器二进制。
+3.5.10 加强了对目录返回的凭据端点与文件路径的限制，固定后台工作进程的搜索路径，并增加 Iceberg 元数据校验。它支持目录下发的 Azure SAS 令牌，以及通过 `pg_lake_iceberg.horizon_tls_ca_path` 设置自定义 Horizon TLS CA 路径。查询服务器也将无效嵌套值和过大结果处理为错误，避免崩溃。升级时应部署互相匹配的扩展动态库和查询服务器二进制。
 
 ### 3.5.10 变化
 
@@ -196,6 +204,14 @@ ORDER BY extname;
 
 ### 上游 3.7.0
 
-当前核对的发行版为 3.7.0，本组件的控制版本为 3.7。前面的旧版本章节描述历史行为和软件包示例。应使用匹配的库与 `pgduck_server` 协同升级整个扩展族，重启持有旧代码的进程，并执行提供的扩展升级脚本，将 SQL 版本更新至 3.7。这不代表相应软件包已经可用。
+3.7.0 发行版将本组件的控制版本更新为 3.7。前面的旧版本章节描述历史行为和软件包示例。应使用匹配的库与 `pgduck_server` 协同升级整个扩展族，重启持有旧代码的进程，并执行提供的扩展升级脚本，将 SQL 版本更新至 3.7。这不代表相应软件包已经可用。
 
 新挂接的只读 `catalog = 'snowflake'` 表默认启用 `lowercase_column_names`，该选项在建表时固定，大小写折叠冲突会报错。对于 PostgreSQL 17+ 的无限间隔，`out_of_range_values = 'error'` 会拒绝写入，`clamp` 则静默保存为 NULL。启用前应评估这种信息丢失。
+
+### 上游 3.7.2 与 3.7.3
+
+3.7.2 修复了 PostgreSQL 18.7 导致的 Iceberg UPDATE/DELETE 故障，纠正 DELETE RETURNING 元组处理，并回移了读取和裁剪修复。3.7.3 修复以 NULL 字段 ID 匹配嵌套字段的问题，并在 DELETE 时释放逐行的值数组与空值数组。应部署相互匹配的扩展库和 `pgduck_server`；这些补丁保留 SQL 版本 3.7，因此仅凭 `extversion` 无法确定是否已安装修复。
+
+### 上游 3.7.4
+
+3.7.4 拒绝 COPY TO 查询中嵌套的 `SELECT INTO`。各家族扩展仍使用自身的 SQL 版本，本次十个组件的 control 均为 3.7；应部署匹配的库与查询服务器，而不是请求不存在的 SQL 版本 3.7.4。

@@ -2,6 +2,12 @@
 
 Sources:
 
+- [Release 1.30.0](https://github.com/timescale/timescaledb-toolkit/releases/tag/1.30.0)
+- [Cargo 1.30.0](https://github.com/timescale/timescaledb-toolkit/blob/1.30.0/extension/Cargo.toml)
+
+- [Release 1.29.0](https://github.com/timescale/timescaledb-toolkit/releases/tag/1.29.0)
+- [Cargo 1.29.0](https://github.com/timescale/timescaledb-toolkit/blob/1.29.0/extension/Cargo.toml)
+
 - [Official source](https://github.com/timescale/timescaledb-toolkit/releases/tag/1.28.0)
 
 - [Documentation index](https://github.com/timescale/timescaledb-toolkit/blob/1.28.0/docs/README.md)
@@ -20,7 +26,7 @@ TimescaleDB Toolkit provides specialized functions for time-series analytics usi
 
 ### Enablement and Compatibility
 
-`timescaledb_toolkit` 1.27.0 is published under tag 1.27.0+p2; upstream CI covers PostgreSQL 16–18. After installing the matching library, enable it in each database:
+`timescaledb_toolkit` 1.30.0 supports PostgreSQL 16–19. After installing the matching library, enable it in each database:
 
 ```sql
 CREATE EXTENSION timescaledb_toolkit;
@@ -281,4 +287,21 @@ Install matching files, update the extension through its supplied path and reche
 
 ```sql
 ALTER EXTENSION timescaledb_toolkit UPDATE TO '1.28.0';
+```
+
+### Version 1.29.0
+
+Version 1.29.0 supports PostgreSQL 16–19 and adds PostgreSQL 19 release builds; it drops Debian 11 builds. Earlier version sections describe historical compatibility. Install the files matching the server major version, then use the supplied update path:
+
+```sql
+ALTER EXTENSION timescaledb_toolkit UPDATE TO '1.29.0';
+```
+
+### Version 1.30.0
+
+This release adds `toolkit_experimental.get_toolkit_git_commit()` for inspecting the embedded build revision and updates the upstream pgrx dependency to 0.19.5. PostgreSQL 16–19 remain supported. Experimental functions are outside the stable API contract. Install matching files and use the supplied upgrade path:
+
+```sql
+ALTER EXTENSION timescaledb_toolkit UPDATE TO '1.30.0';
+SELECT toolkit_experimental.get_toolkit_git_commit();
 ```
