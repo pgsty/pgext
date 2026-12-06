@@ -30,15 +30,16 @@ def table(rows, date="2026-04-19"):
 
 class ChangelogTest(unittest.TestCase):
     def test_package_homonym_and_identical_primary_on_both_sides(self):
-        names = {"http": "pg_http", "pg_http": "alohadb", "anon": "pg_anon", "timeit": "timeit"}
-        catalog = (names, set(names.values()), {"pg_anon": {"anon"}})
+        names = {"http": "pg_http", "pg_http": "alohadb", "anon": "pg_anon", "timeit": "timeit",
+                 "timeseries": "pg_timeseries", "ts_fdw": "timeseries"}
+        catalog = (names, set(names.values()), {"pg_anon": {"anon"}}, {"pg_http", "pg_anon", "pg_timeseries"})
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             release = root / "content" / "release"
             release.mkdir(parents=True)
             primary = "| pg_anon | 3.3.2-1 | 3.3.2-2 | PG19 |"
             for side in ("rpm", "deb"):
-                rows = ["| pg_http | 1.7.1 | 1.7.2 | PG19 |", primary]
+                rows = ["| pg_http | 1.7.1 | 1.7.2 | PG19 |", "| timeseries | 0.2.0 | 0.2.1 | PG18 |", primary]
                 if side == "deb":
                     rows.extend([
                         "| postgresql_anonymizer | 1.3.2 | 1.3.2 | legacy SQL 1.3.2 |",
@@ -56,7 +57,7 @@ class ChangelogTest(unittest.TestCase):
                 self.assertEqual(changelog.main(["-D", str(root)]), 0)
             with output.open(newline="", encoding="utf-8") as stream:
                 records = {r["pkg"]: r for r in csv.DictReader(stream)}
-            self.assertEqual(set(records), {"pg_http", "pg_anon", "timeit"})
+            self.assertEqual(set(records), {"pg_http", "pg_anon", "timeit", "pg_timeseries"})
             self.assertEqual(records["pg_anon"]["note_en"], "PG19; legacy SQL 1.3.2")
             self.assertEqual(records["pg_anon"]["note_zh"], "PG19；legacy SQL 1.3.2")
 
@@ -125,7 +126,7 @@ class ChangelogTest(unittest.TestCase):
             for name, text in sources.items():
                 (release / name).write_text(text, encoding="utf-8")
             output = root / "changelog.csv"
-            catalog = ({"postgis": "postgis", "vector": "pgvector"}, {"postgis", "pgvector"}, {})
+            catalog = ({"postgis": "postgis", "vector": "pgvector"}, {"postgis", "pgvector"}, {}, {"postgis", "pgvector"})
             with (
                 patch.object(changelog, "ROOT", root),
                 patch.dict("os.environ", {"PGEXT_SITE_DIR": str(site)}),

@@ -176,19 +176,21 @@ def parse_side(side: str, en_path: Path, zh_path: Path):
 
 
 def load_catalog():
-    name_to_pkg, pkgs, leads = {}, set(), {}
+    name_to_pkg, pkgs, leads, packaged = {}, set(), {}, set()
     with UNIVERSE.open(encoding="utf-8") as f:
         for r in csv.DictReader(f):
             name_to_pkg[r["name"].lower()] = r["pkg"]
             pkgs.add(r["pkg"])
+            if r["packaged"] == "t":
+                packaged.add(r["pkg"].lower())
             if r["name"] == r["lead_ext"]:
                 leads.setdefault(r["pkg"].lower(), set()).add(r["name"].lower())
-    return name_to_pkg, pkgs, leads
+    return name_to_pkg, pkgs, leads, packaged
 
 
 class Normalizer:
     def __init__(self):
-        self.name_to_pkg, self.pkgs, self.leads = load_catalog()
+        self.name_to_pkg, self.pkgs, self.leads, self.packaged = load_catalog()
         self.pkg_lower = {p.lower(): p for p in self.pkgs}
         self.unresolved = {}
 
@@ -227,6 +229,11 @@ class Normalizer:
         # Release notes name packages. A newly cataloged extension can have the
         # same name as an existing package from a different project.
         for spelling in (key, key.replace("-", "_")):
+            # A source-only distribution may share a packaged extension's
+            # SQL name, e.g. the ts_fdw project and pg_timeseries.
+            ext_pkg = self.name_to_pkg.get(spelling)
+            if ext_pkg and ext_pkg.lower() in self.packaged and spelling not in self.packaged:
+                return ext_pkg
             if spelling in self.pkg_lower:
                 return self.pkg_lower[spelling]
             if spelling in self.name_to_pkg:
