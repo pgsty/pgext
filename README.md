@@ -16,6 +16,11 @@ directly from the Pigsty recipes, without PIG or a metadata database.
 `pgext serve` exposes the catalog as a web application and JSON query API,
 with web assets embedded in the binary and data stored in PostgreSQL.
 
+The static usage guides and package history use `doc.pgext.cloud` as their
+canonical hostname. You can also read them on [Cloudflare Pages](https://doc-pgext-cloud.pages.dev/).
+The former catalog domain `ext.pgsty.com` has been repurposed. Update bookmarks
+and integrations that still use it.
+
 ## The catalog today
 
 Local catalog snapshot for **2026-12-06**.
