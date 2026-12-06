@@ -2,14 +2,16 @@
 
 Sources:
 
-- [README.md](https://github.com/Guepard-Corp/gfs/blob/v0.5.5/crates/extensions/gfs/README.md)
-- [gfs.control](https://github.com/Guepard-Corp/gfs/blob/v0.5.5/crates/extensions/gfs/gfs.control)
-- [Cargo.toml](https://github.com/Guepard-Corp/gfs/blob/v0.5.5/crates/extensions/gfs/Cargo.toml)
-- [src/lib.rs](https://github.com/Guepard-Corp/gfs/blob/v0.5.5/crates/extensions/gfs/src/lib.rs)
-- [src/sql/schema.sql](https://github.com/Guepard-Corp/gfs/blob/v0.5.5/crates/extensions/gfs/src/sql/schema.sql)
-- [upgrade_0_5_4.sql](https://github.com/Guepard-Corp/gfs/blob/v0.5.5/crates/extensions/gfs/src/sql/upgrade_0_5_4.sql)
+- [v0.5.6](https://github.com/Guepard-Corp/gfs/releases/tag/v0.5.6)
 
-`gfs` uses a planner hook for lazy logical copies of a remote PostgreSQL database. The current Rust module retains extension version 0.0.1 inside GFS distribution 0.5.5. The old C table-access-method implementation in `c-ref/` is reference code, not the current interface. Cargo provides PostgreSQL 16–18 features.
+- [README.md](https://github.com/Guepard-Corp/gfs/blob/v0.5.6/crates/extensions/gfs/README.md)
+- [gfs.control](https://github.com/Guepard-Corp/gfs/blob/v0.5.6/crates/extensions/gfs/gfs.control)
+- [Cargo.toml](https://github.com/Guepard-Corp/gfs/blob/v0.5.6/crates/extensions/gfs/Cargo.toml)
+- [src/lib.rs](https://github.com/Guepard-Corp/gfs/blob/v0.5.6/crates/extensions/gfs/src/lib.rs)
+- [src/sql/schema.sql](https://github.com/Guepard-Corp/gfs/blob/v0.5.6/crates/extensions/gfs/src/sql/schema.sql)
+- [upgrade_0_5_4.sql](https://github.com/Guepard-Corp/gfs/blob/v0.5.6/crates/extensions/gfs/src/sql/upgrade_0_5_4.sql)
+
+`gfs` uses a planner hook for lazy logical copies of a remote PostgreSQL database. The current Rust module retains extension version 0.0.1 inside GFS distribution 0.5.6. The old C table-access-method implementation in `c-ref/` is reference code, not the current interface. Cargo provides PostgreSQL 14–18 features.
 
 ### Enablement and Routing
 
@@ -32,3 +34,7 @@ Register a prepared local/foreign table pair with `gfs.register_clone(local, sou
 Treat source references, key columns and predicates as administrator-controlled inputs; the planner/SPI path uses unsafe native FFI. The bootstrap can omit foreign keys and generated columns, so it is not an exact physical replica. The README lists unfinished hardening and an outdated test suite; code presence alone does not certify those paths. SQL version remains 0.0.1. Replacing a library does not migrate an old clone: the reviewed source now supplies `src/sql/upgrade_0_5_4.sql` for explicit legacy-catalog migration. Back up and review it against the clone before running it with matching library files. It creates restricted `gfs_definer` and `gfs_shadow` roles, relocates `postgres_fdw` and `dblink` into `gfs_ext`, pins function and remote search paths, revises ownership/privileges and discards old untyped predicate-cache records. These changes can affect callers using old qualified names or permissions. This script is not an ALTER EXTENSION version path.
 
 The native predicate checker restricts accepted typed expressions; it does not make arbitrary administrator SQL safe. Preserve the new role boundaries, foreign-server mappings and restricted search paths when granting application access. Existing correctness and recovery limits still need workload validation.
+
+### Distribution 0.5.6
+
+Distribution 0.5.6 adds PostgreSQL 14 and 15 build targets for this extension, alongside 16–18. The independent SQL/control version remains 0.0.1. Choose a library for the actual server major; the new targets do not change the clone consistency, privilege or migration boundaries above.

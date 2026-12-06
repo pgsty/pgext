@@ -2,6 +2,8 @@
 
 来源：
 
+- [CHANGELOG 0.5.12](https://github.com/Manuelreyesbravo/pg_living_assertions/blob/v0.5.12/CHANGELOG.md)
+- [pg_living_assertions--0.5.11--0.5.12.sql](https://github.com/Manuelreyesbravo/pg_living_assertions/blob/v0.5.12/pg_living_assertions--0.5.11--0.5.12.sql)
 - [README.md](https://api.pgxn.org/src/pg_living_assertions/pg_living_assertions-0.5.11/README.md)
 - [pg_living_assertions.control](https://api.pgxn.org/src/pg_living_assertions/pg_living_assertions-0.5.11/pg_living_assertions.control)
 - [CHANGELOG.md](https://api.pgxn.org/src/pg_living_assertions/pg_living_assertions-0.5.11/CHANGELOG.md)
@@ -32,3 +34,11 @@ SELECT name, state, age FROM living_assertions.status;
 ### 当前兼容性
 
 0.5.11 更新文档及已测试的兼容性，不改变 SQL 对象。上游记录的范围为 PostgreSQL 11–19。提供的 0.5.10 至 0.5.11 SQL 升级只推进扩展版本，上述角色权限与依赖要求继续适用。
+
+### 升级到 0.5.12
+
+上游 0.5.12 中，如果给定名称没有活动断言，`retire()` 会报错。原先将重复停用视为成功的自动化脚本需要处理这种情况。
+
+```sql
+ALTER EXTENSION pg_living_assertions UPDATE TO '0.5.12';
+```

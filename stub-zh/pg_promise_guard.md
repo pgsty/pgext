@@ -2,6 +2,8 @@
 
 来源：
 
+- [CHANGELOG 0.2.12](https://github.com/Manuelreyesbravo/pg_promise_guard/blob/v0.2.12/CHANGELOG.md)
+- [pg_promise_guard--0.2.11--0.2.12.sql](https://github.com/Manuelreyesbravo/pg_promise_guard/blob/v0.2.12/pg_promise_guard--0.2.11--0.2.12.sql)
 - [README.md](https://api.pgxn.org/src/pg_promise_guard/pg_promise_guard-0.2.11/README.md)
 - [pg_promise_guard.control](https://api.pgxn.org/src/pg_promise_guard/pg_promise_guard-0.2.11/pg_promise_guard.control)
 - [CHANGELOG.md](https://api.pgxn.org/src/pg_promise_guard/pg_promise_guard-0.2.11/CHANGELOG.md)
@@ -37,3 +39,11 @@ SELECT * FROM living_assertions.status;
 ### 当前兼容性
 
 0.2.11 更新文档及已测试的兼容性，不改变 SQL 对象。上游记录的范围为 PostgreSQL 11–19。提供的 0.2.10 至 0.2.11 SQL 升级只推进扩展版本，上述角色权限与依赖要求继续适用。
+
+### 升级到 0.2.12
+
+上游 0.2.12 修正了两类无效唯一索引的 `promises_kept()` 判定：分区表上尚未完整建立的索引，以及键已受其他有效唯一索引保护的索引。按结果类型筛选的程序还需识别 `disabled_constraint_trigger`。
+
+```sql
+ALTER EXTENSION pg_promise_guard UPDATE TO '0.2.12';
+```

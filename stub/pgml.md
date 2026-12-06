@@ -1,40 +1,40 @@
-
-
-
 ## Usage
 
-> [!WARNING] This extension is lack of maintenance
+Sources:
 
-After installing the `pgml` extension and python dependencies on all cluster nodes, you can enable `pgml` on the PostgreSQL cluster.
+- [Installation](https://github.com/postgresml/postgresml/blob/v2.10.0/pgml-cms/docs/open-source/pgml/developers/installation.md)
+- [Training](https://github.com/postgresml/postgresml/blob/v2.10.0/pgml-cms/docs/open-source/pgml/api/pgml.train.md)
+- [SQL functions](https://github.com/postgresml/postgresml/blob/v2.10.0/pgml-extension/src/api.rs)
+- [Extension control file](https://github.com/postgresml/postgresml/blob/v2.10.0/pgml-extension/pgml.control)
+- [Pigsty cluster configuration (English)](https://pigsty.io/docs/pgsql/admin/patroni/#edit-config)
+- [Pigsty cluster configuration (Chinese)](https://pigsty.cc/docs/pgsql/admin/patroni/#修改配置)
 
-[Edit the cluster configuration](https://pigsty.io/docs/pgsql/admin/patroni/#edit-config) with `patronictl`, add `pgml` to `shared_preload_libraries`, and specify your `venv` directory in `pgml.venv`:
+### Enable the extension
+
+Install `pgml` and its Python dependencies on every database node that can serve queries. In a Patroni cluster, use `patronictl` to append the library to `shared_preload_libraries` and set `pgml.venv` to the absolute path of the Python environment. Keep the other libraries already configured on the cluster.
 
 ```yaml
-shared_preload_libraries: pgml, timescaledb, pg_stat_statements, auto_explain
+shared_preload_libraries: 'pg_stat_statements,pgml'
 pgml.venv: '/data/pgml'
 ```
 
-After that, restart database cluster, and create extension with SQL command:
+Restart PostgreSQL to load the library. Enable the extension in each database that will use it and check the loaded version.
 
 ```sql
-CREATE EXTENSION vector;        -- nice to have pgvector installed too!
-CREATE EXTENSION pgml;          -- create PostgresML in current database
-SELECT pgml.version();          -- print PostgresML version string
+CREATE EXTENSION pgml;
+SELECT pgml.version();
 ```
 
-If it works, you should see something like:
+### Train a classifier
 
-```bash
-# create extension pgml;
-INFO:  Python version: 3.11.2 (main, Oct  5 2023, 16:06:03) [GCC 8.5.0 20210514 (Red Hat 8.5.0-18)]
-INFO:  Scikit-learn 1.3.0, XGBoost 2.0.0, LightGBM 4.1.0, NumPy 1.26.1
-CREATE EXTENSION
+In PostgresML 2.10.0, the bundled digits dataset supplies the training examples and their target labels. The first call to `pgml.train` creates a project and a snapshot of the training relation.
 
-# SELECT pgml.version(); -- print PostgresML version string
- version
----------
- 2.7.8
+```sql
+SELECT * FROM pgml.load_dataset('digits');
+SELECT * FROM pgml.train(
+    project_name  => 'digit_classifier',
+    task          => 'classification',
+    relation_name => 'pgml.digits',
+    y_column_name => 'target'
+);
 ```
-
-You are all set! Check PostgresML for more details: https://postgresml.org/docs/guides/use-cases/
-

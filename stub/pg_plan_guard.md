@@ -2,6 +2,8 @@
 
 Sources:
 
+- [CHANGELOG 1.2.0](https://github.com/Manuelreyesbravo/pg_plan_guard/blob/v1.2.0/CHANGELOG.md)
+- [pg_plan_guard--1.1.12--1.2.0.sql](https://github.com/Manuelreyesbravo/pg_plan_guard/blob/v1.2.0/pg_plan_guard--1.1.12--1.2.0.sql)
 - [README.md](https://api.pgxn.org/src/pg_plan_guard/pg_plan_guard-1.1.12/README.md)
 - [pg_plan_guard.control](https://api.pgxn.org/src/pg_plan_guard/pg_plan_guard-1.1.12/pg_plan_guard.control)
 - [CHANGELOG.md](https://api.pgxn.org/src/pg_plan_guard/pg_plan_guard-1.1.12/CHANGELOG.md)
@@ -45,3 +47,11 @@ Version 1.1.10 revokes `PUBLIC` execution of `plan_guard.watch()`. Grant it expl
 ### Current Compatibility
 
 Version 1.1.12 updates documentation and tested compatibility without changing SQL objects. Upstream records PostgreSQL 19.0 coverage. The supplied 1.1.11-to-1.1.12 SQL update advances the extension version only; keep the earlier role and dependency requirements above.
+
+### Upgrading to 1.2.0
+
+Upstream 1.2.0 accepts parameterized statements in `capture()` and checks their generic plan in `verify()`. Capture the parameterized form used by the application when it uses prepared statements.
+
+```sql
+ALTER EXTENSION pg_plan_guard UPDATE TO '1.2.0';
+```

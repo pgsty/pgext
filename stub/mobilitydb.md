@@ -2,6 +2,9 @@
 
 Sources:
 
+- [1.3.3 release](https://github.com/MobilityDB/MobilityDB/releases/tag/v1.3.3)
+- [mobilitydb--1.3.2--1.3.3.sql](https://github.com/MobilityDB/MobilityDB/blob/8c8e047114e05baccdcfadf00e08d42b45347a7f/mobilitydb/sql/mobilitydb--1.3.2--1.3.3.sql)
+
 - [1.3.2 release](https://github.com/MobilityDB/MobilityDB/releases/tag/v1.3.2)
 - [1.3.1 to 1.3.2 SQL migration](https://github.com/MobilityDB/MobilityDB/blob/v1.3.2/mobilitydb/sql/mobilitydb--1.3.1--1.3.2.sql)
 - [MobilityDB v1.3.1 README](https://github.com/MobilityDB/MobilityDB/blob/v1.3.1/README.md)
@@ -11,7 +14,7 @@ Sources:
 - [Version 1.3.1 release and upgrade](https://github.com/MobilityDB/MobilityDB/releases/tag/v1.3.1)
 - [1.3.0 to 1.3.1 SQL migration](https://github.com/MobilityDB/MobilityDB/blob/v1.3.1/mobilitydb/sql/mobilitydb--1.3.0--1.3.1.sql)
 
-`mobilitydb` 1.3.2 extends PostgreSQL and PostGIS with temporal values and moving-object trajectories. It supports storing changing attributes, reconstructing positions at a timestamp, and indexing space-time bounds. The 1.3.2 patch corrects date-span-set intersection results and extension installation on PostgreSQL 18.7 and the corresponding minor releases.
+`mobilitydb` 1.3.3 extends PostgreSQL and PostGIS with temporal values and moving-object trajectories. It supports storing changing attributes, reconstructing positions at a timestamp, and indexing space-time bounds. The 1.3.2 patch corrects date-span-set intersection results and extension installation on PostgreSQL 18.7 and the corresponding minor releases.
 
 ### Enable the Extension
 
@@ -78,10 +81,12 @@ The bounding-box operator supplies an indexable filter. Apply the appropriate ex
 
 ### Upgrade and Safety Boundaries
 
+Version 1.3.3 fixes PostgreSQL 19 compilation, memory retained during temporal aggregate merging, GiST exclusion-constraint checking and the maximum x coordinate of poses. Its SQL surface is unchanged from 1.3.2; the supplied upgrade only advances the extension version.
+
 Install the new library and SQL files, then update each database:
 
 ```sql
-ALTER EXTENSION mobilitydb UPDATE TO '1.3.2';
+ALTER EXTENSION mobilitydb UPDATE TO '1.3.3';
 SELECT extversion FROM pg_extension WHERE extname = 'mobilitydb';
 ```
 

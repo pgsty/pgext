@@ -2,6 +2,8 @@
 
 来源：
 
+- [CHANGELOG 0.5.0](https://github.com/Manuelreyesbravo/pg_grammar_guard/blob/v0.5.0/CHANGELOG.md)
+- [pg_grammar_guard--0.4.10--0.5.0.sql](https://github.com/Manuelreyesbravo/pg_grammar_guard/blob/v0.5.0/pg_grammar_guard--0.4.10--0.5.0.sql)
 - [README.md](https://api.pgxn.org/src/pg_grammar_guard/pg_grammar_guard-0.4.10/README.md)
 - [pg_grammar_guard.control](https://api.pgxn.org/src/pg_grammar_guard/pg_grammar_guard-0.4.10/pg_grammar_guard.control)
 - [CHANGELOG.md](https://api.pgxn.org/src/pg_grammar_guard/pg_grammar_guard-0.4.10/CHANGELOG.md)
@@ -27,3 +29,11 @@ SELECT grammar_guard.grammar_for_json(ARRAY[
 ### 当前兼容性
 
 0.4.10 更新文档及已测试的兼容性，不改变 SQL 对象。上游记录的范围为 PostgreSQL 11–19。提供的 0.4.9 至 0.4.10 SQL 升级只推进扩展版本，上述角色权限与依赖要求继续适用。
+
+### 升级到 0.5.0
+
+上游 0.5.0 限制了生成文法中词元之间的空白，并向所有角色授予 `grammar_guard` 模式的使用权限。已有监视项的指纹继续有效。
+
+```sql
+ALTER EXTENSION pg_grammar_guard UPDATE TO '0.5.0';
+```

@@ -18,25 +18,26 @@ with web assets embedded in the binary and data stored in PostgreSQL.
 
 ## The catalog today
 
-Local catalog snapshot for **2026-11-23**.
+Local catalog snapshot for **2026-12-06**.
 
 | Layer | Current scope |
 | --- | --- |
-| Extension directory | **2,818** entries, including packaged, source, and provider-specific extensions |
-| Packaged directory entries | **627** marked `packaged`, including PostgreSQL contrib and retained entries |
-| Package matrix | **457** distinct package families across **36,560** recorded target slots (31,969 available, 1,044 missing, 3,547 not applicable) |
+| Extension directory | **2,888** entries, including packaged, source, and provider-specific extensions |
+| Packaged directory entries | **632** marked `packaged`, including PostgreSQL contrib and retained entries |
+| Package matrix | **462** distinct package families across **36,960** recorded target slots (33,583 available, 26 missing, 3,351 not applicable) |
 | Categories | **16**, covering spatial data, vectors, search, analytics, operations, security, and more |
 | PostgreSQL targets | **15, 16, 17, 18, 19** |
 | Linux targets | **16** OS/architecture combinations: EL 8/9/10, Debian 12/13, Ubuntu 22.04/24.04/26.04; `x86_64` and `aarch64` |
 
 PostgreSQL 18 remains the default for generated configurations and build-tool
-installation. PG14 was retired from active build targets on 2026-11-21; EL8
-remains active for PostgreSQL 15–18, while PostgreSQL 19 on EL8 is marked `N/A`.
+installation. Standard PostgreSQL extension builds target PG15–18 on EL8
+and PG15–19 on EL9, EL10, Debian, and Ubuntu. IvorySQL has its own kernel
+and ships its PG19 package on both EL8 architectures.
 Stable PGDG 19 APT and YUM (EL9/EL10) repositories are enabled by default.
 
 The broad directory lives in [`pgext.universe`](db/universe.csv); the packaged
 baseline lives in [`pgext.extension`](db/extension.csv). The latter has
-627 available records, grouped under 520 package names, including PostgreSQL
+632 available records, grouped under 525 package names, including PostgreSQL
 contrib modules. These are separate counts: the homepage
 uses Universe's `packaged` flag, while its package and slot totals come from
 the active `pgext.pkg` matrix. A package can provide several extensions;

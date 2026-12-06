@@ -2,6 +2,9 @@
 
 来源：
 
+- [v0.0.4](https://github.com/yuuch/pg_yaap/releases/tag/v0.0.4)
+- [configuration.md](https://github.com/yuuch/pg_yaap/blob/v0.0.4/docs/configuration.md)
+
 - [README.md](https://github.com/yuuch/pg_yaap/blob/v0.0.3/README.md)
 - [LICENSE](https://github.com/yuuch/pg_yaap/blob/v0.0.3/LICENSE)
 - [pg_yaap.control](https://github.com/yuuch/pg_yaap/blob/v0.0.3/pg_yaap.control)
@@ -35,3 +38,7 @@ SET pg_yaap.enabled = off;
 ### 上游 0.0.3
 
 0.0.3改进堆执行流程，并支持 NAMEOID 扫描和过滤。发布制品面向 Ubuntu24.04上的 PostgreSQL18，架构为 x86_64与aarch64。SQL版本仍为1.0；会话加载要求及上述实验性准入、错误边界仍然适用。
+
+### 上游 0.0.4：可选 LLVM 提供器
+
+0.0.4 将可选的 `yaap_llvmjit` 元组解构提供器与核心库分离。核心可不依赖 LLVM，通过 Generic 解构器运行。需要 LLVM 解构时，应安装与服务器匹配的提供器，再检查 `SHOW yaap.jit` 与 `SELECT yaap_jit_available()`。这不构成新的 SQL 扩展身份，也不改变表格式；`pg_yaap` 控制版本仍为 1.0。替换库后使用新会话；若采用共享预加载，则需重启。

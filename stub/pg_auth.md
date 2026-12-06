@@ -2,18 +2,21 @@
 
 Sources:
 
-- [pg_auth upgrade SQL](https://github.com/Vern-AllWorks-LLC/alohadb/blob/v21.7.0/contrib/pg_auth/pg_auth--1.0--1.1.sql)
+- [pg_auth--1.1--1.2.sql](https://github.com/Vern-AllWorks-LLC/alohadb/blob/44df2778b344d6a24d5350a9cee6daa66f832a97/contrib/pg_auth/pg_auth--1.1--1.2.sql)
+- [pg_auth--1.2--1.3.sql](https://github.com/Vern-AllWorks-LLC/alohadb/blob/44df2778b344d6a24d5350a9cee6daa66f832a97/contrib/pg_auth/pg_auth--1.2--1.3.sql)
+
+- [pg_auth upgrade SQL](https://github.com/Vern-AllWorks-LLC/alohadb/blob/v21.10.0/contrib/pg_auth/pg_auth--1.0--1.1.sql)
 
 
 
-- [README.md](https://github.com/Vern-AllWorks-LLC/alohadb/blob/v21.7.0/README.md)
-- [LICENSE](https://github.com/Vern-AllWorks-LLC/alohadb/blob/v21.7.0/LICENSE)
-- [contrib/pg_auth/pg_auth.control](https://github.com/Vern-AllWorks-LLC/alohadb/blob/v21.7.0/contrib/pg_auth/pg_auth.control)
-- [contrib/pg_auth/pg_auth--1.0.sql](https://github.com/Vern-AllWorks-LLC/alohadb/blob/v21.7.0/contrib/pg_auth/pg_auth--1.0.sql)
-- [contrib/pg_auth/pg_auth.c](https://github.com/Vern-AllWorks-LLC/alohadb/blob/v21.7.0/contrib/pg_auth/pg_auth.c)
-- [contrib/pg_auth/Makefile](https://github.com/Vern-AllWorks-LLC/alohadb/blob/v21.7.0/contrib/pg_auth/Makefile)
+- [README.md](https://github.com/Vern-AllWorks-LLC/alohadb/blob/v21.10.0/README.md)
+- [LICENSE](https://github.com/Vern-AllWorks-LLC/alohadb/blob/v21.10.0/LICENSE)
+- [contrib/pg_auth/pg_auth.control](https://github.com/Vern-AllWorks-LLC/alohadb/blob/v21.10.0/contrib/pg_auth/pg_auth.control)
+- [contrib/pg_auth/pg_auth--1.0.sql](https://github.com/Vern-AllWorks-LLC/alohadb/blob/v21.10.0/contrib/pg_auth/pg_auth--1.0.sql)
+- [contrib/pg_auth/pg_auth.c](https://github.com/Vern-AllWorks-LLC/alohadb/blob/v21.10.0/contrib/pg_auth/pg_auth.c)
+- [contrib/pg_auth/meson.build](https://github.com/Vern-AllWorks-LLC/alohadb/blob/v21.10.0/contrib/pg_auth/meson.build)
 
-`pg_auth` 1.1 is AlohaDB's preview authentication extension for the `pg_restapi` `/auth/v1` API. It stores users, identities, sessions, rotating refresh tokens, MFA and provider settings in the fixed `auth` schema. The reviewed distribution is AlohaDB 21.7.0, based on PostgreSQL 18; this is not a portability claim for stock PostgreSQL.
+`pg_auth` 1.3 is AlohaDB's preview authentication extension for the `pg_restapi` `/auth/v1` API. It stores users, identities, sessions, rotating refresh tokens, MFA and provider settings in the fixed `auth` schema. The reviewed distribution is AlohaDB 21.10.0, based on PostgreSQL 18; this is not a portability claim for stock PostgreSQL.
 
 ### Enable Authentication
 
@@ -52,4 +55,8 @@ The ID-token grant checks provider RS256/ES256 signing keys, issuer, audience, e
 
 Keys are cached for one hour and refreshed for an unknown key ID, with a 30-second fetch throttle. Fetch failure retains cached keys; account for that in revocation/rotation procedures. These external tokens sign a user into a local session; local sessions and API keys still use HS256.
 
-Install matching binaries and restart preloaded workers. Upgrade `pg_restapi` to 1.3 first, then run `ALTER EXTENSION pg_auth UPDATE TO '1.1'`. The upgrade preserves account data and changes the provider API; verify dependent callers and backup/recovery before enabling the new grant.
+Install matching binaries and restart preloaded workers. Upgrade `pg_restapi` to 1.3 first, then run `ALTER EXTENSION pg_auth UPDATE TO '1.3'`. The upgrade preserves account data and changes the provider API; verify dependent callers and backup/recovery before enabling the new grant.
+
+### 1.2–1.3 Security and Rate Limits
+
+The 1.2 migration corrects phone pre-registration handling, limits wrong TOTP codes per factor, takes the rightmost forwarded address from a trusted proxy, and confines redirect globs to the configured host. Trust forwarded headers only behind a proxy that controls them. Version 1.3 shards rate counters by backend to avoid serializing requests during password hashing. Uncommitted hits from other processes are not yet visible, so concurrent bursts can exceed the nominal limit. Install the complete SQL update chain; retain account and session data.

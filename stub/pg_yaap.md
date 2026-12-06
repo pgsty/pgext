@@ -2,6 +2,9 @@
 
 Sources:
 
+- [v0.0.4](https://github.com/yuuch/pg_yaap/releases/tag/v0.0.4)
+- [configuration.md](https://github.com/yuuch/pg_yaap/blob/v0.0.4/docs/configuration.md)
+
 - [README.md](https://github.com/yuuch/pg_yaap/blob/v0.0.3/README.md)
 - [LICENSE](https://github.com/yuuch/pg_yaap/blob/v0.0.3/LICENSE)
 - [pg_yaap.control](https://github.com/yuuch/pg_yaap/blob/v0.0.3/pg_yaap.control)
@@ -35,3 +38,7 @@ DML and special cursor modes are unsupported. Numeric execution uses scaled valu
 ### Upstream 0.0.3
 
 Release0.0.3 improves heap execution and supports NAMEOID scans/filters. Its release artifacts target Ubuntu24.04 with PostgreSQL18 on x86_64 and aarch64. SQL version remains1.0; session loading and the experimental admission/error boundaries above still apply.
+
+### Upstream 0.0.4: Optional LLVM Provider
+
+Release 0.0.4 separates the optional `yaap_llvmjit` tuple-deformation provider from the core library. The core can run without LLVM using the Generic deformer. Install a provider built for the same server if LLVM deformation is needed, then inspect `SHOW yaap.jit` and `SELECT yaap_jit_available()`. This is not a new SQL extension identity or table format; the `pg_yaap` control version remains 1.0. Use fresh sessions after replacing the library, or restart if it was shared-preloaded.

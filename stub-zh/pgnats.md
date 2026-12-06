@@ -2,47 +2,59 @@
 
 来源：
 
-- [sql/pgnats--1.1.1--2.0.0.sql](https://github.com/luxms/pgnats/blob/b3f88e335fad2210c26e280e0d341c968f4d5b76/sql/pgnats--1.1.1--2.0.0.sql)
+- [README.md](https://github.com/luxms/pgnats/blob/v2.1.0/README.md)
+- [pgnats.control](https://github.com/luxms/pgnats/blob/v2.1.0/pgnats.control)
+- [Cargo.toml](https://github.com/luxms/pgnats/blob/v2.1.0/Cargo.toml)
+- [sql/pgnats--2.0.0--2.1.0.sql](https://github.com/luxms/pgnats/blob/v2.1.0/sql/pgnats--2.0.0--2.1.0.sql)
+- [docs/security/rust-in-peace-review.md](https://github.com/luxms/pgnats/blob/v2.1.0/docs/security/rust-in-peace-review.md)
 
-- [上游 README](https://github.com/luxms/pgnats/blob/b3f88e335fad2210c26e280e0d341c968f4d5b76/README.md)
-- [安装指南](https://github.com/luxms/pgnats/blob/b3f88e335fad2210c26e280e0d341c968f4d5b76/INSTALL.md)
-- [扩展 control 文件](https://github.com/luxms/pgnats/blob/b3f88e335fad2210c26e280e0d341c968f4d5b76/pgnats.control)
-- [扩展 Cargo 清单](https://github.com/luxms/pgnats/blob/b3f88e335fad2210c26e280e0d341c968f4d5b76/Cargo.toml)
-- [1.1.0 版本升级 SQL](https://github.com/luxms/pgnats/blob/b3f88e335fad2210c26e280e0d341c968f4d5b76/sql/pgnats--1.0.0--1.1.0.sql)
+`pgnats` 2.1.0 将 PostgreSQL 连接到 NATS 发布/请求消息、JetStream、键值与对象存储。它支持 PostgreSQL 15–18；PostgreSQL 14 需要旧版。订阅与存储 API 取决于启用的构建特性。
 
-- [1.1.1 changelog](https://github.com/luxms/pgnats/blob/b3f88e335fad2210c26e280e0d341c968f4d5b76/CHANGELOG.md)
+### 启用消息功能
 
-`pgnats` 通过 SQL 函数连接 NATS 服务器，提供发布或请求消息、JetStream、键值存储、对象存储和可选主题订阅。使用 `nats_subscribe` 与 `nats_unsubscribe` 的后台工作进程功能时明确要求预加载：
+订阅后台工作进程需要预加载。应保留其他项，并在修改配置后重启 PostgreSQL：
 
 ```ini
 shared_preload_libraries = 'pgnats.so'
 ```
 
-重启 PostgreSQL，创建扩展及数据库中唯一允许的 NATS 外部服务器，再调用消息 API：
+由超级用户安装扩展并配置唯一允许的外部服务器：
 
 ```sql
 CREATE EXTENSION pgnats;
-
 CREATE SERVER nats_fdw_server
   FOREIGN DATA WRAPPER pgnats_fdw
   OPTIONS (host 'nats.example.net', port '4222', capacity '128');
-
-SELECT nats_publish_jsonb(
-  'events.order.created',
-  '{"id":42}'::jsonb
-);
-
+SELECT nats_publish_jsonb('events.order.created', '{"id":42}'::jsonb);
 SELECT nats_request_text('service.echo', 'ping', 1000);
 ```
 
-### 兼容性与权限
+扩展既非可信扩展，也不可重定位。预加载专门用于订阅工作进程；能调用简单消息函数本身不代表订阅服务已经运行。应通过消息代理端 ACL 限制 NATS 主题与凭据，并按需要配置 TLS。
 
-2.0.0 支持 PostgreSQL15–18；PostgreSQL14 需使用旧版本。SQL API 未改变。订阅回调接收一个 bytea 参数；订阅、键值和对象存储函数取决于构建特性。应限制 EXECUTE 与 NATS 侧 ACL，并按需配置 TLS。每个数据库只允许一个 pgnats_fdw 服务器。
+### 权限与回调
 
-### 升级至 2.0.0
+2.1.0 要求以超级用户身份管理订阅和配置 FDW。订阅回调必须恰好接收一个 bytea 参数，由超级用户拥有，并位于超级用户控制的模式中。特权工作进程执行前会重新检查回调身份与所有权。升级前应复核现有回调和订阅。
 
-此版本使用 Luxms 的 pgrx0.20.1 分支并更新涉及安全的依赖。安装与 PostgreSQL 大版本匹配的二进制后重启，以替换已加载的库和订阅工作进程。发布物包含明确的1.1.1至2.0.0 SQL 升级：
+普通 SQL 数据访问角色需要函数 EXECUTE 权限，以及配置的外部服务器的 USAGE 权限。管理员可向已有角色授予服务器权限：
 
 ```sql
-ALTER EXTENSION pgnats UPDATE TO '2.0.0';
+GRANT USAGE ON FOREIGN SERVER nats_fdw_server TO application_role;
 ```
+
+数据操作会检查角色变化及授权或撤权。未配置服务器时的 localhost 访问仅限超级用户。数据库权限不能替代 NATS 认证授权，消息负载仍是应用需要处理的不可信输入。
+
+### API 与资源边界
+
+API 包括 text、bytea 与 JSONB 发布/请求函数、JetStream 操作、键值与对象存储函数，以及构建启用时的订阅/退订支持。回调与数据类型应匹配已安装签名。PostgreSQL 回滚不会自动撤销远程副作用；应用应自行设计幂等与投递处理。
+
+本版修复共享内存队列边界，移除依据远程对象元数据提前分配内存的行为，并在连接重新加载时清除缓存对象存储句柄。这些修复不代表消息大小无限制，也不构成完整安全保证。
+
+### 升级到 2.1.0
+
+安装与服务器匹配的库及 SQL 文件，然后重启 PostgreSQL，替换预加载工作进程与库。2.0.0 到 2.1.0 脚本保留 SQL 签名和对象：
+
+```sql
+ALTER EXTENSION pgnats UPDATE TO '2.1.0';
+```
+
+应保留随附构建配置中的依赖缓解措施，并在升级后验证应用角色授权、回调所有权与消息投递。更早的安装必须具备完整升级链。

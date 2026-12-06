@@ -2,18 +2,21 @@
 
 来源：
 
-- [pg_auth upgrade SQL](https://github.com/Vern-AllWorks-LLC/alohadb/blob/v21.7.0/contrib/pg_auth/pg_auth--1.0--1.1.sql)
+- [pg_auth--1.1--1.2.sql](https://github.com/Vern-AllWorks-LLC/alohadb/blob/44df2778b344d6a24d5350a9cee6daa66f832a97/contrib/pg_auth/pg_auth--1.1--1.2.sql)
+- [pg_auth--1.2--1.3.sql](https://github.com/Vern-AllWorks-LLC/alohadb/blob/44df2778b344d6a24d5350a9cee6daa66f832a97/contrib/pg_auth/pg_auth--1.2--1.3.sql)
+
+- [pg_auth upgrade SQL](https://github.com/Vern-AllWorks-LLC/alohadb/blob/v21.10.0/contrib/pg_auth/pg_auth--1.0--1.1.sql)
 
 
 
-- [README.md](https://github.com/Vern-AllWorks-LLC/alohadb/blob/v21.7.0/README.md)
-- [LICENSE](https://github.com/Vern-AllWorks-LLC/alohadb/blob/v21.7.0/LICENSE)
-- [contrib/pg_auth/pg_auth.control](https://github.com/Vern-AllWorks-LLC/alohadb/blob/v21.7.0/contrib/pg_auth/pg_auth.control)
-- [contrib/pg_auth/pg_auth--1.0.sql](https://github.com/Vern-AllWorks-LLC/alohadb/blob/v21.7.0/contrib/pg_auth/pg_auth--1.0.sql)
-- [contrib/pg_auth/pg_auth.c](https://github.com/Vern-AllWorks-LLC/alohadb/blob/v21.7.0/contrib/pg_auth/pg_auth.c)
-- [contrib/pg_auth/Makefile](https://github.com/Vern-AllWorks-LLC/alohadb/blob/v21.7.0/contrib/pg_auth/Makefile)
+- [README.md](https://github.com/Vern-AllWorks-LLC/alohadb/blob/v21.10.0/README.md)
+- [LICENSE](https://github.com/Vern-AllWorks-LLC/alohadb/blob/v21.10.0/LICENSE)
+- [contrib/pg_auth/pg_auth.control](https://github.com/Vern-AllWorks-LLC/alohadb/blob/v21.10.0/contrib/pg_auth/pg_auth.control)
+- [contrib/pg_auth/pg_auth--1.0.sql](https://github.com/Vern-AllWorks-LLC/alohadb/blob/v21.10.0/contrib/pg_auth/pg_auth--1.0.sql)
+- [contrib/pg_auth/pg_auth.c](https://github.com/Vern-AllWorks-LLC/alohadb/blob/v21.10.0/contrib/pg_auth/pg_auth.c)
+- [contrib/pg_auth/meson.build](https://github.com/Vern-AllWorks-LLC/alohadb/blob/v21.10.0/contrib/pg_auth/meson.build)
 
-`pg_auth` 1.1 是 AlohaDB 的预览身份认证扩展，为 `pg_restapi` 的 `/auth/v1` API 提供支持，在固定的 `auth` 模式中保存用户、身份、会话、轮换刷新令牌、MFA 与提供者配置。所审阅发行版为基于 PostgreSQL 18 的 AlohaDB 21.7.0，并不表示可直接用于原版 PostgreSQL。
+`pg_auth` 1.3 是 AlohaDB 的预览身份认证扩展，为 `pg_restapi` 的 `/auth/v1` API 提供支持，在固定的 `auth` 模式中保存用户、身份、会话、轮换刷新令牌、MFA 与提供者配置。所审阅发行版为基于 PostgreSQL 18 的 AlohaDB 21.10.0，并不表示可直接用于原版 PostgreSQL。
 
 ### 启用认证
 
@@ -52,4 +55,8 @@ ID 令牌授权校验提供者的 RS256/ES256 签名密钥、签发者、受众�
 
 密钥缓存一小时，遇到未知密钥 ID 时刷新，两次获取至少间隔 30 秒。获取失败会保留已有缓存密钥，撤销与轮换流程须考虑这一点。外部令牌用于登录并建立本地会话，本地会话和 API 密钥仍使用 HS256。
 
-安装匹配二进制并重启预加载进程，先将 `pg_restapi` 升级至 1.3，再执行 `ALTER EXTENSION pg_auth UPDATE TO '1.1'`。升级保留账号数据，但改变提供者 API；启用新授权方式前须验证依赖调用及备份恢复。
+安装匹配二进制并重启预加载进程，先将 `pg_restapi` 升级至 1.3，再执行 `ALTER EXTENSION pg_auth UPDATE TO '1.3'`。升级保留账号数据，但改变提供者 API；启用新授权方式前须验证依赖调用及备份恢复。
+
+### 1.2–1.3 安全与限流
+
+1.2 迁移修复手机号预注册处理，对每个因素限制错误 TOTP 尝试，使用可信代理追加的最右侧转发地址，并将重定向通配符限制在配置的主机内。只有在代理能控制转发头时才信任这些头。1.3 按后端拆分限流计数，避免密码哈希期间请求串行等待。其他进程尚未提交的命中不可见，因此并发突发可能超过名义限制。应安装完整 SQL 升级链，并保留账号与会话数据。

@@ -2,6 +2,8 @@
 
 Sources:
 
+- [CHANGELOG 0.2.12](https://github.com/Manuelreyesbravo/pg_promise_guard/blob/v0.2.12/CHANGELOG.md)
+- [pg_promise_guard--0.2.11--0.2.12.sql](https://github.com/Manuelreyesbravo/pg_promise_guard/blob/v0.2.12/pg_promise_guard--0.2.11--0.2.12.sql)
 - [README.md](https://api.pgxn.org/src/pg_promise_guard/pg_promise_guard-0.2.11/README.md)
 - [pg_promise_guard.control](https://api.pgxn.org/src/pg_promise_guard/pg_promise_guard-0.2.11/pg_promise_guard.control)
 - [CHANGELOG.md](https://api.pgxn.org/src/pg_promise_guard/pg_promise_guard-0.2.11/CHANGELOG.md)
@@ -37,3 +39,11 @@ Version 0.2.10 makes `pg_living_assertions` optional at installation time. Ordin
 ### Current Compatibility
 
 Version 0.2.11 updates documentation and tested compatibility without changing SQL objects. Upstream records PostgreSQL 11–19 coverage. The supplied 0.2.10-to-0.2.11 SQL update advances the extension version only; keep the earlier role and dependency requirements above.
+
+### Upgrading to 0.2.12
+
+Upstream 0.2.12 refines `promises_kept()` for invalid unique indexes on partitioned tables and for invalid indexes whose key a valid unique index already enforces. Consumers that filter by finding type should also recognize `disabled_constraint_trigger`.
+
+```sql
+ALTER EXTENSION pg_promise_guard UPDATE TO '0.2.12';
+```

@@ -2,13 +2,13 @@
 
 来源：
 
-- [1.6.0 README](https://github.com/timescale/pg_textsearch/blob/v1.6.0/README.md)
-- [1.6.0 control](https://github.com/timescale/pg_textsearch/blob/v1.6.0/pg_textsearch.control)
-- [1.6.0 SQL](https://github.com/timescale/pg_textsearch/blob/v1.6.0/sql/pg_textsearch--1.6.0.sql)
-- [1.6.0 upgrade guide](https://github.com/timescale/pg_textsearch/blob/v1.6.0/UPGRADING.md)
-- [1.6.0 release](https://github.com/timescale/pg_textsearch/releases/tag/v1.6.0)
+- [1.6.1 README](https://github.com/timescale/pg_textsearch/blob/v1.6.1/README.md)
+- [1.6.1 control](https://github.com/timescale/pg_textsearch/blob/v1.6.1/pg_textsearch.control)
+- [1.6.1 SQL](https://github.com/timescale/pg_textsearch/blob/v1.6.1/sql/pg_textsearch--1.6.1.sql)
+- [1.6.1 upgrade guide](https://github.com/timescale/pg_textsearch/blob/v1.6.1/UPGRADING.md)
+- [1.6.1 release](https://github.com/timescale/pg_textsearch/releases/tag/v1.6.1)
 
-`pg_textsearch` 1.6.0 通过 `bm25` 访问方法与 `<@>` 运算符，在 PostgreSQL 17–19 中提供 BM25 排序的文本检索。
+`pg_textsearch` 1.6.1 通过 `bm25` 访问方法与 `<@>` 运算符，在 PostgreSQL 17–19 中提供 BM25 排序的文本检索。
 
 ### 启用与查询
 
@@ -70,15 +70,15 @@ SELECT bm25_force_merge('docs_idx');
 
 `bm25` 访问方法名与 `pg_search`、`vchord_bm25` 等其他提供者冲突。RLS 隐藏行，但 BM25 语料统计仍反映全部索引行。超级用户可将 `pg_textsearch.allow_rls` 设为 off，拒绝新建或重建与 RLS 组合的索引；该设置不会禁用已有索引。
 
-### 升级到 1.6.0
+### 升级到 1.6.1
 
 安装匹配的库与 SQL 文件，重启 PostgreSQL，然后更新每个数据库：
 
 ```sql
-ALTER EXTENSION pg_textsearch UPDATE TO '1.6.0';
+ALTER EXTENSION pg_textsearch UPDATE TO '1.6.1';
 ```
 
-1.6.0 保持 1.5.1 的索引格式，并增加感知分区的评分函数。旧版涉及 HOT 链的并行构建可能遗漏行，中断的 VACUUM 也可能留下错误计数或位图。受影响的索引必须重建；升级二进制与 SQL 无法修复其内容。
+1.6.1 修复有序扫描、关联过滤及 RLS 下的评分复用，并修复并发 VACUUM 期间的独立评分和部分表达式索引的并行构建。从 1.6.0 升级无需 REINDEX。下述修复要求针对更早版本已受影响的索引。旧版涉及 HOT 链的并行构建可能遗漏行，中断的 VACUUM 也可能留下错误计数或位图。受影响的索引必须重建；升级二进制与 SQL 无法修复其内容。
 
 ```sql
 REINDEX INDEX docs_idx;

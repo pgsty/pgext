@@ -2,6 +2,9 @@
 
 来源：
 
+- [1.3.3 release](https://github.com/MobilityDB/MobilityDB/releases/tag/v1.3.3)
+- [mobilitydb--1.3.2--1.3.3.sql](https://github.com/MobilityDB/MobilityDB/blob/8c8e047114e05baccdcfadf00e08d42b45347a7f/mobilitydb/sql/mobilitydb--1.3.2--1.3.3.sql)
+
 - [1.3.2 发布说明](https://github.com/MobilityDB/MobilityDB/releases/tag/v1.3.2)
 - [1.3.1 至 1.3.2 SQL 迁移](https://github.com/MobilityDB/MobilityDB/blob/v1.3.2/mobilitydb/sql/mobilitydb--1.3.1--1.3.2.sql)
 - [MobilityDB v1.3.1 README](https://github.com/MobilityDB/MobilityDB/blob/v1.3.1/README.md)
@@ -11,7 +14,7 @@
 - [1.3.1 发布与升级说明](https://github.com/MobilityDB/MobilityDB/releases/tag/v1.3.1)
 - [1.3.0 至 1.3.1 SQL 迁移](https://github.com/MobilityDB/MobilityDB/blob/v1.3.1/mobilitydb/sql/mobilitydb--1.3.0--1.3.1.sql)
 
-`mobilitydb` 1.3.2 为 PostgreSQL 与 PostGIS 增加时态值和移动对象轨迹，可存储随时间变化的属性、还原指定时刻的位置，并为时空边界建立索引。1.3.2 修正了日期跨度集合的求交结果，并修复在 PostgreSQL 18.7 及同期小版本上的扩展安装问题。
+`mobilitydb` 1.3.3 为 PostgreSQL 与 PostGIS 增加时态值和移动对象轨迹，可存储随时间变化的属性、还原指定时刻的位置，并为时空边界建立索引。1.3.2 修正了日期跨度集合的求交结果，并修复在 PostgreSQL 18.7 及同期小版本上的扩展安装问题。
 
 ### 启用扩展
 
@@ -78,10 +81,12 @@ WHERE trip && stbox(
 
 ### 升级与安全边界
 
+1.3.3 修复 PostgreSQL 19 编译、时态聚合合并时未释放的内存、GiST 排除约束检查，以及位姿 x 坐标最大值计算。SQL 接口与 1.3.2 相同，所提供的升级脚本只推进扩展版本。
+
 安装新动态库与 SQL 文件后，在每个数据库执行更新：
 
 ```sql
-ALTER EXTENSION mobilitydb UPDATE TO '1.3.2';
+ALTER EXTENSION mobilitydb UPDATE TO '1.3.3';
 SELECT extversion FROM pg_extension WHERE extname = 'mobilitydb';
 ```
 

@@ -2,6 +2,10 @@
 
 来源：
 
+- [pg_lamina.control](https://github.com/justusepostgres/pg_lamina/blob/v0.3.1/pg_lamina.control)
+- [pg_lamina--0.3.0--0.3.1.sql](https://github.com/justusepostgres/pg_lamina/blob/v0.3.1/sql/pg_lamina--0.3.0--0.3.1.sql)
+- [README.md](https://github.com/justusepostgres/pg_lamina/blob/v0.3.1/README.md)
+
 - [README.md](https://github.com/justusepostgres/pg_lamina/blob/080005d7171bf22945f46cbe39250c901900c954/README.md)
 - [pg_lamina.control](https://github.com/justusepostgres/pg_lamina/blob/080005d7171bf22945f46cbe39250c901900c954/pg_lamina.control)
 - [Cargo.toml](https://github.com/justusepostgres/pg_lamina/blob/080005d7171bf22945f46cbe39250c901900c954/Cargo.toml)
@@ -50,3 +54,7 @@ ALTER EXTENSION pg_lamina UPDATE TO '0.3.0';
 ```
 
 升级会保留现有数据段。旧 pg_analytics/analytics 预发布镜像具有独立的兼容性边界，不能与正式版本化的 pg_lamina 安装混用。
+
+### 0.3.1 版本
+
+0.3.1 保留上述 PostgreSQL 17–19 接口与存储边界。提供的 0.3.0 到 0.3.1 脚本仅转换版本，不修改 SQL 对象。安装匹配的库和升级文件并按上游流程重启后，执行 `ALTER EXTENSION pg_lamina UPDATE TO '0.3.1'`。更早的安装必须具备完整受支持升级链；旧 README 示例只升级到 0.3.0。

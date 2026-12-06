@@ -2,22 +2,26 @@
 
 来源：
 
-- [Generated SQL packaging](https://github.com/craton-co/pg-bolt/blob/v0.2.0/Makefile)
+- [pg_bolt--0.2.0--0.2.1.sql](https://github.com/craton-co/pg-bolt/blob/a3eeedcccb54d33e9c09e41e7f31f2470a8aa25d/sql/pg_bolt--0.2.0--0.2.1.sql)
+- [pg_bolt--0.2.1--0.2.2.sql](https://github.com/craton-co/pg-bolt/blob/a3eeedcccb54d33e9c09e41e7f31f2470a8aa25d/sql/pg_bolt--0.2.1--0.2.2.sql)
+- [ipc.rs](https://github.com/craton-co/pg-bolt/blob/a3eeedcccb54d33e9c09e41e7f31f2470a8aa25d/src/ipc.rs)
 
-- [Release v0.2.0](https://github.com/craton-co/pg-bolt/releases/tag/v0.2.0)
-- [SQL bindings](https://github.com/craton-co/pg-bolt/blob/v0.2.0/src/lib.rs)
+- [Generated SQL packaging](https://github.com/craton-co/pg-bolt/blob/v0.2.2/Makefile)
 
-- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.0/README.md)
-- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.0/pg_bolt.control)
-- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.0/sql/pg_bolt--0.2.0.sql)
-- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.0/Cargo.toml)
-- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.0/LICENSE)
-- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.0/docs/SQL_API.md)
-- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.0/docs/CONFIGURATION.md)
-- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.0/docs/MVCC_AND_CACHE.md)
-- [Upgrade SQL](https://github.com/craton-co/pg-bolt/blob/v0.2.0/sql/pg_bolt--0.1.0--0.2.0.sql)
+- [Release v0.2.2](https://github.com/craton-co/pg-bolt/releases/tag/v0.2.2)
+- [SQL bindings](https://github.com/craton-co/pg-bolt/blob/v0.2.2/src/lib.rs)
 
-`pg_bolt` 0.2.0 在显式缓存的 Arrow 表上提供实验性 GPU 分析查询。源码通过 pgrx 0.19 声明 PostgreSQL 15–18 目标。上游 README 报告了主机及 CUDA 测试，但说明作者的 Windows 主机未执行真实 PostgreSQL pgrx 测试；兼容范围应理解为源码目标，不能视为生产环境已经验证。
+- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.2/README.md)
+- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.2/pg_bolt.control)
+- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.2/sql/pg_bolt--0.2.2.sql)
+- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.2/Cargo.toml)
+- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.2/LICENSE)
+- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.2/docs/SQL_API.md)
+- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.2/docs/CONFIGURATION.md)
+- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.2/docs/MVCC_AND_CACHE.md)
+- [Upgrade SQL](https://github.com/craton-co/pg-bolt/blob/v0.2.2/sql/pg_bolt--0.1.0--0.2.0.sql)
+
+`pg_bolt` 0.2.2 在显式缓存的 Arrow 表上提供实验性 GPU 分析查询。源码通过 pgrx 0.19 声明 PostgreSQL 15–18 目标。上游 README 报告了主机及 CUDA 测试，但说明作者的 Windows 主机未执行真实 PostgreSQL pgrx 测试；兼容范围应理解为源码目标，不能视为生产环境已经验证。
 
 ### 加载与查询快照
 
@@ -53,3 +57,11 @@ SELECT bolt.status();
 ### 0.2.0 版本
 
 本版增加多列 GROUP BY 及预聚合。`bolt.sync_delta(bolt_name, delta_sql)` 仍然执行显式查询，并把结果追加到缓存表，并非自动变更数据捕获。标签现在提供匹配的 0.2.0 安装 SQL，以及空的 0.1.0 至 0.2.0 升级脚本，但没有经过核实的 0.1.1 至 0.2.0 脚本。部署前应检查已安装版本和可用升级路径，不能假设每个 0.1.x 安装都可直接迁移。
+
+### 0.2.2 工作进程与加载修复
+
+0.2.2 修复共享内存客户端与分块流式加载路径，仍需遵守上述快照、权限及实验性运行时边界。部署匹配的库与 SQL 文件，并重启预加载工作进程。空的 0.2.0 到 0.2.1、0.2.1 到 0.2.2 脚本提供连续升级路径，不改变 SQL 对象。
+
+```sql
+ALTER EXTENSION pg_bolt UPDATE TO '0.2.2';
+```

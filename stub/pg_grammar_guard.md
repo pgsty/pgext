@@ -2,6 +2,8 @@
 
 Sources:
 
+- [CHANGELOG 0.5.0](https://github.com/Manuelreyesbravo/pg_grammar_guard/blob/v0.5.0/CHANGELOG.md)
+- [pg_grammar_guard--0.4.10--0.5.0.sql](https://github.com/Manuelreyesbravo/pg_grammar_guard/blob/v0.5.0/pg_grammar_guard--0.4.10--0.5.0.sql)
 - [README.md](https://api.pgxn.org/src/pg_grammar_guard/pg_grammar_guard-0.4.10/README.md)
 - [pg_grammar_guard.control](https://api.pgxn.org/src/pg_grammar_guard/pg_grammar_guard-0.4.10/pg_grammar_guard.control)
 - [CHANGELOG.md](https://api.pgxn.org/src/pg_grammar_guard/pg_grammar_guard-0.4.10/CHANGELOG.md)
@@ -27,3 +29,11 @@ SELECT grammar_guard.grammar_for_json(ARRAY[
 ### Current Compatibility
 
 Version 0.4.10 updates documentation and tested compatibility without changing SQL objects. Upstream records PostgreSQL 11–19 coverage. The supplied 0.4.9-to-0.4.10 SQL update advances the extension version only; keep the earlier role and dependency requirements above.
+
+### Upgrading to 0.5.0
+
+Upstream 0.5.0 limits whitespace between generated grammar tokens and grants schema usage on `grammar_guard` to all roles. Existing watch fingerprints remain valid.
+
+```sql
+ALTER EXTENSION pg_grammar_guard UPDATE TO '0.5.0';
+```

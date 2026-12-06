@@ -2,6 +2,8 @@
 
 来源：
 
+- [CHANGELOG 0.4.5](https://github.com/Manuelreyesbravo/pg_agent_gate/blob/v0.4.5/CHANGELOG.md)
+- [pg_agent_gate--0.4.4--0.4.5.sql](https://github.com/Manuelreyesbravo/pg_agent_gate/blob/v0.4.5/sql/pg_agent_gate--0.4.4--0.4.5.sql)
 - [README](https://github.com/Manuelreyesbravo/pg_agent_gate/blob/v0.4.4/README.md)
 - [Control](https://github.com/Manuelreyesbravo/pg_agent_gate/blob/v0.4.4/pg_agent_gate.control)
 - [CHANGELOG](https://github.com/Manuelreyesbravo/pg_agent_gate/blob/v0.4.4/CHANGELOG.md)
@@ -56,3 +58,11 @@ ALTER EXTENSION pg_agent_gate UPDATE TO '0.4.4';
 ### 0.4.4 版本
 
 0.4.4 更新记录的版本号，不改变 0.4.3 的库行为或 SQL 对象。发行审核明确覆盖 PostgreSQL 18.7 与 19.0。防止后续角色成员关系变更的保护依赖 `shared_preload_libraries`，仅在角色级会话预加载无法在其他会话中提供这一保证。
+
+### 升级到 0.4.5
+
+上游 0.4.5 修复了跨会话的代理角色权限检查和写入额度计数。安装新版动态库后，如果已在 `shared_preload_libraries` 中预加载该库，请重启 PostgreSQL，再逐库执行 SQL 升级。维护任务若会运行代理角色拥有的函数，也需复查。
+
+```sql
+ALTER EXTENSION pg_agent_gate UPDATE TO '0.4.5';
+```

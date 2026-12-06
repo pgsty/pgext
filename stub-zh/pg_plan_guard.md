@@ -2,6 +2,8 @@
 
 来源：
 
+- [CHANGELOG 1.2.0](https://github.com/Manuelreyesbravo/pg_plan_guard/blob/v1.2.0/CHANGELOG.md)
+- [pg_plan_guard--1.1.12--1.2.0.sql](https://github.com/Manuelreyesbravo/pg_plan_guard/blob/v1.2.0/pg_plan_guard--1.1.12--1.2.0.sql)
 - [README.md](https://api.pgxn.org/src/pg_plan_guard/pg_plan_guard-1.1.12/README.md)
 - [pg_plan_guard.control](https://api.pgxn.org/src/pg_plan_guard/pg_plan_guard-1.1.12/pg_plan_guard.control)
 - [CHANGELOG.md](https://api.pgxn.org/src/pg_plan_guard/pg_plan_guard-1.1.12/CHANGELOG.md)
@@ -45,3 +47,11 @@ SELECT * FROM plan_guard.status WHERE state <> 'ok';
 ### 当前兼容性
 
 1.1.12 更新文档及已测试的兼容性，不改变 SQL 对象。上游记录的范围为 PostgreSQL 19.0。提供的 1.1.11 至 1.1.12 SQL 升级只推进扩展版本，上述角色权限与依赖要求继续适用。
+
+### 升级到 1.2.0
+
+上游 1.2.0 的 `capture()` 支持参数化语句，`verify()` 检查其通用计划。应用使用预备语句时，请用应用实际提交的参数化形式采集计划。
+
+```sql
+ALTER EXTENSION pg_plan_guard UPDATE TO '1.2.0';
+```

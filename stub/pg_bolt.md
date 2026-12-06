@@ -2,22 +2,26 @@
 
 Sources:
 
-- [Generated SQL packaging](https://github.com/craton-co/pg-bolt/blob/v0.2.0/Makefile)
+- [pg_bolt--0.2.0--0.2.1.sql](https://github.com/craton-co/pg-bolt/blob/a3eeedcccb54d33e9c09e41e7f31f2470a8aa25d/sql/pg_bolt--0.2.0--0.2.1.sql)
+- [pg_bolt--0.2.1--0.2.2.sql](https://github.com/craton-co/pg-bolt/blob/a3eeedcccb54d33e9c09e41e7f31f2470a8aa25d/sql/pg_bolt--0.2.1--0.2.2.sql)
+- [ipc.rs](https://github.com/craton-co/pg-bolt/blob/a3eeedcccb54d33e9c09e41e7f31f2470a8aa25d/src/ipc.rs)
 
-- [Release v0.2.0](https://github.com/craton-co/pg-bolt/releases/tag/v0.2.0)
-- [SQL bindings](https://github.com/craton-co/pg-bolt/blob/v0.2.0/src/lib.rs)
+- [Generated SQL packaging](https://github.com/craton-co/pg-bolt/blob/v0.2.2/Makefile)
 
-- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.0/README.md)
-- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.0/pg_bolt.control)
-- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.0/sql/pg_bolt--0.2.0.sql)
-- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.0/Cargo.toml)
-- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.0/LICENSE)
-- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.0/docs/SQL_API.md)
-- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.0/docs/CONFIGURATION.md)
-- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.0/docs/MVCC_AND_CACHE.md)
-- [Upgrade SQL](https://github.com/craton-co/pg-bolt/blob/v0.2.0/sql/pg_bolt--0.1.0--0.2.0.sql)
+- [Release v0.2.2](https://github.com/craton-co/pg-bolt/releases/tag/v0.2.2)
+- [SQL bindings](https://github.com/craton-co/pg-bolt/blob/v0.2.2/src/lib.rs)
 
-`pg_bolt` 0.2.0 is an experimental GPU analytical-query extension over explicitly cached Arrow tables. Its source targets PostgreSQL 15–18 through pgrx 0.19. The upstream README reports host and CUDA testing but says live PostgreSQL pgrx tests were not run on the author's Windows host; treat compatibility as a declared source target, not validated production readiness.
+- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.2/README.md)
+- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.2/pg_bolt.control)
+- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.2/sql/pg_bolt--0.2.2.sql)
+- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.2/Cargo.toml)
+- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.2/LICENSE)
+- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.2/docs/SQL_API.md)
+- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.2/docs/CONFIGURATION.md)
+- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.2/docs/MVCC_AND_CACHE.md)
+- [Upgrade SQL](https://github.com/craton-co/pg-bolt/blob/v0.2.2/sql/pg_bolt--0.1.0--0.2.0.sql)
+
+`pg_bolt` 0.2.2 is an experimental GPU analytical-query extension over explicitly cached Arrow tables. Its source targets PostgreSQL 15–18 through pgrx 0.19. The upstream README reports host and CUDA testing but says live PostgreSQL pgrx tests were not run on the author's Windows host; treat compatibility as a declared source target, not validated production readiness.
 
 ### Load and Query a Snapshot
 
@@ -53,3 +57,11 @@ The source is Apache-2.0, while the linked craton-bolt dependency is AGPL-3.0-on
 ### Version 0.2.0
 
 The release adds multi-column GROUP BY with preaggregation. `bolt.sync_delta(bolt_name, delta_sql)` still executes an explicit query and appends its rows to the cached table; it is not automatic change-data capture. The tag now supplies matching 0.2.0 installation SQL and an empty 0.1.0-to-0.2.0 update. It does not supply a reviewed 0.1.1-to-0.2.0 script. Check the installed version and available update paths before deployment; do not assume every 0.1.x installation has a direct migration.
+
+### 0.2.2 Worker and Loading Fixes
+
+Version 0.2.2 fixes the shared-memory client and chunked streaming load path. Keep the snapshot, permissions and experimental-runtime boundaries above. Deploy matching library and SQL files and restart preloaded workers. Empty 0.2.0-to-0.2.1 and 0.2.1-to-0.2.2 scripts provide the chained update path without changing SQL objects.
+
+```sql
+ALTER EXTENSION pg_bolt UPDATE TO '0.2.2';
+```

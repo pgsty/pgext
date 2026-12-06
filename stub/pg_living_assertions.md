@@ -2,6 +2,8 @@
 
 Sources:
 
+- [CHANGELOG 0.5.12](https://github.com/Manuelreyesbravo/pg_living_assertions/blob/v0.5.12/CHANGELOG.md)
+- [pg_living_assertions--0.5.11--0.5.12.sql](https://github.com/Manuelreyesbravo/pg_living_assertions/blob/v0.5.12/pg_living_assertions--0.5.11--0.5.12.sql)
 - [README.md](https://api.pgxn.org/src/pg_living_assertions/pg_living_assertions-0.5.11/README.md)
 - [pg_living_assertions.control](https://api.pgxn.org/src/pg_living_assertions/pg_living_assertions-0.5.11/pg_living_assertions.control)
 - [CHANGELOG.md](https://api.pgxn.org/src/pg_living_assertions/pg_living_assertions-0.5.11/CHANGELOG.md)
@@ -32,3 +34,11 @@ Version 0.5.10 evaluates a check in a temporary `SECURITY DEFINER` function owne
 ### Current Compatibility
 
 Version 0.5.11 updates documentation and tested compatibility without changing SQL objects. Upstream records PostgreSQL 11–19 coverage. The supplied 0.5.10-to-0.5.11 SQL update advances the extension version only; keep the earlier role and dependency requirements above.
+
+### Upgrading to 0.5.12
+
+With upstream 0.5.12, `retire()` raises an error when the given name has no active assertion. Automation that treats an already retired name as a successful operation needs to handle this case.
+
+```sql
+ALTER EXTENSION pg_living_assertions UPDATE TO '0.5.12';
+```

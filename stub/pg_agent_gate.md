@@ -2,6 +2,8 @@
 
 Sources:
 
+- [CHANGELOG 0.4.5](https://github.com/Manuelreyesbravo/pg_agent_gate/blob/v0.4.5/CHANGELOG.md)
+- [pg_agent_gate--0.4.4--0.4.5.sql](https://github.com/Manuelreyesbravo/pg_agent_gate/blob/v0.4.5/sql/pg_agent_gate--0.4.4--0.4.5.sql)
 - [README](https://github.com/Manuelreyesbravo/pg_agent_gate/blob/v0.4.4/README.md)
 - [Control](https://github.com/Manuelreyesbravo/pg_agent_gate/blob/v0.4.4/pg_agent_gate.control)
 - [CHANGELOG](https://github.com/Manuelreyesbravo/pg_agent_gate/blob/v0.4.4/CHANGELOG.md)
@@ -56,3 +58,11 @@ The 0.4.1 to 0.4.3 migration changes no schema objects. Older upgrade paths stil
 ### Version 0.4.4
 
 Release 0.4.4 changes the recorded version without changing the 0.4.3 library behavior or SQL objects. Its release review qualifies PostgreSQL 18.7 and 19.0. The protection against later role membership changes requires `shared_preload_libraries`; role-level session preload alone does not enforce that guarantee across other sessions.
+
+### Upgrading to 0.4.5
+
+Upstream 0.4.5 fixes enforcement of agent privileges across sessions and accounting for write budgets. After installing the new library, restart PostgreSQL if it is in `shared_preload_libraries`, then apply the SQL update in each database. Review maintenance jobs that run functions owned by an agent role.
+
+```sql
+ALTER EXTENSION pg_agent_gate UPDATE TO '0.4.5';
+```

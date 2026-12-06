@@ -2,6 +2,10 @@
 
 Sources:
 
+- [pg_lamina.control](https://github.com/justusepostgres/pg_lamina/blob/v0.3.1/pg_lamina.control)
+- [pg_lamina--0.3.0--0.3.1.sql](https://github.com/justusepostgres/pg_lamina/blob/v0.3.1/sql/pg_lamina--0.3.0--0.3.1.sql)
+- [README.md](https://github.com/justusepostgres/pg_lamina/blob/v0.3.1/README.md)
+
 - [README.md](https://github.com/justusepostgres/pg_lamina/blob/080005d7171bf22945f46cbe39250c901900c954/README.md)
 - [pg_lamina.control](https://github.com/justusepostgres/pg_lamina/blob/080005d7171bf22945f46cbe39250c901900c954/pg_lamina.control)
 - [Cargo.toml](https://github.com/justusepostgres/pg_lamina/blob/080005d7171bf22945f46cbe39250c901900c954/Cargo.toml)
@@ -50,3 +54,7 @@ ALTER EXTENSION pg_lamina UPDATE TO '0.3.0';
 ```
 
 The upgrade preserves existing segments. Legacy pg_analytics/analytics prerelease images are a separate compatibility boundary and must not be treated as interchangeable with versioned pg_lamina installations.
+
+### Version 0.3.1
+
+Release 0.3.1 retains the PostgreSQL 17–19 interface and storage boundaries above. The supplied 0.3.0-to-0.3.1 script is a version transition with no SQL object changes. After installing matching binaries and upgrade files and following the upstream restart procedure, use `ALTER EXTENSION pg_lamina UPDATE TO '0.3.1'`. Earlier installations must have the complete supported upgrade chain available; the older README example stops at 0.3.0.

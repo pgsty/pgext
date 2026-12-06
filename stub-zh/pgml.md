@@ -1,39 +1,40 @@
-
-
-
 ## 用法
 
-> [!WARNING] 该扩展缺乏维护
+来源：
 
-在所有集群节点上安装 `pgml` 扩展及 Python 依赖后，即可在 PostgreSQL 集群中启用 `pgml`。
+- [安装](https://github.com/postgresml/postgresml/blob/v2.10.0/pgml-cms/docs/open-source/pgml/developers/installation.md)
+- [模型训练](https://github.com/postgresml/postgresml/blob/v2.10.0/pgml-cms/docs/open-source/pgml/api/pgml.train.md)
+- [SQL 函数](https://github.com/postgresml/postgresml/blob/v2.10.0/pgml-extension/src/api.rs)
+- [扩展控制文件](https://github.com/postgresml/postgresml/blob/v2.10.0/pgml-extension/pgml.control)
+- [Pigsty 集群配置（英文）](https://pigsty.io/docs/pgsql/admin/patroni/#edit-config)
+- [Pigsty 集群配置（中文）](https://pigsty.cc/docs/pgsql/admin/patroni/#修改配置)
 
-使用 `patronictl` [修改集群配置](/docs/pgsql/admin/patroni/#修改配置)，将 `pgml` 添加到 `shared_preload_libraries` 中，并在 `pgml.venv` 中指定 `venv` 目录：
+### 启用扩展
+
+在每个可能承载查询的数据库节点上安装 `pgml` 及其 Python 依赖。在 Patroni 集群中，用 `patronictl` 将该库追加到 `shared_preload_libraries`，并将 `pgml.venv` 设为 Python 虚拟环境的绝对路径。保留集群已有的其他预加载库。
 
 ```yaml
-shared_preload_libraries: pgml, timescaledb, pg_stat_statements, auto_explain
+shared_preload_libraries: 'pg_stat_statements,pgml'
 pgml.venv: '/data/pgml'
 ```
 
-完成后，重启数据库集群，然后使用 SQL 命令创建扩展：
+重启 PostgreSQL 以加载动态库。在每个需要使用该扩展的数据库中启用扩展，并检查已加载的版本。
 
 ```sql
-CREATE EXTENSION vector;        -- 建议同时安装 pgvector！
-CREATE EXTENSION pgml;          -- 在当前数据库中创建 PostgresML
-SELECT pgml.version();          -- 打印 PostgresML 版本信息
+CREATE EXTENSION pgml;
+SELECT pgml.version();
 ```
 
-如果一切正常，应当看到类似如下的输出：
+### 训练分类模型
 
-```bash
-# create extension pgml;
-INFO:  Python version: 3.11.2 (main, Oct  5 2023, 16:06:03) [GCC 8.5.0 20210514 (Red Hat 8.5.0-18)]
-INFO:  Scikit-learn 1.3.0, XGBoost 2.0.0, LightGBM 4.1.0, NumPy 1.26.1
-CREATE EXTENSION
+PostgresML 2.10.0 自带手写数字数据集，包含训练样本和目标标签。首次调用 `pgml.train` 会创建项目，并为训练表建立快照。
 
-# SELECT pgml.version(); -- 打印 PostgresML 版本信息
- version
----------
- 2.7.8
+```sql
+SELECT * FROM pgml.load_dataset('digits');
+SELECT * FROM pgml.train(
+    project_name  => 'digit_classifier',
+    task          => 'classification',
+    relation_name => 'pgml.digits',
+    y_column_name => 'target'
+);
 ```
-
-一切就绪！更多详情请参阅 PostgresML 官方文档：https://postgresml.org/docs/guides/use-cases/

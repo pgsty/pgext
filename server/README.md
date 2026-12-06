@@ -18,21 +18,21 @@ pgext serve --site-url https://staging.example  # canonical/hreflang/sitemap 使
 
 ## 首页数字口径
 
-以下数字取自本地 `data` 库 **2026-11-23** 的快照。各实例的实时计数可通过 `GET /api/v1/meta` 查看。
+以下数字取自本地 `data` 库 **2026-12-06** 的快照。各实例的实时计数可通过 `GET /api/v1/meta` 查看。
 
 | 指标 | 当前值 | 计算口径 |
 | --- | ---: | --- |
-| 收录在册扩展 | 2,818 | `pgext.universe` 条目数 |
-| 已打包扩展 | 627 | Universe 中 `packaged = true` 的条目，包含 contrib 与保留条目 |
-| 矩阵软件包 | 457 | `pgext.pkg` 中处于活跃 PG/OS 目标的 `DISTINCT pkg` |
+| 收录在册扩展 | 2,888 | `pgext.universe` 条目数 |
+| 已打包扩展 | 632 | Universe 中 `packaged = true` 的条目，包含 contrib 与保留条目 |
+| 矩阵软件包 | 462 | `pgext.pkg` 中处于活跃 PG/OS 目标的 `DISTINCT pkg` |
 | Linux 目标 | 16 | `pgext.active_os` 条目；8 个系统版本 × 2 种架构（EL8 覆盖 PG 15–18） |
 | PG 大版本 | 5 | `pgext.active_pg` 条目；PG 15–19 |
-| 矩阵槽位 | 36,560 | `pgext.pkg` 中处于活跃 PG/OS 目标的记录数，包含 `AVAIL`、`MISS`、`N/A` |
+| 矩阵槽位 | 36,960 | `pgext.pkg` 中处于活跃 PG/OS 目标的记录数，包含 `AVAIL`、`MISS`、`N/A` |
 
-其中 31,969 个槽位为 `AVAIL`，1,044 个为 `MISS`，3,547 个为 `N/A`。
+其中 33,583 个槽位为 `AVAIL`，26 个为 `MISS`，3,351 个为 `N/A`。
 软件包族与扩展不是一一对应，contrib 随 PostgreSQL 交付，也不等于矩阵中的独立扩展包。
-首页“已打包”与筛选器使用同一 `packaged` 标记；基线 `pgext.extension` 的 627 个
-`available` 条目是另一口径，按包名归并后对应 520 个包族。
+首页“已打包”与筛选器使用同一 `packaged` 标记；基线 `pgext.extension` 的 632 个
+`available` 条目是另一口径，按包名归并后对应 525 个包族。
 
 首页从快照读取目录行数、`CountPackaged`、`CountPackages`、活跃 OS/PG 数量和 `CountBuildSlots`。
 浏览器在同一份 bootstrap 目录行上计算各项筛选计数。所有计数参与快照内容 ETag；仅矩阵统计变化也会

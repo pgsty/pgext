@@ -2,12 +2,14 @@
 
 Sources:
 
-- [README.md](https://github.com/Fell-x27/pg_cardano/blob/26333429cb1f81ec827f61a451c43889084f9544/README.md)
-- [Cargo.toml](https://github.com/Fell-x27/pg_cardano/blob/26333429cb1f81ec827f61a451c43889084f9544/Cargo.toml)
-- [pg_cardano.control](https://github.com/Fell-x27/pg_cardano/blob/26333429cb1f81ec827f61a451c43889084f9544/pg_cardano.control)
-- [LICENSE](https://github.com/Fell-x27/pg_cardano/blob/26333429cb1f81ec827f61a451c43889084f9544/LICENSE)
+- [1.2.2 release](https://github.com/cardano-community/pg_cardano/releases/tag/V1.2.2)
+- [README.md](https://github.com/cardano-community/pg_cardano/blob/8cec35778d439baaf6cc285d782db9b70dbf030d/README.md)
+- [Cargo.toml](https://github.com/cardano-community/pg_cardano/blob/8cec35778d439baaf6cc285d782db9b70dbf030d/Cargo.toml)
+- [pg_cardano.control](https://github.com/cardano-community/pg_cardano/blob/8cec35778d439baaf6cc285d782db9b70dbf030d/pg_cardano.control)
+- [LICENSE](https://github.com/cardano-community/pg_cardano/blob/8cec35778d439baaf6cc285d782db9b70dbf030d/LICENSE)
+- [pg_cardano--1.2.1--1.2.2.sql](https://github.com/cardano-community/pg_cardano/blob/8cec35778d439baaf6cc285d782db9b70dbf030d/sql/pg_cardano--1.2.1--1.2.2.sql)
 
-`pg_cardano` provides Cardano-oriented binary and cryptographic functions. The reviewed original repository still declares version 1.2.0 and now documents PostgreSQL 15–19 with pgrx 0.20.1. The community fork's 1.2.1 release is a separate source and does not change this revision's version.
+`pg_cardano` 1.2.2 provides Cardano-oriented binary and cryptographic functions from the cardano-community repository. This release documents PostgreSQL 15–19 and pgrx 0.20.1.
 
 ### Core Workflow
 
@@ -30,3 +32,12 @@ The API covers Base58 and Bech32 encoding/decoding, CBOR and JSONB conversion, B
 The simple CBOR conversion is intentionally lossy for some constructs. Use `cardano.cbor_decode_jsonb_ext` and `cardano.cbor_encode_jsonb_ext` with their documented typed JSON representation when structural preservation matters. Cryptographic functions do not provide key storage or access control; restrict sensitive inputs and application privileges separately.
 
 Select binaries matching the PostgreSQL major and CPU architecture. Check the actual installed SQL update paths before updating an existing database; the same source version on two forks is not evidence that their installation files are interchangeable.
+
+
+### 1.2.2 Verification Fixes
+
+The release tightens CIP-88 pool-key authorization, pool identifiers, nonce validation, COSE witnesses and signed-payload checks, while processing CBOR natively in this path. Recheck application expectations for previously accepted malformed registrations. Install matching binaries; the supplied 1.2.1-to-1.2.2 SQL transition has no object changes.
+
+```sql
+ALTER EXTENSION pg_cardano UPDATE TO '1.2.2';
+```

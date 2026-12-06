@@ -153,11 +153,11 @@ make PGURL='postgresql://postgres@%2Ftmp:5432/data' dump
 
 ### Phase 4: Validate and Load `pgext.doc`
 
-- Run the compatible Phase B pair lint when a bound run directory/manifest exists; otherwise perform the equivalent focused `lint_pair` checks from `bin/stub_phaseb.py`. The pair must have matching source URLs, code fences, inline identifiers, and heading levels, with no front matter, H1, placeholder, unclosed fence, or language inversion.
+- Run the compatible Phase B pair lint when a bound run directory/manifest exists. For a focused check, run `go run . gen lint --pair <name>`. The pair must have matching source URLs, code fences, inline identifiers, and heading levels, with no front matter, H1, placeholder, unclosed fence, or language inversion.
 - Check every official source URL, inspect the final stub diffs, run `git diff --check`, and run the loader tests:
 
 ```bash
-python3 -m unittest -v bin/test_stub_doc.py
+go test ./cli
 ```
 
 - Query `pgext.universe` and `pgext.doc` counts before loading. The loader synchronizes the entire Universe corpus, not only the new row: extra stub files merely warn and are excluded, but a missing or empty English/Chinese file for any Universe entry blocks the transaction.
