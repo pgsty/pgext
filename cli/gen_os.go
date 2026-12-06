@@ -81,7 +81,7 @@ func (g *OSGenerator) generateOSFrontmatter(osInfo *OSInfo, locale string) strin
 	if locale == "zh" {
 		desc = fmt.Sprintf("%s 的 PostgreSQL 扩展可用性", osInfo.Desc)
 	}
-	return fmt.Sprintf("---\ntitle: \"OS: %s\"\nlinkTitle: \"%s\"\ndescription: \"%s\"\nweight: %d\npage_width: full\n---\n\n",
+	return fmt.Sprintf("---\ntitle: \"OS: %s\"\nlinkTitle: \"%s\"\ndescription: \"%s\"\nweight: %d\npgext_generated: true\npage_width: full\n---\n\n",
 		osInfo.OS, osInfo.OS, desc, weight)
 }
 

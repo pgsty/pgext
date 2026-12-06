@@ -2,15 +2,13 @@
 .idea/
 *.iml
 .vscode/
-# Release artifacts (root only: a bare `dist/` pattern also swallows the
-# vendored theme's assets/third_party/bootstrap/dist/)
+# Release artifacts
 /dist/
 
 reports/
 research_notes/
 
-# Binary (root only: a bare `pgext` pattern also swallows the site's
-# layouts/_partials/pgext/ directory)
+# CLI binary
 /pgext
 
 # Build artifacts
@@ -55,6 +53,7 @@ AGENTS.md
 .code/
 public/
 resources/
+/.hugo_build.lock
 __pycache__/
 vars/
 

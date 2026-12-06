@@ -2,7 +2,7 @@
 
 ## Static catalog
 
-The sibling `~/pgsty/pgext.cloud` checkout owns the Hugo site at `ext.pgsty.com`. From this CLI checkout, `make gen` runs the current source generator. `pgext gen site` selects the destination with `-D, --dir`, then `PGEXT_SITE_DIR`, then the default checkout. Build with the site's Makefile and follow its `AGENTS.md` and `go.mod` for Hugo and OINK requirements and warning review.
+The sibling `~/pgsty/pgext.cloud` checkout owns the Hugo site at `doc.pgext.cloud`. From this CLI checkout, `make gen` runs the current source generator. `pgext gen site` selects the destination with `-D, --dir`, then `PGEXT_SITE_DIR`, then the default checkout. Build with the site's Makefile and follow its `AGENTS.md` and `go.mod` for Hugo and OINK requirements and warning review.
 
 Daily discovery and Universe/doc propagation run from `~/pgsty/pgext` using its catalog and bilingual stubs. Their PGEXT application checks target the Go service at `pgext.cloud`. Static-site generation is a separate maintenance task.
 

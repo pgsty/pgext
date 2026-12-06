@@ -173,9 +173,9 @@ func (g *ExtensionGenerator) generateExtensionIndexContent(extensions []*Extensi
 	extCount := len(extensions)
 
 	if isZh {
-		b.WriteString(fmt.Sprintf("---\ntitle: \"扩展列表\"\nbreadcrumb: false\npage_width: full\nsearch_exclude: true\ncomments: false\nweight: 900\n---\n\n共有 %d 个已打包的 PostgreSQL 扩展：\n\n", extCount))
+		b.WriteString(fmt.Sprintf("---\ntitle: \"扩展列表\"\nbreadcrumb: false\npage_width: full\nsearch_exclude: true\ncomments: false\nweight: 900\n---\n\n{{< pgext-guide-index >}}\n\n## 已打包扩展\n\n共有 %d 个已打包的 PostgreSQL 扩展：\n\n", extCount))
 	} else {
-		b.WriteString(fmt.Sprintf("---\ntitle: \"Extensions\"\nbreadcrumb: false\npage_width: full\nsearch_exclude: true\ncomments: false\nweight: 900\n---\n\nThere are %d packaged PostgreSQL extensions:\n\n", extCount))
+		b.WriteString(fmt.Sprintf("---\ntitle: \"Extensions\"\nbreadcrumb: false\npage_width: full\nsearch_exclude: true\ncomments: false\nweight: 900\n---\n\n{{< pgext-guide-index >}}\n\n## Packaged extensions\n\nThere are %d packaged PostgreSQL extensions:\n\n", extCount))
 	}
 
 	b.WriteString(g.generateExtensionIndexTable(extensions, isZh))

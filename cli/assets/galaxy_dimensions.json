@@ -1,0 +1,162 @@
+[
+  {
+    "key": "category",
+    "label": "Category",
+    "description": "Calibrated functional category"
+  },
+  {
+    "key": "language",
+    "label": "Language",
+    "description": "Primary implementation language"
+  },
+  {
+    "key": "license",
+    "label": "License",
+    "description": "License family"
+  },
+  {
+    "key": "extensionType",
+    "label": "Extension Type",
+    "description": "Normalized extension type from the catalog"
+  },
+  {
+    "key": "cloudVendor",
+    "label": "Cloud Vendor",
+    "description": "Cloud/vendor-only extension source"
+  },
+  {
+    "key": "kernelFork",
+    "label": "Kernel Fork",
+    "description": "PostgreSQL kernel fork or hosted variant"
+  },
+  {
+    "key": "repo",
+    "label": "Repository",
+    "description": "Distribution or ownership channel"
+  },
+  {
+    "key": "catalogStatus",
+    "label": "Catalog Status",
+    "description": "Packaged baseline or unpackaged extension"
+  },
+  {
+    "key": "packageAvailability",
+    "label": "Package Availability",
+    "description": "RPM and DEB packaging coverage"
+  },
+  {
+    "key": "binaryRepo",
+    "label": "Binary Repository",
+    "description": "Binary repository source and channel"
+  },
+  {
+    "key": "pgCoverage",
+    "label": "PG Major Coverage",
+    "description": "Number of supported PostgreSQL major versions"
+  },
+  {
+    "key": "starTier",
+    "label": "Star Tier",
+    "description": "GitHub star count tier"
+  },
+  {
+    "key": "watchTier",
+    "label": "Watch Tier",
+    "description": "GitHub watcher count tier"
+  },
+  {
+    "key": "forkTier",
+    "label": "Fork Tier",
+    "description": "GitHub fork count tier"
+  },
+  {
+    "key": "lastUpdated",
+    "label": "Last Updated Time",
+    "description": "Age bucket from the last recorded activity"
+  },
+  {
+    "key": "lastRelease",
+    "label": "Last Release Time",
+    "description": "Age bucket from the last recorded release"
+  },
+  {
+    "key": "contrib",
+    "label": "Contrib",
+    "description": "PostgreSQL contrib flag"
+  },
+  {
+    "key": "lead",
+    "label": "Lead",
+    "description": "Lead extension flag"
+  },
+  {
+    "key": "hasBin",
+    "label": "Has Binary",
+    "description": "Client binary flag"
+  },
+  {
+    "key": "hasLib",
+    "label": "Has Library",
+    "description": "Shared library flag"
+  },
+  {
+    "key": "needDdl",
+    "label": "Need DDL",
+    "description": "CREATE EXTENSION / DDL flag"
+  },
+  {
+    "key": "needLoad",
+    "label": "Need Load",
+    "description": "Preload or LOAD requirement"
+  },
+  {
+    "key": "trusted",
+    "label": "Trusted",
+    "description": "Trusted extension flag"
+  },
+  {
+    "key": "relocatable",
+    "label": "Relocatable",
+    "description": "Relocatability flag"
+  },
+  {
+    "key": "binaryMatrix",
+    "label": "Binary Matrix",
+    "description": "RPM/DEB version matrix coverage"
+  },
+  {
+    "key": "packageCoverage",
+    "label": "Package Coverage",
+    "description": "Available binary package slots across active PostgreSQL and OS targets"
+  },
+  {
+    "key": "dependencyBand",
+    "label": "Dependency Load",
+    "description": "How many extensions this extension requires"
+  },
+  {
+    "key": "dependentBand",
+    "label": "Dependent Gravity",
+    "description": "How many extensions depend on this extension"
+  },
+  {
+    "key": "schemaModel",
+    "label": "Schema Model",
+    "description": "Declared schema behavior"
+  },
+  {
+    "key": "pgrx",
+    "label": "PGRX Version",
+    "description": "pgrx framework version used by the extension"
+  },
+  {
+    "key": "pgxn",
+    "label": "PGXN Presence",
+    "description": "PGXN catalog presence signal"
+  },
+  {
+    "key": "sourceArchive",
+    "label": "PGEXT Build Support",
+    "description": "Build support for RPM and DEB"
+  }
+]

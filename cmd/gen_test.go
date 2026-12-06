@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/spf13/cobra"
 )
@@ -329,5 +330,56 @@ func TestPublishSiteKeepsExistingPagesOnInvalidDestination(t *testing.T) {
 		if err != nil || string(got) != want {
 			t.Fatalf("%s = %q, %v", name, got, err)
 		}
+	}
+}
+
+func TestFullSitePrunesOnlyMarkedDetails(t *testing.T) {
+	root, stage := t.TempDir(), t.TempDir()
+	for _, dir := range []string{root, stage} {
+		if err := os.MkdirAll(filepath.Join(dir, "content", "e"), 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	put := func(dir, name, body string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(dir, "content", "e", name), []byte(body), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	marked := "---\npgext_generated: true\n---\n"
+	put(stage, "current.md", marked)
+	put(root, "retired.zh.md", marked)
+	put(root, "editorial.md", "---\ntitle: Notes\n---\npgext_generated: true\n")
+	if err := publishCatalogSite(stage, root); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "content/e/retired.zh.md")); !os.IsNotExist(err) {
+		t.Fatalf("obsolete generated translation remains: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "content/e/editorial.md")); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestStageSiteInputsCompletesPartialDestination(t *testing.T) {
+	source, root, stage := t.TempDir(), t.TempDir(), t.TempDir()
+	files := fstest.MapFS{}
+	for _, name := range []string{"hugo.yaml", "go.mod", "go.sum", "Makefile", "LICENSE", "README.md", "content/about.md", "assets/css/site.css", "data/home/en.yaml", "layouts/index.html", "static/CNAME"} {
+		files[name] = &fstest.MapFile{Data: []byte("from source")}
+	}
+	if err := os.CopyFS(source, files); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "hugo.yaml"), []byte("local settings"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := stageSiteInputs(stage, root, source); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(stage, "hugo.yaml")); !os.IsNotExist(err) {
+		t.Fatalf("existing config staged for replacement: %v", err)
+	}
+	if body, err := os.ReadFile(filepath.Join(stage, "layouts/index.html")); err != nil || string(body) != "from source" {
+		t.Fatalf("missing home layout: %q, %v", body, err)
 	}
 }

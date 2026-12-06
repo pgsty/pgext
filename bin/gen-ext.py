@@ -847,7 +847,7 @@ To add the required PGDG / PIGSTY upstream repository, use:
 pig repo add pgsql -u   # add PGDG + Pigsty repo and update cache (leave existing repos)
 ```
 
-[**Install**](https://ext.pgsty.com/usage/install) this extension with:
+[**Install**](https://pigsty.io/docs/pgsql/ext/install/) this extension with:
 
 ```bash
 pig ext install {ext.name}; # install by extension name, for the current active PG version
@@ -856,7 +856,7 @@ pig ext install {ext.pkg}; # install via package alias, for the active PG versio
 
 ```
 
-[**Create**](https://ext.pgsty.com/usage/create) this extension with:
+[**Create**](https://pigsty.io/docs/pgsql/ext/create/) this extension with:
 
 ```bash
 CREATE EXTENSION {ext.name}{cascade_schema};
@@ -887,7 +887,7 @@ shared_preload_libraries = '{ext.name}';  -- comma-separated list
 
         # Add CREATE section
         sections.append(f"""
-[**Create**](https://ext.pgsty.com/usage/create) this extension with:
+[**Create**](https://pigsty.io/docs/pgsql/ext/create/) this extension with:
 
 ```sql
 CREATE EXTENSION {ext.name}{cascade_schema};

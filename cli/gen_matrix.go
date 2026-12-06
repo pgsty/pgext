@@ -14,6 +14,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/jackc/pgx/v5"
 )
 
 //go:embed assets/matrix_standalone.css
@@ -22,8 +24,8 @@ var matrixStandaloneCSS string
 //go:embed assets/matrix_standalone.js
 var matrixStandaloneJS string
 
-const globalMatrixBaseURL = "https://pigsty.io/ext/e"
-const globalMatrixOSBaseURL = "https://pigsty.io/ext/os"
+const globalMatrixBaseURL = "https://doc.pgext.cloud/e"
+const globalMatrixOSBaseURL = "https://doc.pgext.cloud/os"
 
 // GlobalMatrixGenerator creates the cross-OS, cross-PG package matrix.
 type GlobalMatrixGenerator struct {
@@ -123,11 +125,11 @@ func (g *GlobalMatrixGenerator) buildMatrix(ctx context.Context) ([]*GlobalMatri
 		return nil, nil, nil, globalMatrixStats{}, err
 	}
 
-	pkgData, err := g.loadGlobalMatrixPackageData(ctx)
+	pkgData, err := loadGlobalMatrixPackageData(ctx, "pkg")
 	if err != nil {
 		return nil, nil, nil, globalMatrixStats{}, err
 	}
-	pgdgOnlyData, err := g.loadGlobalMatrixPGDGOnlyPackageData(ctx)
+	pgdgOnlyData, err := loadGlobalMatrixPackageData(ctx, "pkg_pgdg")
 	if err != nil {
 		return nil, nil, nil, globalMatrixStats{}, err
 	}
@@ -210,7 +212,8 @@ func (g *GlobalMatrixGenerator) loadGlobalMatrixRows(ctx context.Context) ([]*Gl
 	return result, rows.Err()
 }
 
-func (g *GlobalMatrixGenerator) loadGlobalMatrixPackageData(ctx context.Context) (map[string]map[string]map[int]*PkgInfo, error) {
+// Both projections use the catalog's actual binary package name at each coordinate.
+func loadGlobalMatrixPackageData(ctx context.Context, relation string) (map[string]map[string]map[int]*PkgInfo, error) {
 	query := `
 		WITH lead_packages AS (
 			SELECT DISTINCT e.pkg
@@ -219,93 +222,15 @@ func (g *GlobalMatrixGenerator) loadGlobalMatrixPackageData(ctx context.Context)
 			  AND (e.state IS NULL OR e.state <> 'not-ready')
 		)
 		SELECT p.pg, p.os, p.name, p.pkg, p.ext, p.state, p.org, p.version, p.count
-		FROM pgext.pkg p
+		FROM ` + pgx.Identifier{"pgext", relation}.Sanitize() + ` p
 		JOIN lead_packages lp ON lp.pkg = p.pkg
 		JOIN pgext.active_pg ap ON ap.pg = p.pg
 		JOIN pgext.os o ON o.os = p.os AND o.active
 		ORDER BY p.pkg, p.os, p.pg
 	`
-	return scanGlobalMatrixPkgRows(ctx, query, "load package matrix data")
-}
-
-func (g *GlobalMatrixGenerator) loadGlobalMatrixPGDGOnlyPackageData(ctx context.Context) (map[string]map[string]map[int]*PkgInfo, error) {
-	query := `
-		WITH lead_packages AS (
-			SELECT DISTINCT e.pkg
-			FROM pgext.extension e
-			WHERE e.lead = true
-			  AND (e.state IS NULL OR e.state <> 'not-ready')
-		),
-		base AS (
-			SELECT p.pg, p.os, p.name, p.pkg, p.ext, p.state::text AS state, o.os_type
-			FROM pgext.pkg p
-			JOIN lead_packages lp ON lp.pkg = p.pkg
-			JOIN pgext.active_pg ap ON ap.pg = p.pg
-			JOIN pgext.os o ON o.os = p.os AND o.active
-		),
-		candidates AS (
-			SELECT pg, os, pkg, ext, name, 1 AS pri FROM base
-			UNION ALL
-			SELECT pg, os, pkg, ext, regexp_replace(name, '-tsl$', ''), 2
-			FROM base
-			WHERE os_type = 'deb' AND name LIKE '%-tsl'
-			UNION ALL
-			SELECT pg, os, pkg, ext, format('postgresql-%s-%s', pg, replace(pkg, '_', '-')), 3
-			FROM base
-			WHERE os_type = 'deb'
-			UNION ALL
-			SELECT pg, os, pkg, ext, format('postgresql-%s-%s', pg, regexp_replace(replace(pkg, '_', '-'), '^pg-', '')), 4
-			FROM base
-			WHERE os_type = 'deb'
-			UNION ALL
-			SELECT pg, os, pkg, ext, format('%s_%s', replace(pkg, '-', '_'), pg), 3
-			FROM base
-			WHERE os_type = 'rpm'
-			UNION ALL
-			SELECT pg, os, pkg, ext, format('%s_%s', regexp_replace(replace(pkg, '-', '_'), '^pg_', ''), pg), 4
-			FROM base
-			WHERE os_type = 'rpm'
-		),
-		pgdg_bin AS (
-			SELECT b.pg, b.os, b.name, b.version, b.ver,
-			       COUNT(*) OVER (PARTITION BY b.pg, b.os, b.name) AS count
-			FROM pgext.bin b
-			JOIN pgext.repository r ON r.id = b.repo
-			WHERE r.org = 'pgdg'
-		),
-		pgdg_best AS (
-			SELECT DISTINCT ON (pg, os, name)
-			       pg, os, name, 'PGDG' AS org, version, ver, count
-			FROM pgdg_bin
-			ORDER BY pg, os, name, ver::pgext.version USING OPERATOR (pgext.>)
-		),
-		matches AS (
-			SELECT DISTINCT ON (c.pg, c.os, c.pkg)
-			       c.pg, c.os, c.pkg, c.name, c.pri, p.org, p.version, p.ver, p.count
-			FROM candidates c
-			JOIN pgdg_best p ON p.pg = c.pg AND p.os = c.os AND p.name = c.name
-			ORDER BY c.pg, c.os, c.pkg, c.pri, p.ver::pgext.version USING OPERATOR (pgext.>)
-		)
-		SELECT b.pg, b.os, COALESCE(m.name, b.name) AS name, b.pkg, b.ext,
-		       CASE
-		         WHEN COALESCE(m.count, 0) > 0 THEN 'AVAIL'
-		         WHEN b.state = 'N/A' THEN 'N/A'
-		         ELSE 'MISS'
-		       END AS state,
-		       CASE WHEN COALESCE(m.count, 0) > 0 THEN m.org ELSE NULL END AS org,
-		       CASE WHEN COALESCE(m.count, 0) > 0 THEN m.version ELSE NULL END AS version,
-		       COALESCE(m.count, 0) AS count
-		FROM base b
-		LEFT JOIN matches m ON m.pg = b.pg AND m.os = b.os AND m.pkg = b.pkg
-		ORDER BY b.pkg, b.os, b.pg
-	`
-	return scanGlobalMatrixPkgRows(ctx, query, "load PGDG-only package matrix data")
-}
-
-func scanGlobalMatrixPkgRows(ctx context.Context, query, label string) (map[string]map[string]map[int]*PkgInfo, error) {
 	rows, err := QueryContext(ctx, query)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", label, err)
+		return nil, fmt.Errorf("load pgext.%s matrix: %w", relation, err)
 	}
 	defer rows.Close()
 

@@ -246,12 +246,14 @@ make build                    # build the pgext binary
 
 ### Generate the static site
 
-The [Hugo site](https://github.com/pgsty/pgext.cloud) has its own checkout and build. Its root defaults to `~/pgsty/pgext.cloud`. Select another checkout with `-D, --dir` or the `PGEXT_SITE_DIR` environment variable. The command-line directory takes precedence.
+The Go generator in this repository writes bilingual extension pages, catalog CSVs, Galaxy data and the package matrix to the [Hugo checkout](https://github.com/pgsty/pgext.cloud). That repository owns the layouts and editorial content and builds [doc.pgext.cloud](https://doc.pgext.cloud/).
+
+The destination defaults to `~/pgsty/pgext.cloud`. Set `PGEXT_SITE_DIR` to change it or pass `-D, --dir` to override the environment. When generating into an empty directory, the CLI copies the Hugo inputs from the sibling site checkout. Use `--site-source` to select another source checkout.
 
 ```bash
 make gen                                 # run the generator from this CLI checkout
 pgext gen site -D ../pgext-preview        # pages, matrix downloads and catalog CSVs
-pgext gen page vector                    # one English detail page with its usage guide
+pgext gen page vector                    # English and Chinese detail pages for vector
 PGEXT_SITE_DIR=/tmp/preview pgext gen matrix
 ```
 

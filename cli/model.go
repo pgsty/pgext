@@ -97,7 +97,11 @@ func (e *Extension) GetSourceFilename() string {
 		return ""
 	}
 
-	source := strings.TrimSpace(e.Source.String)
+	return sourceFilename(e.Source.String)
+}
+
+func sourceFilename(raw string) string {
+	source := strings.TrimSpace(raw)
 	if source == "" {
 		return ""
 	}
@@ -113,7 +117,11 @@ func (e *Extension) GetSourceURL(region Region) string {
 		return ""
 	}
 
-	source := strings.TrimSpace(e.Source.String)
+	return sourceURL(e.Source.String, region)
+}
+
+func sourceURL(raw string, region Region) string {
+	source := strings.TrimSpace(raw)
 	if source == "" {
 		return ""
 	}

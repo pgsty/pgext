@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"syscall"
 
 	"pgext/cli"
@@ -96,7 +97,11 @@ func generateCatalogSite(cmd *cobra.Command, _ []string) error {
 	if err := errors.Join(failures...); err != nil {
 		return err
 	}
-	if err := cli.ExportSiteCSVs(ctx, filepath.Join(stage, "assets", "db")); err != nil {
+	if err := cli.ExportSiteData(ctx, stage); err != nil {
+		return err
+	}
+	source, _ := cmd.Flags().GetString("site-source")
+	if err := stageSiteInputs(stage, root, source); err != nil {
 		return err
 	}
 	if err := publishCatalogSite(stage, root); err != nil {
@@ -124,6 +129,13 @@ func publishCatalogSite(stage, root string) error {
 		return err
 	}
 	defer os.RemoveAll(backup)
+	save := func(rel string) error {
+		prev := filepath.Join(backup, rel)
+		if err := os.MkdirAll(filepath.Dir(prev), 0755); err != nil {
+			return err
+		}
+		return os.Link(filepath.Join(root, rel), prev)
+	}
 	var changed []string
 	err = filepath.WalkDir(stage, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil || entry.IsDir() {
@@ -140,11 +152,7 @@ func publishCatalogSite(stage, root string) error {
 			if err != nil || bytes.Equal(old, fresh) {
 				return err
 			}
-			saved := filepath.Join(backup, rel)
-			if err := os.MkdirAll(filepath.Dir(saved), 0755); err != nil {
-				return err
-			}
-			if err := os.Link(dst, saved); err != nil {
+			if err := save(rel); err != nil {
 				return err
 			}
 		} else if !errors.Is(err, fs.ErrNotExist) {
@@ -159,8 +167,52 @@ func publishCatalogSite(stage, root string) error {
 	if err != nil {
 		return err
 	}
+	removed := make(map[string]bool)
+	for _, subdir := range []string{"content/e", "content/os"} {
+		// Only a full run supplies these directories. Subcommands and site
+		// editorial pages never enter the deletion set.
+		if _, err := os.Stat(filepath.Join(stage, subdir)); errors.Is(err, fs.ErrNotExist) {
+			continue
+		} else if err != nil {
+			return err
+		}
+		entries, err := os.ReadDir(filepath.Join(root, subdir))
+		if err != nil {
+			return err
+		}
+		for _, entry := range entries {
+			if !entry.Type().IsRegular() || filepath.Ext(entry.Name()) != ".md" {
+				continue
+			}
+			rel := filepath.Join(subdir, entry.Name())
+			if _, err := os.Stat(filepath.Join(stage, rel)); err == nil {
+				continue
+			} else if !errors.Is(err, fs.ErrNotExist) {
+				return err
+			}
+			data, err := os.ReadFile(filepath.Join(root, rel))
+			if err != nil {
+				return err
+			}
+			if !generatedSitePage(data) {
+				continue
+			}
+			if err := save(rel); err != nil {
+				return err
+			}
+			changed = append(changed, rel)
+			removed[rel] = true
+		}
+	}
 	for i, rel := range changed {
-		if err := os.Rename(filepath.Join(stage, rel), filepath.Join(root, rel)); err != nil {
+		dst := filepath.Join(root, rel)
+		var err error
+		if removed[rel] {
+			err = os.Remove(dst)
+		} else {
+			err = os.Rename(filepath.Join(stage, rel), dst)
+		}
+		if err != nil {
 			failures := []error{err}
 			for _, previous := range changed[:i] {
 				dst := filepath.Join(root, previous)
@@ -174,4 +226,93 @@ func publishCatalogSite(stage, root string) error {
 		}
 	}
 	return nil
+}
+
+func generatedSitePage(data []byte) bool {
+	header, _, ok := bytes.Cut(data, []byte("\n---\n"))
+	if !ok || !bytes.HasPrefix(header, []byte("---\n")) {
+		return false
+	}
+	for _, field := range bytes.Split(header, []byte{'\n'}) {
+		if bytes.Equal(field, []byte("pgext_generated: true")) {
+			return true
+		}
+	}
+	return false
+}
+
+// Fill missing build inputs from the maintained site. A hugo.yaml alone does
+// not make a partial checkout buildable. Existing editorial files take precedence.
+func stageSiteInputs(stage, root, source string) error {
+	if source == "" {
+		cliRoot, err := cli.SourceDir()
+		if err != nil {
+			return err
+		}
+		source = filepath.Join(filepath.Dir(cliRoot), "pgext.cloud")
+		if _, err := os.Stat(filepath.Join(source, "hugo.yaml")); errors.Is(err, fs.ErrNotExist) {
+			// A standalone site checkout can supply its own inputs.
+			source = root
+		}
+	}
+	source, err := cli.ExpandDir(source)
+	if err != nil {
+		return err
+	}
+	if _, err := os.Stat(filepath.Join(source, "hugo.yaml")); err != nil {
+		return fmt.Errorf("locate site inputs (use --site-source to select the pgext.cloud checkout): %w", err)
+	}
+	for _, input := range []string{"hugo.yaml", "go.mod", "go.sum", "Makefile", "LICENSE", "README.md", "assets", "content", "data", "layouts", "static"} {
+		err := fs.WalkDir(os.DirFS(source), input, func(rel string, entry fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			switch rel {
+			case "assets/db", "static/matrix", "static/galaxy/data":
+				return fs.SkipDir
+			}
+			if strings.HasPrefix(entry.Name(), ".") {
+				if entry.IsDir() {
+					return fs.SkipDir
+				}
+				return nil
+			}
+			if entry.IsDir() {
+				return nil
+			}
+			dst := filepath.Join(stage, rel)
+			if _, err := os.Stat(dst); err == nil {
+				return nil
+			} else if !errors.Is(err, fs.ErrNotExist) {
+				return err
+			}
+			if info, err := os.Stat(filepath.Join(root, rel)); err == nil {
+				if !info.Mode().IsRegular() {
+					return fmt.Errorf("expected a site input file at %s", filepath.Join(root, rel))
+				}
+				return nil
+			} else if !errors.Is(err, fs.ErrNotExist) {
+				return err
+			}
+			if err := os.MkdirAll(filepath.Dir(dst), 0755); err != nil {
+				return err
+			}
+			data, err := os.ReadFile(filepath.Join(source, rel))
+			if err != nil {
+				return err
+			}
+			if filepath.Ext(rel) == ".md" && generatedSitePage(data) {
+				return nil
+			}
+			return os.WriteFile(dst, data, 0644)
+		})
+		if err != nil {
+			return fmt.Errorf("stage site input %s: %w", input, err)
+		}
+	}
+	return nil
+}
+
+func init() {
+	genSiteCmd.Flags().String("site-source", "", "Hugo checkout supplying layouts and editorial content for a new destination")
 }

@@ -18,8 +18,9 @@ import (
 )
 
 var (
-	genDir         string
-	genPageStubDir string
+	genDir                string
+	genPageStubDir        string
+	genPageChineseStubDir string
 )
 
 // genCmd represents the gen command.
@@ -246,17 +247,10 @@ If no extension names are provided, generates pages for all extensions.`,
 			if err := os.MkdirAll(extDir, 0755); err != nil {
 				return fmt.Errorf("failed to create output directory: %w", err)
 			}
-			stubDir, err := cli.SourceStubDir(genPageStubDir, "stub")
-			if err != nil {
-				return err
-			}
-			exts, err := selectExtensions(cache, args)
-			if err != nil {
-				return err
-			}
 			generator := cli.NewExtensionGenerator(cache, extDir)
-			generator.StubDir = stubDir
-			return generateExtensionPages(ctx, stubDir, exts, len(args) > 0, extDir, generator.GenerateExtensionPage)
+			generator.StubDir = genPageStubDir
+			generator.ChineseStubDir = genPageChineseStubDir
+			return generator.GenerateCatalogPages(ctx, args)
 		})(cmd, args)
 	},
 }
@@ -382,6 +376,8 @@ func init() {
 	}
 	genMatrixCmd.Flags().String("static-output", "", "Static asset directory (default: alongside the content output)")
 	genPageCmd.Flags().StringVar(&genPageStubDir, "stub-dir", "", "English usage sources (default: stub/ in the pgext source checkout)")
+
+	genPageCmd.Flags().StringVar(&genPageChineseStubDir, "stub-zh-dir", "", "Chinese usage sources (default: stub-zh/ in the pgext source checkout)")
 
 	genConfCmd.Flags().StringP("output", "o", "", "Output directory for configuration files (default: ~/pigsty/roles/node_id/vars)")
 	genConfCmd.Flags().BoolP("dry-run", "n", false, "Perform a dry run without writing files")

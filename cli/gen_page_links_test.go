@@ -116,3 +116,33 @@ func TestProductOverviewLinksUseCanonicalLicenseAnchors(t *testing.T) {
 		})
 	}
 }
+
+func TestCatalogPageRequiresChineseSourceBeforeReplacingEnglish(t *testing.T) {
+	g := NewExtensionGenerator(&ExtensionCache{}, t.TempDir())
+	g.StubDir, g.ChineseStubDir = t.TempDir(), t.TempDir()
+	for dir, body := range map[string]string{g.StubDir: "## Usage\n\nEnglish text.\n", g.OutputDir: "Previous page.\n"} {
+		if err := os.WriteFile(filepath.Join(dir, "demo.md"), []byte(body), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	err := g.GenerateExtensionPage(t.Context(), &Extension{Name: "demo", Pkg: "demo"})
+	if err == nil || !strings.Contains(err.Error(), filepath.Join(g.ChineseStubDir, "demo.md")) {
+		t.Fatalf("missing Chinese source: %v", err)
+	}
+	data, err := os.ReadFile(filepath.Join(g.OutputDir, "demo.md"))
+	if err != nil || string(data) != "Previous page.\n" {
+		t.Fatalf("previous page = %q, %v", data, err)
+	}
+}
+
+func TestCatalogSourceLinksKeepIndividualFiles(t *testing.T) {
+	g := NewExtensionGenerator(&ExtensionCache{}, "")
+	g.Locale = DocsZH
+	ext := &Extension{Source: sql.NullString{String: "one.tar.gz https://example.org/notes.pdf", Valid: true}}
+	content := g.generateSourceSection(ext)
+	for _, link := range []string{"https://repo.pigsty.cc/ext/src/one.tar.gz", "https://example.org/notes.pdf"} {
+		if !strings.Contains(content, `link="`+link+`"`) {
+			t.Errorf("missing link %s: %s", link, content)
+		}
+	}
+}
