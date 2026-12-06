@@ -636,6 +636,7 @@ type PackageMapping struct {
 // GetConfigConstants returns all constant package definitions.
 func GetConfigConstants() *ConfigConstants {
 	const (
+		ivorySQL     = "ivorysql-$v{{ ' ivorysql-18-contrib' if pg_version | default(18) | int == 18 else '' }}"
 		commonInfra  = "nginx dnsmasq etcd haproxy vip-manager node-exporter keepalived-exporter pg-exporter pgbackrest-exporter redis-exporter redis valkey silo mcli openbao kes sow pig"
 		commonAddons = "grafana grafana-plugins grafana-victoriametrics-ds grafana-victorialogs-ds victoria-metrics victoria-logs victoria-traces vlogscli vmutils vector alertmanager"
 		commonExtra  = "blackbox-exporter nginx-exporter pev2 certbot python3-certbot-nginx docker-ce docker-compose-plugin duckdb restic juicefs vray grafana-infinity-ds"
@@ -710,7 +711,9 @@ func GetConfigConstants() *ConfigConstants {
 			{"openhalodb", "openhalodb-19", "openhalodb-19"},
 			{"openhalo-19", "openhalodb-19", "openhalodb-19"},
 			{"openhalo19", "openhalodb-19", "openhalodb-19"},
-			{"ivorysql", "ivorysql-$v ivorysql-$v-contrib", "ivorysql-$v ivorysql-$v-contrib"},
+			{"ivorysql", ivorySQL, ivorySQL},
+			{"ivorysql18", "ivorysql-18 ivorysql-18-contrib", "ivorysql-18 ivorysql-18-contrib"},
+			{"ivorysql19", "ivorysql-19", "ivorysql-19"},
 			{"babelfish", "babelfish-$v", "babelfish-$v"},
 			{"orioledb", "orioledb-$v", "orioledb-$v"},
 			{"pgedge", "pgedge-$v", "pgedge-$v"},
@@ -816,7 +819,6 @@ package_map:
   vlogs:                   "victoria-logs vlogscli vlagent"
   vtraces:                 "victoria-traces"
   tigerbeetle:             "tigerbeetle"
-  clickhouse:              "clickhouse-server clickhouse-client clickhouse-common-static"
 
   # legacy underscore exporter package names{{ range .Constants.InfraAliasMap }}
   {{ printf "%-24s" (printf "%s:" .Key) }} "{{ mapPkg . }}"{{ end }}

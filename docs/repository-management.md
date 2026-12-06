@@ -7,6 +7,12 @@ modules, release/architecture filters, mirrors and metadata have one source.
 These commands do not connect to PostgreSQL. The former `pgext repo` database
 inventory has moved to `pgext repo summary`.
 
+On EL 8–10, DNF priorities are 10 for `pigsty-pgsql`, 20 for `pigsty-infra`, and 40 for
+`pgdg-common` and the available stable PGDG major repositories. The distribution, EPEL
+and optional vendor repositories use DNF’s default of 99. The intranet repository uses 1
+when enabled. A site can set `meta.priority` to 15, 30 or 60 to insert its repository
+between these tiers. Lower numbers win when repositories carry the same RPM name.
+
 ## Commands
 
 | Command | Behavior |

@@ -67,6 +67,22 @@ func TestCatalogSelectionAndPlatformFiltering(t *testing.T) {
 	}
 }
 
+func TestEmbeddedRPMRepositoryPriorities(t *testing.T) {
+	catalog, err := DefaultCatalog("rpm")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{
+		"pigsty-local": "1", "pigsty-pgsql": "10", "pigsty-infra": "20",
+		"pgdg-common": "40", "pgdg15": "40", "pgdg16": "40", "pgdg17": "40", "pgdg18": "40", "pgdg19": "40",
+	}
+	for _, r := range catalog {
+		if got := r.Meta["priority"]; got != want[r.Name] {
+			t.Errorf("%s priority = %q, want %q", r.Name, got, want[r.Name])
+		}
+	}
+}
+
 func TestRenderMatchesPigstyPlatformRules(t *testing.T) {
 	for _, tt := range []struct {
 		platform, version, name, region, want string
@@ -77,14 +93,12 @@ func TestRenderMatchesPigstyPlatformRules(t *testing.T) {
 		{"el10.arm64", "10.1", "pgdg18", "default", "rhel-10.1-aarch64"},
 		{"el10.amd64", "10.1", "epel", "default", "/10z/Everything/x86_64/"},
 		{"el9.arm64", "9.6", "pigsty-pgsql", "china", "https://repo.pigsty.cc/yum/pgsql/el9.aarch64"},
-		{"el9.arm64", "9.6", "pgdg18", "china", "https://repo.pigsty.cc/yum/pgdg/18/redhat/rhel-9.6-aarch64"},
+		{"el9.arm64", "9.6", "pgdg18", "china", "baseurl=https://mirrors.cloud.tencent.com/postgresql/repos/yum/18/redhat/rhel-9.6-aarch64 https://repo.pigsty.cc/yum/pgdg/18/redhat/rhel-9.6-aarch64\n"},
 		{"u24.arm64", "", "base", "default", "http://ports.ubuntu.com/ubuntu-ports/ noble"},
 		{"u24.amd64", "", "base", "default", "https://mirrors.edge.kernel.org/ubuntu/ noble"},
 		{"d13.arm64", "", "docker", "default", "https://download.docker.com/linux/debian trixie stable"},
 		{"u26.amd64", "", "pgdg", "china", "https://mirrors.cloud.tencent.com/postgresql/repos/apt/ resolute-pgdg main"},
 		{"d12.amd64", "", "pigsty", "missing-region", "https://repo.pigsty.io/apt/pgsql/bookworm"},
-		{"d12.arm64", "", "clickhouse", "china", "https://mirrors.tuna.tsinghua.edu.cn/clickhouse/deb/ stable main\n"},
-		{"el10.arm64", "10.3", "clickhouse", "china", "baseurl=https://mirrors.aliyun.com/clickhouse/rpm/stable/ https://mirrors.tuna.tsinghua.edu.cn/clickhouse/rpm/stable/\n"},
 	} {
 		t.Run(tt.platform+tt.version+tt.name+tt.region, func(t *testing.T) {
 			p := testPlatform(t, tt.platform, tt.version)
@@ -137,7 +151,7 @@ repo_upstream:
     module: custom
     releases: [24]
     arch: [arm64]
-    baseurl: {default: 'https://example.org/apt ${distro_codename} main'}
+    baseurl: {default: 'mirror+https://example.org/mirrors.txt ${distro_codename} main'}
     meta: {signed-by: /etc/apt/keyrings/custom.asc}
 unrelated_pigsty_parameter: true
 `
@@ -146,7 +160,7 @@ unrelated_pigsty_parameter: true
 		t.Fatalf("override: %v %v", entries, err)
 	}
 	content, err := Render(entries[0], testPlatform(t, "u24.arm64", ""), RenderOptions{})
-	if err != nil || strings.Contains(content, "trusted=yes") || !strings.Contains(content, "arch=arm64 signed-by=/etc/apt/keyrings/custom.asc") {
+	if err != nil || !strings.Contains(content, "deb [arch=arm64 signed-by=/etc/apt/keyrings/custom.asc] mirror+https://example.org/mirrors.txt noble main\n") {
 		t.Fatalf("signature policy: %q %v", content, err)
 	}
 	entries, err = ParseCatalog([]byte(data+"\n"), "rpm")

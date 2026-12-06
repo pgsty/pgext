@@ -5,6 +5,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"pgext/cli/repo"
 )
 
 func TestPackagePatternUsesExtensionTemplates(t *testing.T) {
@@ -1427,6 +1429,26 @@ func TestPGDGChinaMirrorContract(t *testing.T) {
 	}
 }
 
+func TestGeneratedConfigOmitsRetiredClickHouseServer(t *testing.T) {
+	for family, rendered := range map[string]string{
+		"rpm": renderRPMTemplateForTest(t, "el9.x86_64", "el9"),
+		"deb": renderDEBTemplateForTest(t, "d12.x86_64", "d12"),
+	} {
+		repositories, err := repo.ParseCatalog([]byte(rendered), family)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, r := range repositories {
+			if r.Name == "clickhouse" || r.Module == "click" {
+				t.Errorf("%s config includes retired repository %q in module %q", family, r.Name, r.Module)
+			}
+		}
+		if alias := renderedPackageAliasValue(rendered, "clickhouse"); alias != "" {
+			t.Errorf("%s config includes retired clickhouse package alias %q", family, alias)
+		}
+	}
+}
+
 func TestDebTemplateRepoReleaseCompatibility(t *testing.T) {
 	deb := renderDEBTemplateForTest(t, "u24.x86_64", "u24")
 	required := []string{
@@ -1452,8 +1474,6 @@ func TestDebTemplateRepoReleaseCompatibility(t *testing.T) {
 		"name: kubernetes     ,description: 'Kubernetes'         ,module: kube    ,releases: [11,12,13,22,24,26]",
 		"name: gitlab-ee      ,description: 'Gitlab EE'          ,module: gitlab  ,releases: [11,12,13,22,24   ]",
 		"name: gitlab-ce      ,description: 'Gitlab CE'          ,module: gitlab  ,releases: [11,12,13,22,24   ]",
-		"name: clickhouse     ,description: 'ClickHouse'         ,module: click   ,releases: [11,12,13,22,24,26]",
-		"china: 'https://mirrors.tuna.tsinghua.edu.cn/clickhouse/deb/ stable main'",
 	}
 	for _, fragment := range required {
 		if !strings.Contains(deb, fragment) {
@@ -1637,5 +1657,16 @@ func TestPG19ConfigurationKeepsPG18DefaultGroups(t *testing.T) {
 				t.Fatal("retired PG14 alias was generated")
 			}
 		})
+	}
+}
+
+func TestVersionedIvorySQLPackageAliases(t *testing.T) {
+	for _, config := range []string{renderRPMTemplateForTest(t, "el8.aarch64", "el8"), renderDEBTemplateForTest(t, "u24.x86_64", "u24")} {
+		fields := strings.Join(strings.Fields(config), " ")
+		for _, alias := range []string{`ivorysql18: "ivorysql-18 ivorysql-18-contrib"`, `ivorysql19: "ivorysql-19"`} {
+			if !strings.Contains(fields, alias) {
+				t.Errorf("missing %s", alias)
+			}
+		}
 	}
 }
