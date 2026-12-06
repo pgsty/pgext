@@ -49,7 +49,7 @@ nfpms:
         {{- else }}{{ .Arch }}{{ end }}
       {{- end }}
     vendor: "PGSTY"
-    homepage: "https://ext.pgsty.com"
+    homepage: "https://pgext.cloud"
     maintainer: "Ruohang Feng <rh@vonng.com>"
     description: |
       PostgreSQL Extension Package Manager and CLI Tool
