@@ -23,6 +23,7 @@ var (
 	sourcePatchHeaderPattern = regexp.MustCompile(`^(Source|Patch)[0-9]*\s*:`)
 	sourceTarballVarPattern  = regexp.MustCompile(`(?m)^([A-Z_]*SOURCE_TARBALL)\s*[:?]?=`)
 	srcDirAssignPattern      = regexp.MustCompile(`(?m)^SRC_DIR\s*[:?]?=`)
+	minimumELPattern         = regexp.MustCompile(`(?m)^%if 0%\{\?rhel\} && 0%\{\?rhel\} < (\d+)\s*\n%\{error:`)
 )
 
 // A few catalog package identities differ from the native recipe names.
@@ -46,13 +47,36 @@ func recipeName(family, name string) string {
 	return name
 }
 
+func (ext *Extension) nativeRecipe(family string) string {
+	template := ext.DEB
+	if family == "rpm" {
+		template = ext.RPM
+	}
+	switch template {
+	case "pgedge-$v":
+		return "pgedge"
+	case "pgtde-$v":
+		return "pgtde"
+	case "h3-pg_$v":
+		return "h3-pg"
+	case "postgresbson_$v", "postgresql-$v-pgbson":
+		return "postgresbson"
+	case "pg_strom_$v":
+		return "pg_strom_6"
+	}
+	return recipeName(family, ext.Package)
+}
+
 func usesKitwareCMake(name string) bool {
 	return name == "graphblas" || name == "lagraph" || name == "pg_mooncake"
 }
 
-func recipePG(family, root, name string, recipe []byte) []int {
+// Pigsty's RPM Makefile conditionally adds majors on specified RHEL releases.
+var rpmConditionalPG = regexp.MustCompile(`\$\(if \$\(filter ([0-9 ]+),\$\(shell rpm -E %rhel\)\),([0-9 ]+)\)`)
+
+func recipePG(platform Platform, root, name string, recipe []byte) []int {
 	var raw string
-	if family == "deb" {
+	if platform.Family == "deb" {
 		if b, err := os.ReadFile(filepath.Join(root, name, "debian", "pgversions")); err == nil {
 			raw = string(b)
 		}
@@ -72,8 +96,15 @@ func recipePG(family, root, name string, recipe []byte) []int {
 		}
 	} else if b, err := os.ReadFile(filepath.Join(root, "Makefile")); err == nil {
 		pat := regexp.MustCompile(`(?m)^\s*\./build\s+` + regexp.QuoteMeta(name) + `\s+(?:debug\s+)?([0-9 ]+)`)
-		if m := pat.FindSubmatch(b); len(m) > 0 {
-			raw = string(m[1])
+		makefile := rpmConditionalPG.ReplaceAllStringFunc(string(b), func(expr string) string {
+			parts := rpmConditionalPG.FindStringSubmatch(expr)
+			if slices.Contains(strings.Fields(parts[1]), strings.TrimPrefix(platform.OS, "el")) {
+				return parts[2]
+			}
+			return ""
+		})
+		if m := pat.FindStringSubmatch(makefile); len(m) > 0 {
+			raw = m[1]
 		}
 	}
 	var out []int
@@ -214,7 +245,7 @@ func (e *Engine) buildEnv(pg int) []string {
 }
 
 func (e *Engine) make(ctx context.Context, j *Job, r *Result, w io.Writer) error {
-	if !j.standaloneKernel {
+	if !j.standaloneBuild {
 		for _, pg := range j.PG {
 			if _, err := os.Stat(e.Platform.PGConfig(pg)); err != nil {
 				return fmt.Errorf("PG%d development tools missing: %w", pg, err)
@@ -251,8 +282,8 @@ func (e *Engine) make(ctx context.Context, j *Job, r *Result, w io.Writer) error
 		}
 		var recipe string
 		buildPG := pg
-		if j.standaloneKernel {
-			buildPG = 0 // no PGXS flags or PG_CONFIG for a complete kernel
+		if j.Package == openHaloPackage {
+			buildPG = 0 // this recipe is fixed to PG19 and takes no selector
 		}
 		if e.Platform.Family == "rpm" {
 			recipe, err = e.makeRPM(ctx, j, buildPG, unit, out, r, w)
@@ -402,7 +433,9 @@ func (e *Engine) makeDEB(ctx context.Context, j *Job, pg int, unit, out string, 
 	if pg > 0 {
 		v := strconv.Itoa(pg)
 		args = append(args, "PG_VERSIONS="+v, "PG_MAJOR="+v)
-		env = append(env, "PG_VERSIONS="+v, "PG_SUPPORTED_VERSIONS="+v, "PG_CONFIG="+e.Platform.PGConfig(pg))
+		if !j.standaloneBuild {
+			env = append(env, "PG_VERSIONS="+v, "PG_SUPPORTED_VERSIONS="+v, "PG_CONFIG="+e.Platform.PGConfig(pg))
+		}
 		pv := filepath.Join(recipe, "debian", "pgversions")
 		if _, err := os.Stat(pv); err == nil {
 			if err := AtomicWrite(pv, []byte(v+"\n"), 0644); err != nil {

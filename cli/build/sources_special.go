@@ -1,6 +1,6 @@
 // Source bundle compatibility migrated from pgsty/pig (Apache-2.0).
 // Fallbacks for builds without a local recipe or catalog entry.
-// Aligned with pgsty/rpm and pgsty/deb on 2026-11-09.
+// Aligned with pgsty/rpm and pgsty/deb on 2026-12-06.
 package build
 
 var cloudberrySourceBundle = []string{
@@ -29,7 +29,7 @@ var SpecialSourceMapping = map[string][]string{
 	"cloudberry":        cloudberrySourceBundle,
 	"cloudberry-backup": {"apache-cloudberry-backup-2.2.0-incubating-src.tar.gz"},
 	"cloudberry-pxf":    cloudberryPXFSourceBundle,
-	"ivorysql":          {"ivorysql-5.6.tar.gz"},
+	"ivorysql":          {"ivorysql-6.0.tar.gz", "ivorysql-5.6.tar.gz"},
 	"babelfish":         {"babelfish-17-17.11-5.7.0.tar.gz", "babelfish-18-18.6-6.2.0.tar.gz"},
 	"babelfish-17":      {"babelfish-17-17.11-5.7.0.tar.gz"},
 	"babelfish-18":      {"babelfish-18-18.6-6.2.0.tar.gz"},
@@ -39,23 +39,23 @@ var SpecialSourceMapping = map[string][]string{
 	"orioledb-17":       orioledbSources("postgres-patches17_23.tar.gz"),
 	"orioledb-18":       orioledbSources("postgres-patches18_4.tar.gz"),
 	"agensgraph":        {"agensgraph-2.18.6.1.tar.gz"},
-	"polardb":           {"polardb-for-postgresql-17.11.1.0.tar.gz"},
+	"polardb":           {"polardb-for-postgresql-17.12.1.0.tar.gz"},
 	"polarstore":        {"polarstore-1.2.42-d0c5dc6.tar.gz"},
 	"zlog":              {"zlog-1.2.20.tar.gz"},
-	"pgedge":            pgedgeSources("postgresql-15.19.tar.gz", "postgresql-16.15.tar.gz", "postgresql-17.11.tar.gz", "postgresql-18.6.tar.gz"),
-	"pgedge-15":         pgedgeSources("postgresql-15.19.tar.gz"),
-	"pgedge-16":         pgedgeSources("postgresql-16.15.tar.gz"),
-	"pgedge-17":         pgedgeSources("postgresql-17.11.tar.gz"),
-	"pgedge-18":         pgedgeSources("postgresql-18.6.tar.gz"),
+	"pgedge":            pgedgeSources("postgresql-15.20.tar.gz", "postgresql-16.16.tar.gz", "postgresql-17.12.tar.gz", "postgresql-18.7.tar.gz"),
+	"pgedge-15":         pgedgeSources("postgresql-15.20.tar.gz"),
+	"pgedge-16":         pgedgeSources("postgresql-16.16.tar.gz"),
+	"pgedge-17":         pgedgeSources("postgresql-17.12.tar.gz"),
+	"pgedge-18":         pgedgeSources("postgresql-18.7.tar.gz"),
 	"hunspell":          {"hunspell-1.0.tar.gz"},
 	"libfq":             {"libfq-0.6.2.tar.gz"},
 	"pdu":               {"pdu-3.0.25.12+git20260822.345422f.tar.gz"},
-	"pgdog":             {"pgdog-0.1.63.tar.gz", "pgdog-0.1.63-vendor.tar.gz"},
+	"pgdog":             {"pgdog-0.1.66.tar.gz", "pgdog-0.1.66-vendor.tar.gz"},
 	"inchi":             {"inchi_1.07.5+dfsg.orig.tar.xz", "inchi_1.07.5+dfsg-1.dsc", "inchi_1.07.5+dfsg-1.debian.tar.xz"},
-	"graphblas":         {"graphblas-10.5.2.tar.gz"},
+	"graphblas":         {"graphblas-10.5.3.tar.gz"},
 	"lagraph":           {"lagraph-1.2.2.tar.gz"},
 	"rdkit": {
-		"rdkit-Release_2026_09_2.tar.gz",
+		"rdkit-Release_2026_09_3.tar.gz",
 		"better-enums-0.11.3-enum.h",
 		"RingDecomposerLib-1.1.3_rdkit.tar.gz",
 		"rdkit_202303.3.orig.tar.xz",
@@ -66,26 +66,25 @@ var SpecialSourceMapping = map[string][]string{
 	},
 	"onesparse": {
 		"onesparse-1.0.0.tar.gz",
-		"graphblas-10.5.2.tar.gz",
+		"graphblas-10.5.3.tar.gz",
 		"lagraph-1.2.2.tar.gz",
 	},
 
 	// Multi-version PostgreSQL source packages
 	"libpgfeutils": {
-		"postgresql-14.24.tar.gz",
-		"postgresql-15.19.tar.gz",
-		"postgresql-16.15.tar.gz",
-		"postgresql-17.11.tar.gz",
-		"postgresql-18.6.tar.gz",
+		"postgresql-15.20.tar.gz",
+		"postgresql-16.16.tar.gz",
+		"postgresql-17.12.tar.gz",
+		"postgresql-18.7.tar.gz",
 	},
 }
 
 func pgedgeSources(pgSources ...string) []string {
-	return append(pgSources, "spock-5.0.13.tar.gz", "lolor-1.2.3.tar.gz", "snowflake-2.6.0.tar.gz")
+	return append(pgSources, "spock-5.0.15.tar.gz", "lolor-1.2.3.tar.gz", "snowflake-2.6.1.tar.gz")
 }
 
 func orioledbSources(pgPatchSources ...string) []string {
-	return append(pgPatchSources, "orioledb-1.10.2.tar.gz")
+	return append(pgPatchSources, "orioledb-1.10.3.tar.gz")
 }
 
 // DocumentDB's prepare.sh consumes these in addition to its Makefile inputs.

@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import collections
 import csv
+import functools
 import hashlib
 import json
 import os
@@ -82,7 +83,7 @@ ALIAS_NOTES = {
 # support package only where an allowed consumer needs it.
 SUPPORT = {
     "rpm": [
-        ("graphblas", "graphblas", [], ["graphblas-10.5.0.tar.gz"], None, "graphblas"),
+        ("graphblas", "graphblas", [], ["graphblas-10.5.3.tar.gz"], None, "graphblas"),
         ("lagraph", "lagraph", [], ["lagraph-1.2.2.tar.gz"], None, "graphblas"),
         ("scws", "scws", [], ["scws-1.2.3.tar.bz2"], None, "zhparser"),
         ("libfq", "libfq", [], ["libfq-0.6.2.tar.gz"], None, "libfq"),
@@ -90,7 +91,7 @@ SUPPORT = {
             "libduckdb",
             "libduckdb",
             [],
-            ["libduckdb-1.5.5-amd64.tar.gz", "libduckdb-1.5.5-arm64.tar.gz"],
+            ["libduckdb-1.5.6-amd64.tar.gz", "libduckdb-1.5.6-arm64.tar.gz"],
             None,
             "libduckdb",
         ),
@@ -114,7 +115,7 @@ SUPPORT = {
             None,
             "babelfish",
         ),
-        ("zlog", "zlog", [], ["zlog-1.2.18.tar.gz"], None, "polarstore"),
+        ("zlog", "zlog", [], ["zlog-1.2.20.tar.gz"], None, "polarstore"),
         (
             "polarstore",
             "polarstore",
@@ -125,7 +126,7 @@ SUPPORT = {
         ),
     ],
     "deb": [
-        ("graphblas", "graphblas", [], ["graphblas-10.5.0.tar.gz"], None, "graphblas"),
+        ("graphblas", "graphblas", [], ["graphblas-10.5.3.tar.gz"], None, "graphblas"),
         ("lagraph", "lagraph", [], ["lagraph-1.2.2.tar.gz"], None, "graphblas"),
         ("scws", "scws", [], ["scws-1.2.3.tar.bz2"], None, "zhparser"),
         ("libfq", "libfq", [], ["libfq-0.6.2.tar.gz"], None, "libfq"),
@@ -133,7 +134,7 @@ SUPPORT = {
             "libduckdb",
             "libduckdb",
             [],
-            ["libduckdb-1.5.5-amd64.tar.gz", "libduckdb-1.5.5-arm64.tar.gz"],
+            ["libduckdb-1.5.6-amd64.tar.gz", "libduckdb-1.5.6-arm64.tar.gz"],
             None,
             "libduckdb",
         ),
@@ -165,7 +166,7 @@ SUPPORT = {
             None,
             "babelfish",
         ),
-        ("zlog", "zlog", [], ["zlog-1.2.18.tar.gz"], None, "polarstore"),
+        ("zlog", "zlog", [], ["zlog-1.2.20.tar.gz"], None, "polarstore"),
         (
             "polarstore",
             "polarstore",
@@ -520,7 +521,7 @@ DEB_SUPPORT_PRIMARY = {
 # a distinct upstream version) for each PostgreSQL major.  Keep them as one-PG
 # jobs so the build target and artifact guard can validate an exact package
 # set rather than trusting the final control file from a multi-target loop.
-DEB_SINGLE_PG_RECIPES = {"age", "babelfish", "orioledb", "pgedge", "pg_duckdb"}
+DEB_SINGLE_PG_RECIPES = {"age", "babelfish", "citus", "ivorysql", "orioledb", "pgedge", "pgtde", "pg_duckdb"}
 
 
 def run_text(argv: list[str], cwd: pathlib.Path | None = None) -> str:
@@ -723,6 +724,29 @@ def is_noarch(fmt: str, recipe: str, rpm_repo: pathlib.Path, deb_repo: pathlib.P
     return bool(arch_values) and set(arch_values) == {"all"}
 
 
+@functools.lru_cache(maxsize=None)
+def recipe_text(path: pathlib.Path) -> str:
+    return path.read_text() if path.is_file() else ""
+
+
+def recipe_majors(fmt: str, root: pathlib.Path, recipe: str, os_name: str) -> set[int] | None:
+    """Read literal build targets without evaluating any Make functions."""
+    if fmt == "deb":
+        raw = recipe_text(root / recipe / "debian" / "pgversions").strip()
+    else:
+        spec = recipe_text(root / "SPECS" / f"{recipe}.spec")
+        el = os_name.removeprefix("el")
+        guard = re.search(r"(?m)^%if 0%\{\?rhel\} && 0%\{\?rhel\} < (\d+)\s*\n%\{error:", spec)
+        if guard and int(el) < int(guard[1]):
+            return set()
+        line = re.search(rf"(?m)^\s*\./build {re.escape(recipe)} (?:debug )?([^\n]+)", recipe_text(root / "Makefile"))
+        if not line:
+            return None
+        raw = re.sub(r"\$\(if \$\(filter ([\d ]+),\$\(shell rpm -E %rhel\)\),([\d ]+)\)",
+                     lambda match: match[2] if el in match[1].split() else "", line[1].partition("#")[0]).strip()
+    return {int(n) for n in raw.split()} if re.fullmatch(r"\d+(?:\s+\d+)*", raw) else None
+
+
 def source_list(
     fmt: str,
     template: str,
@@ -730,10 +754,31 @@ def source_list(
     rows: list[dict[str, str]],
     pg_versions: list[int],
     platform: str,
+    source_root: pathlib.Path,
+    recipe_root: pathlib.Path,
 ) -> tuple[list[str], list[str]]:
     raw_values = sorted({row["source"].strip() for row in rows if row["source"].strip()})
     conflicts = raw_values if len(raw_values) > 1 else []
 
+    declared = list(dict.fromkeys(name for value in raw_values for name in value.split()))
+    # These DEBs each consume a single literal archive. The catalog also
+    # records RPM inputs or the archive for the last published binary.
+    if fmt == "deb" and recipe in {"first_last_agg", "pg_similarity", "pg_vectorsearch", "pgrdf"}:
+        makefile = recipe_text(recipe_root / recipe / "Makefile")
+        archive = re.search(r"(?m)^TARBALL\s*:=\s*([\w.+~-]+\.tar\.(?:gz|xz|bz2))\s*$", makefile)
+        if not archive:
+            raise ValueError(f"cannot resolve {recipe} source archive from its Makefile")
+        return [archive[1]], conflicts
+    if fmt == "rpm" and recipe == "pgrdf":
+        spec = recipe_text(recipe_root / "SPECS" / "pgrdf.spec")
+        version = re.search(r"(?m)^Version:\s*(\d+(?:\.\d+)*)\s*$", spec)
+        if not version or not re.search(r"(?m)^Source0:\s*%\{sname\}-%\{version\}\.tar\.gz\s*$", spec):
+            raise ValueError("cannot resolve pgrdf Source0 from its spec")
+        return [f"pgrdf-{version[1]}.tar.gz"], conflicts
+    if recipe == "citus":
+        versions = json.loads(rows[0].get("extra") or "{}").get("package_versions", {})
+        if versions:
+            return list(dict.fromkeys(f"citus-{versions[str(pg)]}.tar.gz" for pg in pg_versions)), conflicts
     if recipe == "age":
         sources = []
         if 17 in pg_versions and fmt == "deb":
@@ -742,82 +787,44 @@ def source_list(
             sources.append("age-PG18-v1.8.0-rc0.tar.gz")
         return sources, conflicts
     if recipe == "babelfish":
-        source_by_pg = {
-            17: "babelfish-17-17.10-5.7.0.tar.gz",
-            18: "babelfish-18-18.4-6.2.0.tar.gz",
-        }
-        return [source_by_pg[pg] for pg in pg_versions if pg in source_by_pg], conflicts
-    if recipe == "datasketches":
-        return [
-            "apache-datasketches-postgresql-1.7.0-src.tar.gz",
-            "apache-datasketches-cpp-5.2.0-src.tar.gz",
-        ], conflicts
-    if recipe == "duckdb_fdw":
-        return [
-            "duckdb_fdw-2.0.1+git20260529.9354241.tar.gz",
-            "duckdb-1.5.5-headers.tar.gz",
-        ], conflicts
-    if recipe == "etcd_fdw":
-        return ["etcd_fdw-0.0.1.tar.gz", "wrappers-0.6.2.tar.gz"], conflicts
+        return [name for pg in pg_versions for name in declared if name.startswith(f"babelfish-{pg}-")], conflicts
     if recipe == "orioledb":
-        source_by_pg = {
-            16: "postgres-patches16_47.tar.gz",
-            17: "postgres-patches17_20.tar.gz",
-            18: "postgres-patches18_1.tar.gz",
-        }
-        return ["orioledb-beta16.tar.gz"] + [
-            source_by_pg[pg] for pg in pg_versions if pg in source_by_pg
-        ], conflicts
-    if recipe == "pg_ducklake":
-        return ["pg_ducklake-1.0.2.tar.gz", "CRoaring-4.7.1-amalgamation.tar.gz"], conflicts
+        return [name for name in declared if name.startswith("orioledb-") or
+                any(name.startswith(f"postgres-patches{pg}_") for pg in pg_versions)], conflicts
     if recipe == "pg_net":
         legacy = platform.startswith(("el8.", "el9.")) if fmt == "rpm" else platform.startswith("u22.")
         return ["pg_net-0.9.2.tar.gz" if legacy else "pg_net-0.20.5.tar.gz"], conflicts
     if recipe == "pgtde":
-        return [
-            "percona-postgresql-18.6.tar.gz",
-            "percona-pg_tde18-2.2.2.tar.gz",
-            "pgtde-pg-config",
-            "percona-postgis-3.5.7.tar.gz",
-            "percona-pgvector_18-0.8.6.tar.gz",
-            "percona-wal2json-2.6.tar.gz",
-            "percona-pg_repack-1.5.3.tar.gz",
-            "percona-pgaudit-18.0.tar.gz",
-            "percona-pgaudit18_set_user-4.2.0.tar.gz",
-            "percona-pg-stat-monitor18-2.3.2.tar.gz",
-            "percona-pg_gather-33.tar.gz",
-            "pgtde-sfcgal-config",
-        ], conflicts
+        sources = []
+        for pg in pg_versions:
+            manifests = [s for s in declared if s.startswith(f"pgtde-{pg}.") and s.endswith(".sources.sha256")]
+            if len(manifests) != 1:
+                raise ValueError(f"expected one pgtde PG{pg} checksum manifest, found {manifests}")
+            checksum = manifests[0]
+            sources.append(checksum)
+            path = source_root / checksum
+            if path.is_file():
+                for line in path.read_text().splitlines():
+                    digest, name = line.split(maxsplit=1)
+                    if not re.fullmatch(r"[0-9a-f]{64}", digest) or name not in declared:
+                        raise ValueError(f"unexpected source in {checksum}: {name}")
+                    sources.append(name)
+        sources.extend(["pgtde-pg-config", "pgtde-sfcgal-config"])
+        return list(dict.fromkeys(sources)), conflicts
     if recipe == "rdkit":
-        if fmt == "rpm":
-            return ["rdkit_202603.6.orig.tar.xz", "better-enums-0.11.3-enum.h"], conflicts
-        if platform.startswith("d12."):
-            return [
-                "rdkit_202303.3-3.pgdg120+1.dsc",
-                "rdkit_202303.3.orig.tar.xz",
-                "rdkit_202303.3-3.pgdg120+1.debian.tar.xz",
-            ], conflicts
-        if platform.startswith("u22."):
-            return [
-                "rdkit_202303.3-3.pgdg22.04+1.dsc",
-                "rdkit_202303.3.orig.tar.xz",
-                "rdkit_202303.3-3.pgdg22.04+1.debian.tar.xz",
-            ], conflicts
-        if platform.startswith("u26."):
-            return [
-                "rdkit_202603.6-1PGSTY~resolute.dsc",
-                "rdkit_202603.6.orig.tar.xz",
-                "rdkit_202603.6-1PGSTY~resolute.debian.tar.xz",
-            ], conflicts
+        if fmt == "rpm" or not platform.startswith(("d12.", "u22.")):
+            return [s for s in declared if not s.startswith("rdkit_")], conflicts
+        suite = "pgdg120" if platform.startswith("d12.") else "pgdg22.04"
+        return [s for s in declared if s.endswith(".orig.tar.xz") or suite in s], conflicts
     if recipe == "pg_statviz":
         return ["pg_statviz-1.2.1.tar.gz"], conflicts
     if (fmt, template) in SOURCE_OVERRIDES:
         return list(SOURCE_OVERRIDES[(fmt, template)]), conflicts
     if template == "pgedge-$v":
-        pg_version_map = {15: "15.19", 16: "16.15", 17: "17.11", 18: "18.6"}
+        pg_version_map = {15: "15.20", 16: "16.16", 17: "17.12", 18: "18.7"}
         sources = [f"postgresql-{pg_version_map[pg]}.tar.gz" for pg in pg_versions if pg in pg_version_map]
-        sources.extend(["spock-5.0.11.tar.gz", "lolor-1.2.2.tar.gz", "snowflake-2.6.0.tar.gz"])
-        return sources, conflicts
+        # Each bundled extension owns its own source archive.
+        return sources + declared, []
     if template in {"omnigres_$v", "postgresql-$v-omnigres"}:
         return ["omnigres-20260212.tar.gz"], conflicts
 
@@ -869,8 +876,10 @@ def build_target(fmt: str, recipe: str, pg_versions: list[int]) -> str:
         return ",".join(f"build{pg}" for pg in pg_versions)
     if recipe == "orioledb":
         return ",".join(f"orioledb-{pg}" for pg in pg_versions)
-    if recipe == "pgtde":
-        return "pgtde-18"
+    if recipe in {"pgtde", "ivorysql"}:
+        return ",".join(f"{recipe}-{pg}" for pg in pg_versions)
+    if recipe == "citus":
+        return ",".join([*(f"build{pg}" for pg in pg_versions), "move"])
     if recipe == "pgedge":
         return ",".join(f"pgedge-{pg}" for pg in pg_versions)
     return "-"
@@ -1015,6 +1024,7 @@ def _schedule_extension_jobs(
     pgdg_covered_recipes: dict[str, set[str]],
     rule_effects: collections.Counter[str],
 ) -> None:
+    recipe_root = (args.rpm_repo if fmt == "rpm" else args.deb_repo) / f"{fmt}build"
     for side_repo in ("PIGSTY", "PGDG"):
         groups: dict[str, list[dict[str, str]]] = collections.defaultdict(list)
         for row in catalog:
@@ -1072,7 +1082,12 @@ def _schedule_extension_jobs(
                     rule_effects[f"{fmt}:os_exclude_jobs"] += 1
                     rule_effects[f"{fmt}:os_exclude_pg_abi"] += len(pg_versions)
                     continue
-                selected_pg = [pg for pg in pg_versions if not (platform.startswith("el8.") and pg >= 19)]
+                selected_pg = [pg for pg in pg_versions if recipe == "ivorysql" or not (platform.startswith("el8.") and pg >= 19)]
+                supported = recipe_majors(fmt, recipe_root, recipe, platform.split(".")[0])
+                if supported is not None:
+                    before = len(selected_pg)
+                    selected_pg = [pg for pg in selected_pg if pg in supported]
+                    rule_effects[f"{fmt}:native_recipe_pg_abi_removed"] += before - len(selected_pg)
 
                 if recipe == "rdkit" and side_repo == "PIGSTY":
                     if fmt == "rpm":
@@ -1112,7 +1127,7 @@ def _schedule_extension_jobs(
                         for pg in job_pg
                         for reason in pgdg_build_reasons(fmt, rows, platform, pg, pgdg_available)
                     })) if pgdg_gap else ()
-                    sources, conflicts = source_list(fmt, template, recipe, rows, job_pg, platform)
+                    sources, conflicts = source_list(fmt, template, recipe, rows, job_pg, platform, args.source_root, recipe_root)
                     if conflicts:
                         conflict_record = {
                             "format": fmt,
@@ -1463,7 +1478,7 @@ def main() -> int:
             "dedupe_key": "format+platform+package-template+PG-major-set; expanded artifact coordinates remain unique",
             "canonical_noarch_arch": "aarch64",
             "standard_shard": "sha256(recipe UTF-8) mod 2; B30=0, B31=1",
-            "rdkit": "RPM EL9/10 202603.6; DEB D12/U22 legacy PG17-18, D13/U24 PGDG, U26 202603.6 PG15-17",
+            "rdkit": "RPM EL9/10 202609.3; DEB D12/U22 legacy PG17-18, D13/U24 PGDG, U26 202609.3 PG15-17",
             "pg_net": "RPM EL8/EL9 & DEB Jammy 0.9.2; EL10 & D12/D13/U24/U26 0.20.5",
             "pg_strom": "6.1 supplements PGDG gaps on EL9/EL10 x86_64 for PG15–18; legacy 3.5 is PG14-only",
             "rpm_main_bitcode_recipes": sorted(RPM_MAIN_BITCODE_RECIPES),
@@ -1498,7 +1513,7 @@ def main() -> int:
     }
     (args.output / "summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
 
-    if unmatched or summary["source_files_missing"]:
+    if unmatched or summary["source_files_missing"] or any(not row["source"] for row in manifests):
         return 2
     return 0
 

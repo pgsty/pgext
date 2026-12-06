@@ -23,16 +23,40 @@ var (
 	makeCommentPattern     = regexp.MustCompile(`(?m)^\s*#[^\n]*`)
 	makeAssignPattern      = regexp.MustCompile(`(?m)^([A-Za-z_][A-Za-z0-9_]*)\s*[:?]?=\s*([^\n]+)`)
 	makeVarRefPattern      = regexp.MustCompile(`\$\(([A-Za-z_][A-Za-z0-9_]*)\)`)
+	versionArchivePattern  = regexp.MustCompile(`([A-Za-z0-9][A-Za-z0-9_.+-]*-?)\$\(([A-Za-z_][A-Za-z0-9_]*)\)(\.tar\.(?:gz|bz2|xz|zst)|\.zip)`)
+	numericVersionPattern  = regexp.MustCompile(`^[0-9]+(?:\.[0-9]+)*$`)
 	httpURLPattern         = regexp.MustCompile(`https?://[^\s"'()]+`)
 	sha256HexPattern       = regexp.MustCompile(`^[a-fA-F0-9]{64}$`)
 	rpmSourceHeaderPattern = regexp.MustCompile(`^Source[0-9]*\s*:`)
+	rpmSourceLines         = regexp.MustCompile(`(?mi)^Source[0-9]*\s*:[ \t]*(\S+)`)
+	rpmVersionLine         = regexp.MustCompile(`(?mi)^Version:[ \t]*([0-9]+(?:\.[0-9]+)*)[ \t]*$`)
+	rpmSourceNameLine      = regexp.MustCompile(`(?m)^%global[ \t]+sname[ \t]+([\w.+-]+)[ \t]*$`)
 )
 
 func (e *Engine) sourceNames(j *Job, recipe []byte) []string {
 	var sources []string
+	if j.Package == "pgedge" {
+		for _, pg := range j.PG {
+			sources = append(sources, SpecialSourceMapping[fmt.Sprintf("pgedge-%d", pg)]...)
+		}
+		if len(sources) == 0 {
+			sources = SpecialSourceMapping["pgedge"]
+		}
+		return unique(sources)
+	}
+	// These Debian recipes select component tuples in versions.mk or recursive
+	// make calls. A single literal archive is only part of the build input.
+	if j.Extension != nil && (j.Package == "pgtde" || j.Package == "babelfish") && j.Extension.Source != "" {
+		return strings.Fields(j.Extension.Source)
+	}
 	// Literal recipe tarballs include per-major inputs, e.g. Citus PG15.
 	if len(recipe) > 0 && e.Platform.Family == "deb" {
 		sources = recipeSources(string(recipe))
+	}
+	if e.Platform.Family == "rpm" {
+		if archive := simpleRPMArchive(recipe); archive != "" {
+			sources = []string{archive}
+		}
 	}
 	if len(sources) == 0 && j.Extension != nil {
 		sources = strings.Fields(j.Extension.Source)
@@ -51,14 +75,57 @@ func (e *Engine) sourceNames(j *Job, recipe []byte) []string {
 	return unique(sources)
 }
 
+// Preview an unambiguous single-source spec on any host. Conditional and
+// multi-source specs keep their catalog bundle until get runs native rpmspec.
+func simpleRPMArchive(recipe []byte) string {
+	lines := rpmSourceLines.FindAllSubmatch(recipe, -1)
+	if len(lines) != 1 {
+		return ""
+	}
+	source := string(lines[0][1])
+	for _, macro := range []struct {
+		name string
+		line *regexp.Regexp
+	}{{"%{sname}", rpmSourceNameLine}, {"%{version}", rpmVersionLine}} {
+		if strings.Contains(source, macro.name) {
+			matches := macro.line.FindAllSubmatch(recipe, -1)
+			if len(matches) != 1 {
+				return ""
+			}
+			source = strings.ReplaceAll(source, macro.name, string(matches[0][1]))
+		}
+	}
+	if strings.Contains(source, "%") {
+		return ""
+	}
+	name, err := rpmSourceName(source)
+	if err != nil {
+		return ""
+	}
+	return name
+}
+
 // Expand simple recipe constants without executing Makefile shell functions.
 // Conditional recipes retain all literal source variants for offline reuse.
 func recipeSources(content string) []string {
 	// Ignore examples and historical filenames in whole-line comments.
 	content = makeCommentPattern.ReplaceAllString(content, "")
 	vars := map[string]string{}
+	versions := map[string][]string{}
 	for _, m := range makeAssignPattern.FindAllStringSubmatch(content, -1) {
-		vars[m[1]] = strings.TrimSpace(strings.Split(m[2], "#")[0])
+		value := strings.TrimSpace(strings.Split(m[2], "#")[0])
+		vars[m[1]] = value
+		if numericVersionPattern.MatchString(value) {
+			versions[m[1]] = append(versions[m[1]], value)
+		}
+	}
+	var alternatives []string
+	for _, m := range versionArchivePattern.FindAllStringSubmatch(content, -1) {
+		if len(versions[m[2]]) > 1 {
+			for _, value := range versions[m[2]] {
+				alternatives = append(alternatives, m[1]+value+m[3])
+			}
+		}
 	}
 	for i := 0; i < 8; i++ {
 		next := makeVarRefPattern.ReplaceAllStringFunc(content, func(s string) string {
@@ -87,7 +154,7 @@ func recipeSources(content string) []string {
 			sources = append(sources, match[1])
 		}
 	}
-	return unique(sources)
+	return unique(append(sources, alternatives...))
 }
 
 // RPM supports a URL fragment to rename a source (archive.tar.gz#/local.tar.gz).

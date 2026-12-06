@@ -48,24 +48,23 @@ pgext env repo --mirror
 pgext env tool --pg 17,18
 pgext env spec --mirror
 pgext env rust --mirror
-pgext env pgrx --pgrx 0.19.3 --pg 17,18
+pgext env pgrx --pg 17,18
 ```
 
 Omit `--mirror` to prefer the global source service. `env tool` defaults to
 PG18; `env tool mini` installs packaging tools without PG server/devel
 packages. `env pgrx` registers installed PG15–19 installations, or requires
-every version explicitly selected by `--pg`. Choose the cargo-pgrx version
-required by the extension recipe. `env rust` preserves existing Cargo
+every version explicitly selected by `--pg`. The default cargo-pgrx version is 0.20.1. Use
+`--pgrx <version>` for recipes pinned to another version. `env rust` preserves existing Cargo
 configuration; `--force` backs up and replaces a differing mirror config.
 
 Since 2026-11-21 the build policy is **PG15–19 × 16 Linux platforms**
 (8 distribution releases, each on x86_64 and aarch64): 80 matrix cells per
-package, with EL8 covering **PG15–18** (`PG19` is `N/A` on EL8) and the
+package, with standard EL8 extension builds covering **PG15–18** and the
 remaining 14 targets covering **PG15–19**. PG14 is retired.
-The builder rejects explicit PG14 targets (and explicit PG19 on EL8) and ignores
-retired installed majors when selecting targets automatically. A PG14-only recipe
-remains ineligible; it does not inherit newer majors from the catalog. PG19 still
-requires recipe support and installed PG19 development files.
+The builder selects active majors declared by the recipe. Standard PG19
+extension builds require PG19 development files. IvorySQL builds its own
+kernel, defaults to PG19, and supports PG18 and PG19 on both EL8 architectures.
 
 The Go policy lives in `db/postgres.go` and `db/platforms.go`; tests compare it
 and the Python rebuild manifest with the active rows of `db/pg.csv` and

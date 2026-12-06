@@ -132,10 +132,45 @@ class PGDGSupplementPolicyTest(unittest.TestCase):
             repo="PIGSTY", rpm_repo="PIGSTY", deb_repo="PIGSTY",
         )
         sources, conflicts = manifest.source_list(
-            "rpm", "h3-pg_$v", "h3-pg", [row], [15, 16, 17, 18, 19], "el9.x86_64"
+            "rpm", "h3-pg_$v", "h3-pg", [row], [15, 16, 17, 18, 19], "el9.x86_64", pathlib.Path("."), pathlib.Path(".")
         )
         self.assertEqual(sources, ["h3-pg-4.5.0.tar.gz", "h3-4.5.0.tar.gz"])
         self.assertEqual(conflicts, [])
+
+    def test_native_recipe_limits_and_per_major_targets(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = pathlib.Path(work)
+            (root / "Makefile").write_text(
+                "./build pg_net 15 16 17 18 $(if $(filter 9,$(shell rpm -E %rhel)),19) # EL9 only\n")
+            (root / "SPECS").mkdir()
+            (root / "SPECS/pg_net.spec").write_text(
+                "%if 0%{?rhel} && 0%{?rhel} < 9\n%{error:requires EL9}\n%endif\n")
+            age = root / "age/debian"
+            age.mkdir(parents=True)
+            (age / "pgversions").write_text("17\n18\n")
+            self.assertEqual(manifest.recipe_majors("rpm", root, "pg_net", "el8"), set())
+            self.assertIn(19, manifest.recipe_majors("rpm", root, "pg_net", "el9"))
+            self.assertNotIn(19, manifest.recipe_majors("rpm", root, "pg_net", "el10"))
+            self.assertEqual(manifest.recipe_majors("deb", root, "age", "u24"), {17, 18})
+            for recipe in ("ivorysql", "pgtde"):
+                self.assertEqual(manifest.build_target("deb", recipe, [19]), f"{recipe}-19")
+
+    def test_native_sources_can_lead_packaged_catalog(self):
+        row = catalog_row("pgrdf", source="pgrdf-0.6.41.tar.gz")
+        with tempfile.TemporaryDirectory() as work:
+            root = pathlib.Path(work)
+            (root / "pgrdf").mkdir()
+            (root / "pgrdf/Makefile").write_text("TARBALL := pgrdf-0.6.44.tar.gz\n")
+            (root / "SPECS").mkdir()
+            (root / "SPECS/pgrdf.spec").write_text(
+                "Version: 0.6.44\nSource0: %{sname}-%{version}.tar.gz\n")
+            for fmt in ("rpm", "deb"):
+                sources, _ = manifest.source_list(fmt, "", "pgrdf", [row], [19], "", root, root)
+                self.assertEqual(sources, ["pgrdf-0.6.44.tar.gz"])
+            (root / "pgtde-19.0.sources.sha256").write_text("a" * 64 + "  kernel19.tar.gz\n")
+            row["source"] = "pgtde-19.0.sources.sha256 kernel19.tar.gz pgtde-18.7.sources.sha256 kernel18.tar.gz"
+            sources, _ = manifest.source_list("deb", "pgtde-$v", "pgtde", [row], [19], "u24", root, root)
+            self.assertEqual(sources, ["pgtde-19.0.sources.sha256", "kernel19.tar.gz", "pgtde-pg-config", "pgtde-sfcgal-config"])
 
     def test_h3_companion_does_not_invent_gaps_in_lead_only_matrix(self):
         rows = [catalog_row("h3", "pg_h3"), catalog_row("h3_postgis", "pg_h3")]

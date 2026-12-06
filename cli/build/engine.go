@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -31,7 +32,7 @@ type Job struct {
 	Sources          []string   `json:"sources"`
 	Stages           []string   `json:"stages"`
 	Extension        *Extension `json:"-"`
-	standaloneKernel bool       // the recipe builds PostgreSQL itself without an installed pg_config
+	standaloneBuild  bool       // the recipe builds PostgreSQL itself without an installed pg_config
 }
 type Plan struct {
 	Action   string   `json:"action"`
@@ -184,13 +185,22 @@ func (e *Engine) Prepare(action string, names []string) (*Plan, error) {
 			}
 			j.Recipe = ""
 		} else {
+			if e.Platform.Family == "rpm" && action != "get" {
+				if match := minimumELPattern.FindSubmatch(raw); match != nil {
+					minimum, _ := strconv.Atoi(string(match[1]))
+					current, _ := strconv.Atoi(strings.TrimPrefix(e.Platform.OS, "el"))
+					if current < minimum {
+						return nil, fmt.Errorf("%s requires EL%d or newer", j.Package, minimum)
+					}
+				}
+			}
 			j.RecipeSHA256 = Hash(raw)
 			j.RecipeTreeSHA256, err = recipeTreeHashFor(e.Platform.Family, j.Recipe)
 			if err != nil {
 				return nil, err
 			}
 		}
-		if !j.standaloneKernel && (action != "get" || e.Options.PG != "" || (j.Recipe != "" && e.Platform.Family != "")) {
+		if !j.standaloneBuild && (action != "get" || e.Options.PG != "" || (j.Recipe != "" && e.Platform.Family != "")) {
 			// Source preparation must also work before development tools are
 			// installed, and fetch every declared per-major source variant.
 			j.PG, err = e.jobPG(j, raw, e.Options.Plan || action == "get")
@@ -220,11 +230,40 @@ func (e *Engine) resolveJob(name string) (*Job, error) {
 	j := &Job{Package: recipeName(e.Platform.Family, name), Requested: []string{name}}
 	if j.Package != openHaloPackage && !openHaloVersionedName.MatchString(name) {
 		j.Extension = e.Catalog.Resolve(name)
+		if j.Extension == nil {
+			// A native recipe name must carry the same catalog inputs as its
+			// extension alias, even when it is the first argument in a batch.
+			for _, candidate := range e.Catalog.Packages {
+				if candidate.nativeRecipe(e.Platform.Family) == j.Package &&
+					(j.Extension == nil || candidate.Package < j.Extension.Package) {
+					j.Extension = candidate
+				}
+			}
+		}
 		if j.Extension != nil {
-			j.Package = recipeName(e.Platform.Family, j.Extension.Package)
+			j.Package = j.Extension.nativeRecipe(e.Platform.Family)
 		}
 	}
-	if j.Package != openHaloPackage {
+	var supported []int
+	switch j.Package {
+	case openHaloPackage:
+		supported = []int{19}
+		// Older catalogs also list tarballs for obsolete OpenHalo branches.
+		j.Extension = nil
+	case "ivorysql":
+		supported = []int{19, 18}
+	case "pgedge":
+		supported = []int{18, 17, 16, 15}
+	case "pgtde":
+		supported = []int{18, 19}
+	case "libpgfeutils15", "libpgfeutils16", "libpgfeutils17", "libpgfeutils18":
+		if e.Platform.Family != "rpm" {
+			return j, nil
+		}
+		// Each RPM compiles a static library from its own PostgreSQL tree.
+		major, _ := strconv.Atoi(strings.TrimPrefix(j.Package, "libpgfeutils"))
+		supported = []int{major}
+	default:
 		if openHaloVersionedName.MatchString(j.Package) {
 			return nil, fmt.Errorf("unsupported OpenHalo target %q, use openhalo-19", j.Package)
 		}
@@ -234,16 +273,20 @@ func (e *Engine) resolveJob(name string) (*Job, error) {
 	if err != nil {
 		return nil, err
 	}
-	if len(majors) != 0 && !slices.Equal(majors, []int{19}) {
-		return nil, fmt.Errorf("OpenHalo requires --pg 19, got %s", e.Options.PG)
+	if len(majors) == 0 {
+		majors = supported[:1] // the native recipe's default kernel
 	}
-	if !db.SupportsOSPG(e.Platform.OS, 19) {
-		return nil, fmt.Errorf("OpenHalo PG19 is unavailable on %s", e.Platform.OS)
+	for _, pg := range majors {
+		if !slices.Contains(supported, pg) {
+			return nil, fmt.Errorf("%s requires --pg in %v, got %d", j.Package, supported, pg)
+		}
+		// IvorySQL ships its own PG19 kernel and libpq on EL8.
+		if j.Package != "ivorysql" && !db.SupportsOSPG(e.Platform.OS, pg) {
+			return nil, fmt.Errorf("%s PG%d is unavailable on %s", j.Package, pg, e.Platform.OS)
+		}
 	}
-	// A stale extension catalog may list tarballs from several kernel versions.
-	j.Extension = nil
-	j.PG = []int{19}
-	j.standaloneKernel = true
+	j.PG = majors
+	j.standaloneBuild = true
 	return j, nil
 }
 
@@ -252,7 +295,7 @@ func (e *Engine) jobPG(j *Job, recipe []byte, planOnly bool) ([]int, error) {
 	if err != nil {
 		return nil, err
 	}
-	supported := recipePG(e.Platform.Family, e.Options.SpecDir, j.Package, recipe)
+	supported := recipePG(e.Platform, e.Options.SpecDir, j.Package, recipe)
 	// A recipe's declared targets are authoritative. The source compatibility
 	// list is only a fallback; rpm_pg/deb_pg describe published packages.
 	if len(supported) == 0 && j.Extension != nil {

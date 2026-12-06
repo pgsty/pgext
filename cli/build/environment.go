@@ -15,7 +15,7 @@ import (
 	"pgext/db"
 )
 
-const DefaultPgrxVersion = "0.19.3"
+const DefaultPgrxVersion = "0.20.1"
 
 var pgrxVersionPattern = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
 
@@ -354,8 +354,13 @@ func (e *Engine) pgrxCommands(ctx context.Context, version string) ([]Command, e
 	if !e.Options.Plan {
 		current, err = e.Exec.Capture(ctx, Command{Args: []string{cargo, "pgrx", "--version"}, Env: e.buildEnv(0)})
 	}
-	if e.Options.Plan || err != nil || strings.TrimSpace(current) != "cargo-pgrx "+version {
+	if e.Options.Plan || err != nil || !matchesPgrxVersion(current, version) {
 		commands = append(commands, Command{Args: []string{cargo, "install", "--locked", "cargo-pgrx@" + version}, Env: e.buildEnv(0)})
 	}
 	return append(commands, Command{Args: args, Env: e.buildEnv(0)}), nil
+}
+
+func matchesPgrxVersion(output, version string) bool {
+	fields := strings.Fields(output)
+	return len(fields) == 2 && (fields[0] == "cargo-pgrx" || fields[0] == "pgrx") && fields[1] == version
 }

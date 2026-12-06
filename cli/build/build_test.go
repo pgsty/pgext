@@ -140,7 +140,7 @@ func TestOpenHaloBuildAliases(t *testing.T) {
 						t.Fatalf("expected one kernel build, got %d", len(p.Jobs))
 					}
 					j := p.Jobs[0]
-					if j.Package != "openhalodb-19" || !j.standaloneKernel || !reflect.DeepEqual(j.PG, []int{19}) ||
+					if j.Package != "openhalodb-19" || !j.standaloneBuild || !reflect.DeepEqual(j.PG, []int{19}) ||
 						!reflect.DeepEqual(j.Requested, aliases) || !reflect.DeepEqual(j.Sources, []string{"openhalodb-19.0.0.tar.gz"}) {
 						t.Fatalf("%s/--pg=%q: %+v", action, pg, j)
 					}
@@ -359,7 +359,7 @@ func TestRecipeSourceVariablesAndGroupedTargets(t *testing.T) {
 	if got := recipeSources(content); !reflect.DeepEqual(got, []string{"timescaledb-2.31.0.tar.gz"}) {
 		t.Fatal(got)
 	}
-	if got := recipePG("deb", t.TempDir(), "x", []byte(content)); !reflect.DeepEqual(got, []int{16, 17, 18}) {
+	if got := recipePG(Platform{Family: "deb"}, t.TempDir(), "x", []byte(content)); !reflect.DeepEqual(got, []int{16, 17, 18}) {
 		t.Fatal(got)
 	}
 	conditional := "TARBALL_OLD := citus-13.5.0.tar.gz\nTARBALL_NEW := citus-14.3.0.tar.gz\nifeq ($(PG_MAJOR),15)\nTARBALL := $(TARBALL_OLD)\nelse\nTARBALL := $(TARBALL_NEW)\nendif\n"

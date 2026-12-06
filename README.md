@@ -95,7 +95,7 @@ pgext env spec
 
 # For Rust/pgrx extensions; select the recipe's cargo-pgrx version:
 pgext env rust
-pgext env pgrx --pgrx 0.19.3 --pg 18
+pgext env pgrx --pg 18            # defaults to cargo-pgrx 0.20.1
 ```
 
 Then run the complete pipeline or its individual stages:

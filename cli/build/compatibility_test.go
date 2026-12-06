@@ -184,3 +184,117 @@ func TestPrivateCMakeDependencyAndStaging(t *testing.T) {
 		})
 	}
 }
+
+func TestNativeRecipeAndAliasHaveIdenticalInputs(t *testing.T) {
+	for _, pair := range []struct{ family, alias, recipe string }{
+		{"rpm", "h3_postgis", "h3-pg"}, {"rpm", "pg_strom", "pg_strom_6"},
+		{"deb", "pgbson", "postgresbson"}, {"deb", "pg_tde", "pgtde"}, {"deb", "spock", "pgedge"},
+	} {
+		t.Run(pair.family+"/"+pair.alias, func(t *testing.T) {
+			e := testEngine(t)
+			t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+			var err error
+			e.Catalog, err = LoadCatalog("")
+			if err != nil {
+				t.Fatal(err)
+			}
+			e.Platform.Family = pair.family
+			path := filepath.Join(e.Options.SpecDir, pair.recipe, "Makefile")
+			if pair.family == "rpm" {
+				e.Platform.OS = "el9"
+				path = filepath.Join(e.Options.SpecDir, "SPECS", pair.recipe+".spec")
+			}
+			put(t, path, "# fixture\n")
+			var sources []string
+			for _, order := range [][]string{{pair.alias, pair.recipe}, {pair.recipe, pair.alias}} {
+				p, err := e.Prepare("pkg", order)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if len(p.Jobs) != 1 || p.Jobs[0].Recipe != path || p.Jobs[0].Extension == nil || len(p.Jobs[0].Sources) == 0 {
+					t.Fatalf("prepare(%v): %+v", order, p.Jobs)
+				}
+				if sources != nil && !slices.Equal(sources, p.Jobs[0].Sources) {
+					t.Fatalf("inputs depend on alias order: %v, %v", sources, p.Jobs[0].Sources)
+				}
+				sources = p.Jobs[0].Sources
+			}
+		})
+	}
+}
+
+func TestKernelMajorSelection(t *testing.T) {
+	e := testEngine(t)
+	for _, tc := range []struct {
+		pkg, os, pg string
+		want        []int
+	}{
+		{"ivorysql", "el8", "", []int{19}}, {"ivorysql", "el8", "18,19", []int{18, 19}},
+		{"pgtde", "el9", "", []int{18}}, {"pgtde", "el9", "19", []int{19}}, {"pgtde", "el8", "19", nil},
+		{"pgedge", "u24", "", []int{18}}, {"pgedge", "u24", "17,15", []int{17, 15}}, {"pgedge", "u24", "19", nil},
+	} {
+		e.Options.PG, e.Platform.OS = tc.pg, tc.os
+		j, err := e.resolveJob(tc.pkg)
+		if tc.want == nil {
+			if err == nil {
+				t.Errorf("accepted %s/%s --pg %s", tc.pkg, tc.os, tc.pg)
+			}
+		} else if err != nil || !j.standaloneBuild || !slices.Equal(j.PG, tc.want) {
+			t.Errorf("%s/%s --pg %s: job=%+v, err=%v", tc.pkg, tc.os, tc.pg, j, err)
+		}
+	}
+}
+
+func TestRPMConditionalBuildMajors(t *testing.T) {
+	e := testEngine(t)
+	e.Platform.Family = "rpm"
+	e.Options.PG = "19"
+	makefile := "./build citus 15 16 17 18 $(if $(filter 9 10,$(shell rpm -E %rhel)),19)\n./build pg_net 15 16 17 18 $(if $(filter 9,$(shell rpm -E %rhel)),19)\n"
+	put(t, filepath.Join(e.Options.SpecDir, "Makefile"), makefile)
+	for _, name := range []string{"pg_net", "citus", "pg_duckdb"} {
+		spec := "%{?pgmajorversion}\n"
+		if name == "pg_duckdb" {
+			spec += "%if 0%{?rhel} && 0%{?rhel} < 9\n%{error:requires EL9}\n%endif\n"
+		}
+		put(t, filepath.Join(e.Options.SpecDir, "SPECS", name+".spec"), spec)
+	}
+	for _, tc := range []struct {
+		os, name, pg string
+		valid        bool
+	}{
+		{"el8", "citus", "19", false}, {"el9", "citus", "19", true}, {"el10", "citus", "19", true},
+		{"el9", "pg_net", "19", true}, {"el10", "pg_net", "19", false}, {"el8", "pg_duckdb", "18", false},
+	} {
+		e.Platform.OS, e.Options.PG = tc.os, tc.pg
+		_, err := e.Prepare("pkg", []string{tc.name})
+		if (err == nil) != tc.valid {
+			t.Errorf("%s/%s/PG%s: %v", tc.os, tc.name, tc.pg, err)
+		}
+	}
+}
+
+func TestConditionalSourceVersionsAndPgrxVersion(t *testing.T) {
+	sources := recipeSources("CITUS_VERSION := 13.6.0\nCITUS_VERSION := 14.4.1\nCITUS_VERSION := 15.0.0\nTARBALL := citus-$(CITUS_VERSION).tar.gz\n")
+	slices.Sort(sources)
+	if !slices.Equal(sources, []string{"citus-13.6.0.tar.gz", "citus-14.4.1.tar.gz", "citus-15.0.0.tar.gz"}) {
+		t.Fatal(sources)
+	}
+	for _, output := range []string{"cargo-pgrx 0.20.1", "pgrx 0.20.1\n"} {
+		if !matchesPgrxVersion(output, "0.20.1") || matchesPgrxVersion(output, "0.19.3") {
+			t.Fatal(output)
+		}
+	}
+}
+
+func TestRPMPreviewUsesCurrentSingleSourceSpec(t *testing.T) {
+	e := testEngine(t)
+	e.Platform.Family = "rpm"
+	j := &Job{Package: "pgrdf", Extension: &Extension{Source: "pgrdf-0.6.41.tar.gz"}}
+	spec := "%global sname pgrdf\nVersion: 0.6.44\nSource0: %{sname}-%{version}.tar.gz\n"
+	if got := e.sourceNames(j, []byte(spec)); !slices.Equal(got, []string{"pgrdf-0.6.44.tar.gz"}) {
+		t.Fatal(got)
+	}
+	if got := simpleRPMArchive([]byte(spec + "Source1: extra.tar.gz\n")); got != "" {
+		t.Fatal(got)
+	}
+}

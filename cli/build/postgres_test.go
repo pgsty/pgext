@@ -39,7 +39,7 @@ func TestPG19BuildTargetsAndPG18ToolDefault(t *testing.T) {
 		if family == "rpm" {
 			put(t, filepath.Join(root, "Makefile"), "pgvector:\n\t./build pgvector 19 18\n")
 		}
-		got := recipePG(family, root, "pgvector", recipe)
+		got := recipePG(Platform{Family: family}, root, "pgvector", recipe)
 		if len(got) != 2 || !slices.Contains(got, 19) {
 			t.Fatalf("%s recipe lost PG19: %v", family, got)
 		}
