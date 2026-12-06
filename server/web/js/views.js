@@ -122,7 +122,7 @@ export function drawField(forceColors = false) {
   if (!cv) return;
   const dpr = window.devicePixelRatio || 1;
   const W = cv.clientWidth || cv.parentElement.clientWidth;
-  const pitch = W > 900 ? 8 : W > 560 ? 7 : 6;
+  const pitch = W > 900 ? 8 : W > 560 ? 7 : 4;
   const dot = pitch - 2;
   const cols = Math.max(24, Math.floor(W / pitch));
 

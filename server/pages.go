@@ -18,7 +18,7 @@ func (c rc) homeHTML(query string) string {
 	for _, e := range c.snap.Exts[:min(24, len(c.snap.Exts))] {
 		links.WriteString(`<li><a href="` + esc(c.extHref(e.Name)) + `">` + esc(e.Name) + "</a></li>")
 	}
-	return `<section class="hero wrap"><p class="eyebrow">` + c.t("hero.eyebrow") + `</p><h1 class="oneline">` + c.t("hero.title") + `</h1><p class="hero-sub oneline">` +
+	return `<section class="hero wrap"><h1 class="oneline">` + c.t("hero.title") + `</h1><p class="hero-sub oneline">` +
 		c.t("hero.sub", "all", fmtInt(len(c.snap.Exts)), "avail", fmtInt(c.snap.CountPackaged), "os", fmtInt(len(c.snap.OSs))) + `</p><ul class="hero-stats">` + stats.String() + `</ul><div class="universe"><canvas id="ufield" height="80" aria-hidden="true" style="width:100%;display:block;cursor:crosshair"></canvas></div>` +
 		`<div class="console"><div class="searchbox"><span class="prompt">pgext=#</span><input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="` + esc(c.t("search.ph", "n", fmtInt(len(c.snap.Exts)))) + `" value="` + esc(query) + `" aria-label="search extensions"><kbd>/</kbd></div></div><div id="dynamic"></div><noscript><ul>` +
 		links.String() + "</ul></noscript></section>"

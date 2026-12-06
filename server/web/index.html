@@ -14,7 +14,9 @@
 <link rel="alternate" hreflang="zh-CN" href="{{.AltZH}}">
 <link rel="alternate" hreflang="x-default" href="{{.AltEN}}">
 {{- end}}
-<meta name="theme-color" content="#336791">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f7f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161513" media="(prefers-color-scheme: dark)">
 <meta property="og:site_name" content="PGEXT.CLOUD">
 <meta property="og:title" content="{{.Title}}">
 <meta property="og:description" content="{{.Description}}">
@@ -24,6 +26,7 @@
 <meta property="og:url" content="{{.Canonical}}">
 {{- end}}
 <link rel="icon" href="/assets/favicon.ico" sizes="any">
+<script src="{{.ThemeURL}}"></script>
 <link rel="stylesheet" href="{{.StyleURL}}">
 </head>
 <body>

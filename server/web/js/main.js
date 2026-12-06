@@ -3,7 +3,7 @@ import { pgMajor, comparePG, esc, fmtInt, extHref, catVar, debounce, copyText } 
 import { getLang, t, desc, preferredHomePath } from './i18n.js';
 import { catalog, S, parsePGs, decodeBoot, migrateLegacyHash, pushState, readState } from './state.js';
 import { navSuggest } from './filter.js';
-import { hydrateErr, showTip, hideTip, bindHovercard, currentTheme, themeIcon, applyTheme, setThemeOverride, ICON_EYE } from './components.js';
+import { hydrateErr, showTip, hideTip, bindHovercard, currentTheme, ICON_EYE } from './components.js';
 import { MATRIX_REPO_VIEWS, hydrateGlobalMatrix, hydrateRepoMatrix, rerenderMatrixView } from './matrix.js';
 import { dynamicHTML, drawField, setFieldHover, fieldHit } from './views.js';
 
@@ -72,6 +72,53 @@ function renderDynamic() {
   for (const link of document.querySelectorAll('a[data-lang-set]')) link.href = langURL(link.dataset.langSet);
 }
 
+function bindNavigation() {
+  const header = document.getElementById('nav');
+  const drawer = header.querySelector('.nav-opener');
+  const toggles = [...header.querySelectorAll('.nav-chevron')];
+  const mobile = matchMedia('(max-width: 767px)');
+  const hover = matchMedia('(hover: hover) and (pointer: fine)');
+  const expanded = button => button.getAttribute('aria-expanded') === 'true';
+  const set = (button, open) => button.setAttribute('aria-expanded', String(open));
+  const close = () => { set(drawer, false); toggles.forEach(button => set(button, false)); };
+  const showGroup = button => toggles.forEach(item => set(item, item === button));
+  const updateShadow = () => header.classList.toggle('nav-scrolled', window.scrollY > 60);
+  header.classList.add('nav-ready');
+  window.addEventListener('scroll', updateShadow, { passive: true });
+  updateShadow();
+  drawer.addEventListener('click', () => {
+    const open = !expanded(drawer);
+    close();
+    set(drawer, open);
+    if (open) header.querySelector('.nav-link').focus();
+  });
+  for (const button of toggles) {
+    const group = button.parentElement;
+    button.addEventListener('click', () => showGroup(expanded(button) ? null : button));
+    group.addEventListener('pointerenter', () => {
+      if (!mobile.matches && hover.matches) showGroup(button);
+    });
+    group.addEventListener('pointerleave', () => {
+      if (!mobile.matches && !group.contains(document.activeElement)) set(button, false);
+    });
+  }
+  document.addEventListener('pointerdown', e => {
+    if (!header.contains(e.target)) close();
+    else if (!e.target.closest('.nav-drop')) showGroup(null);
+  });
+  header.addEventListener('focusout', e => {
+    if (!header.contains(e.relatedTarget)) close();
+    else if (!e.relatedTarget.closest('.nav-drop')) showGroup(null);
+  });
+  header.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    const button = toggles.find(expanded);
+    if (button) { showGroup(null); button.focus(); }
+    else if (expanded(drawer)) { close(); drawer.focus(); }
+  });
+  mobile.addEventListener('change', close);
+}
+
 function bindNavSearch() {
   const input = document.getElementById('nav-q');
   const box = document.getElementById('nav-sugg');
@@ -120,11 +167,16 @@ function bindSearch() {
 /* ---------------- theme & language controls ---------------- */
 function cycleTheme() {
   const next = currentTheme() === 'dark' ? 'light' : 'dark';
-  setThemeOverride(null);
-  try { localStorage.setItem('pgext.theme', next); } catch (e) {}
-  applyTheme();
-  const b = document.getElementById('theme-toggle');
-  if (b) b.innerHTML = themeIcon();
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('pgext.theme', next); } catch {}
+  refreshAppearance();
+}
+
+function refreshAppearance() {
+  const button = document.getElementById('theme-toggle');
+  const dark = currentTheme() === 'dark';
+  button.setAttribute('aria-pressed', String(dark));
+  document.querySelectorAll('meta[name="theme-color"]').forEach(meta => { meta.content = dark ? '#161513' : '#f7f6f3'; });
   drawField(true);
   rerenderMatrixView();
 }
@@ -157,7 +209,7 @@ function attachEvents() {
   window.addEventListener('scroll', hideTip, { passive: true });
 
   document.addEventListener('click', ev => {
-    const el = ev.target.closest('[data-fkey],[data-pg-toggle],[data-entity],[data-layout],[data-sql],[data-copy],[data-scroll],[data-itab],[data-ftab],[data-fall],[data-target-ext],[data-target-pkg],[data-lang-set],#random-ext,#theme-toggle,#ufield');
+    const el = ev.target.closest('[data-fkey],[data-pg-toggle],[data-entity],[data-layout],[data-sql],[data-copy],[data-scroll],[data-itab],[data-ftab],[data-fall],[data-target-ext],[data-target-pkg],[data-lang-set],[data-random-ext],#theme-toggle,#ufield');
     if (!el) return;
     if (el.dataset.langSet) {
       if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
@@ -165,7 +217,7 @@ function attachEvents() {
       return setLang(el.dataset.langSet);
     }
     if (el.id === 'theme-toggle') return cycleTheme();
-    if (el.id === 'random-ext') {
+    if (el.hasAttribute('data-random-ext')) {
       const packed = catalog.ext.filter(x => x.avail);
       const rest = catalog.ext.filter(x => !x.avail);
       const pool = Math.random() * (packed.length * 5 + rest.length) < packed.length * 5 && packed.length ? packed : rest;
@@ -341,8 +393,9 @@ async function boot() {
 }
 
 if (typeof document !== 'undefined' && !redirectHome() && !migrateLegacyHash()) {
-  applyTheme();
-  document.getElementById('theme-toggle').innerHTML = themeIcon();
+  bindNavigation();
+  refreshAppearance();
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', refreshAppearance);
   attachEvents();
   bindNavSearch();
   if (SSR === 'home') {

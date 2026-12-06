@@ -147,9 +147,12 @@ type embeddedAsset struct {
 
 var (
 	assetExtTypes = map[string]string{
-		".css": "text/css; charset=utf-8",
-		".js":  "text/javascript; charset=utf-8",
-		".ico": "image/x-icon",
+		".css":   "text/css; charset=utf-8",
+		".js":    "text/javascript; charset=utf-8",
+		".ico":   "image/x-icon",
+		".svg":   "image/svg+xml",
+		".woff2": "font/woff2",
+		".txt":   "text/plain; charset=utf-8",
 	}
 	esmImportRe    = regexp.MustCompile(`(from\s+['"]\./[A-Za-z0-9_-]+\.js)(['"])`)
 	embeddedAssets = map[string]embeddedAsset{}
@@ -239,13 +242,13 @@ func init() {
 
 // shellData fills the web/index.html template.
 type shellData struct {
-	HTMLLang, OGLocale      string
-	Title, Description      string
-	NoIndex                 bool
-	Canonical, AltEN, AltZH string
-	StyleURL, ScriptURL     string
-	SSR, Visit              string
-	Nav, Body, Footer       template.HTML
+	HTMLLang, OGLocale            string
+	Title, Description            string
+	NoIndex                       bool
+	Canonical, AltEN, AltZH       string
+	StyleURL, ScriptURL, ThemeURL string
+	SSR, Visit                    string
+	Nav, Body, Footer             template.HTML
 }
 
 // pageView is one response of the page shell: the head metadata of the URL
@@ -266,7 +269,7 @@ func serveShell(w http.ResponseWriter, r *http.Request, v pageView, site string)
 		HTMLLang: "en", OGLocale: "en_US",
 		Title: v.Title, Description: v.Description,
 		NoIndex:  v.Status != http.StatusOK,
-		StyleURL: shellStyleURL, ScriptURL: shellScriptURL,
+		StyleURL: shellStyleURL, ScriptURL: shellScriptURL, ThemeURL: "/assets/js/appearance.js?v=" + jsBundleVer,
 		SSR: v.SSR, Visit: v.Visit, Body: template.HTML(v.Body), Nav: template.HTML(v.Nav), Footer: template.HTML(v.Footer),
 	}
 	if v.Lang == "zh" {
