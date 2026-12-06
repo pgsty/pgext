@@ -19,14 +19,10 @@ import (
 	"github.com/sirupsen/logrus"
 )
 
-// Default data URLs for different regions
+// Source tarball mirror URLs for different regions.
 const (
-	DefaultExtensionURL  = "https://repo.pigsty.io/ext/data/extension.csv"
-	DefaultRepositoryURL = "https://repo.pigsty.io/ext/data/repository.csv"
-	DefaultSourceURL     = "https://repo.pigsty.io/ext/src/"
-	ChinaExtensionURL    = "https://repo.pigsty.cc/ext/data/extension.csv"
-	ChinaRepositoryURL   = "https://repo.pigsty.cc/ext/data/repository.csv"
-	ChinaSourceURL       = "https://repo.pigsty.cc/ext/src/"
+	DefaultSourceURL = "https://repo.pigsty.io/ext/src/"
+	ChinaSourceURL   = "https://repo.pigsty.cc/ext/src/"
 )
 
 // Region represents the deployment region
@@ -140,6 +136,9 @@ func updateStatusAfterLoad(ctx context.Context, tx pgx.Tx, table string) error {
 		statement = "UPDATE pgext.status SET repo_time = clock_timestamp(), fetch_time = NULL, recap_time = NULL, pkg_time = NULL WHERE id = 0"
 	case "extension":
 		statement = "UPDATE pgext.status SET ext_time = clock_timestamp(), recap_time = NULL, pkg_time = NULL WHERE id = 0"
+	case "changelog":
+		// History is queried independently of the catalog and package timestamps.
+		return nil
 	case "category", "universe":
 		statement = "UPDATE pgext.status SET ext_time = clock_timestamp() WHERE id = 0"
 	default:
@@ -156,6 +155,11 @@ func copyCSVToTable(ctx context.Context, tx pgx.Tx, table string, data []byte) (
 	result, err := tx.Conn().PgConn().CopyFrom(ctx, bytes.NewReader(data), copySQL)
 	if err != nil {
 		return 0, err
+	}
+	if table == "universe" {
+		if _, err := tx.Exec(ctx, db.UniverseSequenceSQL); err != nil {
+			return 0, fmt.Errorf("align Universe identity sequence: %w", err)
+		}
 	}
 	return result.RowsAffected(), nil
 }

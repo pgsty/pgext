@@ -2,6 +2,7 @@
    In-memory catalog snapshot, detail TTL caches, URL filter state
    and JSON fetch helpers.
    ================================================================ */
+import { pgMajor, comparePG } from './util.js';
 import { loc } from './i18n.js';
 
 export const F = { LEAD: 1, CONTRIB: 2, BIN: 4, LIB: 8, DDL: 16, LOAD: 32, TRUSTED: 64, RELOC: 128 };
@@ -117,10 +118,10 @@ export const effSort = () => S.sort || 'stars';
 export function parsePGs(value) {
   const seen = new Set();
   for (const raw of String(value || '').split(/[,\s;]+/)) {
-    const pg = Number.parseInt(raw, 10);
-    if (Number.isInteger(pg) && pg > 0 && pg < 100) seen.add(pg);
+    const pg = pgMajor(raw);
+    if (pg !== null) seen.add(pg);
   }
-  return [...seen].sort((a, b) => b - a);
+  return [...seen].sort((a, b) => comparePG(b, a));
 }
 
 export function migrateLegacyHash() {

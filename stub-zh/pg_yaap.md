@@ -2,22 +2,36 @@
 
 来源：
 
-- [官方上游 README](https://github.com/yuuch/pg_yaap/blob/41eda4a6020c9e0c0185586ffdd5ed4c55e94585/README.md)
-- [官方扩展控制文件 (pg_yaap.control)](https://github.com/yuuch/pg_yaap/blob/41eda4a6020c9e0c0185586ffdd5ed4c55e94585/pg_yaap.control)
-- [官方扩展 SQL (pg_yaap--1.0.sql)](https://github.com/yuuch/pg_yaap/blob/41eda4a6020c9e0c0185586ffdd5ed4c55e94585/pg_yaap--1.0.sql)
+- [README.md](https://github.com/yuuch/pg_yaap/blob/v0.0.3/README.md)
+- [LICENSE](https://github.com/yuuch/pg_yaap/blob/v0.0.3/LICENSE)
+- [pg_yaap.control](https://github.com/yuuch/pg_yaap/blob/v0.0.3/pg_yaap.control)
+- [pg_yaap--1.0.sql](https://github.com/yuuch/pg_yaap/blob/v0.0.3/pg_yaap--1.0.sql)
+- [docs/configuration.md](https://github.com/yuuch/pg_yaap/blob/v0.0.3/docs/configuration.md)
+- [docs/pipeline_runtime.md](https://github.com/yuuch/pg_yaap/blob/v0.0.3/docs/pipeline_runtime.md)
 
-`pg_yaap` — pg_yaap 是一个 PostgreSQL 扩展，它用 YAAP 自有的优化器和 C++ 列式执行引擎替换了支持的分析查询的规划器和执行路径。在相应的分析或存储工作流中使用它。在目标 PostgreSQL 构建上使用链接的上游固定版本作为 API 边界并进行测试。
+`pg_yaap` 在 PostgreSQL 原生 Heap 存储上使用独立的分析优化器和 C++17 向量化执行器。发行版本 0.0.3 保留 control/SQL 版本 1.0，支持 PostgreSQL 18.x，已测试 18.3，仍属实验软件。
 
-### 核心工作流
+### 在会话中启用
+
+安装匹配的库后，有权限的管理员可在当前会话加载。`CREATE EXTENSION pg_yaap` 在安装时也会执行 LOAD，但不会让后续会话自动安装钩子。可选的共享预加载作用于所有会话，并要求重启服务器。
 
 ```sql
-CREATE EXTENSION pg_yaap;
+LOAD 'pg_yaap';
+SET pg_yaap.enabled = on;
+SET pg_yaap.parallel_max_workers = 4;
+EXPLAIN SELECT region, count(*) FROM sales GROUP BY region;
+SELECT region, count(*) FROM sales GROUP BY region;
+SET pg_yaap.enabled = off;
 ```
 
-在目标数据库中安装扩展，当可用时运行上游示例中的最小示例，并在将其集成到应用程序 SQL 之前验证已安装的版本和返回值。
+示例假定已存在持久化的 `sales` 表，工作进程无法访问 TEMP 缓冲区。普通 EXPLAIN 可查看 YAAP 是否接管，EXPLAIN ANALYZE 尚不支持。查询一旦被接管，执行错误会直接抛出，不会静默改用 PostgreSQL 执行器重试。
 
-### 要求与注意事项
+### 资源与限制
 
-- 审查后的控制文件声明默认版本为 `1.0`。
-- 控制文件将扩展标记为可重定位。
-- 在生产使用前，确认权限、支持的 PostgreSQL 版本、升级行为和失败情况与固定源进行比对。
+默认设置为 `pg_yaap.enabled=on`、`pg_yaap.parallel_max_workers=4` 和 `pg_yaap.memory_limit=256MB`。内存限制针对共享流水线阻断算子的有效载荷，不是进程全部 RSS 或 PostgreSQL 共享缓冲区上限；工作进程容量和落盘空间仍需单独规划。
+
+不支持 DML 和特殊游标模式。数值执行使用不超过 128 位的定标值，不提供任意精度，也不支持 numeric NaN 或 Infinity。启用前应使用代表性查询检查类型、语义和结果。所安装构建可能要求匹配的 LLVM 组件，但无需转换表格式或使用独立存储引擎。
+
+### 上游 0.0.3
+
+0.0.3改进堆执行流程，并支持 NAMEOID 扫描和过滤。发布制品面向 Ubuntu24.04上的 PostgreSQL18，架构为 x86_64与aarch64。SQL版本仍为1.0；会话加载要求及上述实验性准入、错误边界仍然适用。

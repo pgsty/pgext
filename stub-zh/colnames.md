@@ -33,6 +33,6 @@ SELECT colnames(NULL::contact);
 
 扩展没有运行时扩展依赖，无须预加载或重启。调用函数时才加载 C 库。控制文件未将扩展标记为可信，因此创建扩展需要超级用户。扩展可重定位，支持安装到指定模式，或通过 `ALTER EXTENSION colnames SET SCHEMA` 移动。
 
-发行版 `1.7.1` 的文档声明兼容 PostgreSQL 8.2–17。PGSTY 软件包面向 PostgreSQL 14–18；PostgreSQL 18 的验收依据是软件包与回归测试，不是该发行版的兼容性声明。
+发行版 `1.7.1` 的文档声明兼容 PostgreSQL 8.2–17。PGSTY 软件包面向 PostgreSQL 15–19；PostgreSQL 18 的验收依据是软件包与回归测试，不是该发行版的兼容性声明。
 
 PostgreSQL 9.3 及以后也可以结合 `row_to_json` 和 `json_object_keys` 使用纯 SQL 方案。若把取得的名称用于动态 SQL，必须正确引用标识符，并对值保持参数化。

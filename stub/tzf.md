@@ -1,11 +1,14 @@
-
-
-
 ## Usage
 
-Sources: [README](https://github.com/ringsaturn/pg-tzf/blob/v0.3.0/README.md), [v0.3.0 release](https://github.com/ringsaturn/pg-tzf/releases/tag/v0.3.0)
+Sources:
 
-`tzf` is a PostgreSQL extension for fast timezone lookup from longitude and latitude coordinates. The pgext catalog maps package `pg_tzf` to extension `tzf` and tracks version `0.3.0` for PostgreSQL 14-18.
+- [README](https://github.com/ringsaturn/pg-tzf/blob/v0.4.0/README.md)
+- [Control](https://github.com/ringsaturn/pg-tzf/blob/v0.4.0/tzf.control)
+- [Cargo](https://github.com/ringsaturn/pg-tzf/blob/v0.4.0/Cargo.toml)
+- [Rust API](https://github.com/ringsaturn/pg-tzf/blob/v0.4.0/src/lib.rs)
+- [Release](https://github.com/ringsaturn/pg-tzf/releases/tag/v0.4.0)
+
+`tzf` 0.4.0 looks up timezone names from longitude and latitude. The source package is `pg_tzf`, while the SQL extension name is `tzf`. Current builds support PostgreSQL 15–19; PostgreSQL 14 belongs to earlier releases. Installation requires a superuser and needs no preload or restart.
 
 ### Create the extension
 
@@ -54,9 +57,7 @@ SELECT unnest(
 ) AS timezones;
 ```
 
-### Notes
 
-- Upstream README documents support for PostgreSQL 14 through 18 builds.
-- Pre-built release tarballs contain `tzf.so`, `tzf.control`, and `tzf--<version>.sql`.
-- The current README still points to a complete schema in `sql/tzf.sql` and includes benchmark figures for the four lookup functions above.
-- Upstream v0.3.0 adds city-json powered tests for timezone lookup queries and dependency updates; the SQL API remains the four lookup functions above.
+### Compatibility
+
+Use longitude before latitude and keep paired arrays aligned. Version 0.4.0 adds PostgreSQL 19 support with pgrx 0.20.1; the four lookup APIs remain available. Select the artifact matching the server major version.

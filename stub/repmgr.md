@@ -2,15 +2,15 @@
 
 Sources:
 
-- [README v5.5.1](https://github.com/EnterpriseDB/repmgr/blob/v5.5.1/README.md)
-- [Control](https://github.com/EnterpriseDB/repmgr/blob/v5.5.1/repmgr.control)
-- [SQL 5.5](https://github.com/EnterpriseDB/repmgr/blob/v5.5.1/repmgr--5.5.sql)
-- [Quickstart](https://github.com/EnterpriseDB/repmgr/blob/v5.5.1/doc/quickstart.xml)
-- [repmgrd configuration](https://github.com/EnterpriseDB/repmgr/blob/v5.5.1/doc/repmgrd-configuration.xml)
-- [Upgrade guide](https://github.com/EnterpriseDB/repmgr/blob/v5.5.1/doc/upgrading-repmgr.xml)
-- [5.5.1 release](https://github.com/EnterpriseDB/repmgr/releases/tag/v5.5.1)
+- [README v5.5.2](https://github.com/EnterpriseDB/repmgr/blob/v5.5.2/README.md)
+- [Control](https://github.com/EnterpriseDB/repmgr/blob/v5.5.2/repmgr.control)
+- [SQL 5.5](https://github.com/EnterpriseDB/repmgr/blob/v5.5.2/repmgr--5.5.sql)
+- [Quickstart](https://github.com/EnterpriseDB/repmgr/blob/v5.5.2/doc/quickstart.xml)
+- [repmgrd configuration](https://github.com/EnterpriseDB/repmgr/blob/v5.5.2/doc/repmgrd-configuration.xml)
+- [Upgrade guide](https://github.com/EnterpriseDB/repmgr/blob/v5.5.2/doc/upgrading-repmgr.xml)
+- [5.5.2 release](https://github.com/EnterpriseDB/repmgr/releases/tag/v5.5.2)
 
-`repmgr` manages PostgreSQL physical replication, monitoring and failover. Release 5.5.1 supports PostgreSQL 13–18 and retains SQL extension version 5.5. It fixes escaping of values substituted into external notification commands. Use the same repmgr release on all cluster nodes.
+`repmgr` manages PostgreSQL physical replication, monitoring and failover. Release 5.5.2 supports PostgreSQL 13–19 and retains SQL extension version 5.5. It further fixes SSH-command and configuration-value escaping; include these command-injection fixes in upgrade planning. Use the same repmgr release on all cluster nodes.
 
 ### Enabling
 
@@ -102,6 +102,6 @@ follow_command='repmgr standby follow -f /etc/repmgr.conf --upstream-node-id=%n'
 - `repmgr cluster event` - show cluster events
 - `repmgr node check` - health check a node
 
-### 5.5.1 Upgrade
+### 5.5.2 Upgrade
 
-Pause or stop automatic failover as directed by the upgrade guide, update the programs on each node, then restart a running `repmgrd` and check cluster status. Both 5.5.0 and 5.5.1 use SQL version `5.5`; do not request a nonexistent SQL version 5.5.1. Follow the appropriate extension upgrade chain when coming from an older SQL version.
+Pause or stop automatic failover as directed by the upgrade guide, update the programs on each node, then restart a running `repmgrd` and check cluster status. Both 5.5.0 and 5.5.2 use SQL version `5.5`; do not request a nonexistent SQL version 5.5.2. Follow the appropriate extension upgrade chain when coming from an older SQL version.

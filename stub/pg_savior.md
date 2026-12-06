@@ -1,9 +1,13 @@
-
-
-
 ## Usage
 
-Sources: [README](https://github.com/viggy28/pg_savior/blob/v0.1.0/README.md), [release 0.1.0](https://github.com/viggy28/pg_savior/releases/tag/v0.1.0), [PGXN 0.1.0](https://pgxn.org/dist/pg_savior/0.1.0/), [SQL file](https://github.com/viggy28/pg_savior/blob/v0.1.0/pg_savior--0.1.0.sql), [C source](https://github.com/viggy28/pg_savior/blob/v0.1.0/pg_savior.c), [pg_savior.control](https://github.com/viggy28/pg_savior/blob/v0.1.0/pg_savior.control)
+Sources:
+
+- [README](https://github.com/viggy28/pg_savior/blob/v0.1.0/README.md)
+- [release 0.1.0](https://github.com/viggy28/pg_savior/releases/tag/v0.1.0)
+- [PGXN 0.1.0](https://pgxn.org/dist/pg_savior/0.1.0/)
+- [SQL file](https://github.com/viggy28/pg_savior/blob/v0.1.0/pg_savior--0.1.0.sql)
+- [C source](https://github.com/viggy28/pg_savior/blob/v0.1.0/pg_savior.c)
+- [pg_savior.control](https://github.com/viggy28/pg_savior/blob/v0.1.0/pg_savior.control)
 
 `pg_savior` is a PostgreSQL safety extension for blocking specific high-risk DML and DDL statements before they run. Version `0.1.0` is a deliberate PGXN release and a major rewrite from `0.0.1`; the README still labels it pre-1.0 and not production-ready.
 
@@ -27,7 +31,6 @@ For development or test sessions, load the library manually:
 
 ```sql
 LOAD 'pg_savior';
-CREATE EXTENSION pg_savior;
 ```
 
 Once the library is loaded, `_PG_init` installs `post_parse_analyze_hook`, `ExecutorStart_hook`, and `ProcessUtility_hook` for that backend.

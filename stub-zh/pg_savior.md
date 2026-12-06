@@ -1,9 +1,13 @@
-
-
-
 ## 用法
 
-来源：[README](https://github.com/viggy28/pg_savior/blob/v0.1.0/README.md), [release 0.1.0](https://github.com/viggy28/pg_savior/releases/tag/v0.1.0), [PGXN 0.1.0](https://pgxn.org/dist/pg_savior/0.1.0/), [SQL file](https://github.com/viggy28/pg_savior/blob/v0.1.0/pg_savior--0.1.0.sql), [C source](https://github.com/viggy28/pg_savior/blob/v0.1.0/pg_savior.c), [pg_savior.control](https://github.com/viggy28/pg_savior/blob/v0.1.0/pg_savior.control)
+来源：
+
+- [README](https://github.com/viggy28/pg_savior/blob/v0.1.0/README.md)
+- [release 0.1.0](https://github.com/viggy28/pg_savior/releases/tag/v0.1.0)
+- [PGXN 0.1.0](https://pgxn.org/dist/pg_savior/0.1.0/)
+- [SQL file](https://github.com/viggy28/pg_savior/blob/v0.1.0/pg_savior--0.1.0.sql)
+- [C source](https://github.com/viggy28/pg_savior/blob/v0.1.0/pg_savior.c)
+- [pg_savior.control](https://github.com/viggy28/pg_savior/blob/v0.1.0/pg_savior.control)
 
 `pg_savior` 是一个 PostgreSQL 安全扩展，用于在执行前阻止特定高风险 DML 和 DDL 语句。版本 `0.1.0` 是有意发布到 PGXN 的版本，并且相对 `0.0.1` 进行了重大重写；README 仍将其标记为 pre-1.0，且未准备好用于生产。
 
@@ -27,7 +31,6 @@ session_preload_libraries = 'pg_savior'
 
 ```sql
 LOAD 'pg_savior';
-CREATE EXTENSION pg_savior;
 ```
 
 library 加载后，`_PG_init` 会为该 backend 安装 `post_parse_analyze_hook`、`ExecutorStart_hook` 和 `ProcessUtility_hook`。

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate db/changelog.csv from the RPM/DEB release notes.
 
-Reads content/release/{rpm,deb}.md (English) and their .zh.md twins (Chinese),
+Reads content/release/{rpm,deb}.md and their .zh.md twins in the pgext.cloud checkout,
 parses every per-batch markdown table into (date, package, old, new, comment)
 rows, then:
 
@@ -18,17 +18,20 @@ Bilingual batches must contain the same package/version rows. Missing rows,
 malformed tables and conflicting versions fail before the output is opened.
 
 The output db/changelog.csv feeds pgext.changelog (COPY ... CSV HEADER).
-Run from the repository root:  python3 bin/changelog.py
+Run python3 bin/changelog.py from the CLI repository. Select the Hugo checkout
+with -D/--dir or PGEXT_SITE_DIR (default ~/pgsty/pgext.cloud).
 """
 
+import argparse
 import csv
 import re
 import sys
 from collections import Counter, OrderedDict
 from pathlib import Path
 
+from site_paths import add_site_dir
+
 ROOT = Path(__file__).resolve().parent.parent
-RELEASE = ROOT / "content" / "release"
 UNIVERSE = ROOT / "db" / "universe.csv"
 OUTPUT = ROOT / "db" / "changelog.csv"
 
@@ -66,11 +69,12 @@ ALIASES = {
     "postgresbson": "pgbson",
     "pg_safeupdate": "safeupdate",
     "pgddl": "ddlx",
+    "pg_timeit": "timeit",
 }
 
 EMPTY_VERSIONS = {"", "-", "–", "—", "n/a", "none", "*"}
 LINK_RE = re.compile(r"\[([^\]]*)\]\([^)]*\)")
-BATCH_RE = re.compile(r"^##\s+(\d{4}-\d{2}-\d{2})\s*$")
+BATCH_RE = re.compile(r"^##\s+(\d{4}-\d{2}-\d{2})(?:\s+\{[^{}\n]*\})?\s*$")
 SEP_CELL_RE = re.compile(r"^:?-{2,}:?$")
 
 
@@ -220,15 +224,13 @@ class Normalizer:
         return [self.keep(raw, key)]
 
     def lookup(self, key: str):
-        if key in self.name_to_pkg:  # extension name → its package
-            return self.name_to_pkg[key]
-        if key in self.pkg_lower:  # already a package name
-            return self.pkg_lower[key]
-        underscored = key.replace("-", "_")
-        if underscored in self.name_to_pkg:
-            return self.name_to_pkg[underscored]
-        if underscored in self.pkg_lower:
-            return self.pkg_lower[underscored]
+        # Release notes name packages. A newly cataloged extension can have the
+        # same name as an existing package from a different project.
+        for spelling in (key, key.replace("-", "_")):
+            if spelling in self.pkg_lower:
+                return self.pkg_lower[spelling]
+            if spelling in self.name_to_pkg:
+                return self.name_to_pkg[spelling]
         return None
 
     def keep(self, raw: str, key: str):
@@ -299,9 +301,12 @@ def merge_group(pkg: str, rows: list, leads: set):
     return old, new, note, note_zh
 
 
-def main():
-    rpm = parse_side("rpm", RELEASE / "rpm.md", RELEASE / "rpm.zh.md")
-    deb = parse_side("deb", RELEASE / "deb.md", RELEASE / "deb.zh.md")
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Generate db/changelog.csv from the site’s bilingual package release notes.")
+    add_site_dir(parser)
+    release = parser.parse_args(argv).dir.expanduser() / "content" / "release"
+    rpm = parse_side("rpm", release / "rpm.md", release / "rpm.zh.md")
+    deb = parse_side("deb", release / "deb.md", release / "deb.zh.md")
 
     norm = Normalizer()
     merged = {}  # (ds, pkg) → [Row]
@@ -313,14 +318,9 @@ def main():
 
     records = []
     for (ds, pkg), rows in merged.items():
-        # identical rows (RPM/DEB twins, duplicated family members) collapse
-        uniq, seen = [], set()
-        for r in rows:
-            sig = (r.old, r.new, r.note, r.note_zh)
-            if sig not in seen:
-                seen.add(sig)
-                uniq.append(r)
-        old, new, note, note_zh = merge_group(pkg, uniq, norm.leads.get(pkg.lower(), set()))
+        # Keep each side's primary row for version selection. join_notes
+        # already collapses repeated comments after the family is resolved.
+        old, new, note, note_zh = merge_group(pkg, rows, norm.leads.get(pkg.lower(), set()))
         records.append((ds, pkg, old, new, note, note_zh))
 
     # Match the canonical database dump order: batch descending, package ascending.

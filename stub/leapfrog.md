@@ -2,11 +2,11 @@
 
 Sources:
 
-- [Official README](https://github.com/ibrohim238/postgresql-leapfrog/blob/88fe4e69f578db196613ce68d12349cf0042947a/README.md)
-- [Control file](https://github.com/ibrohim238/postgresql-leapfrog/blob/88fe4e69f578db196613ce68d12349cf0042947a/leapfrog.control)
-- [Extension SQL](https://github.com/ibrohim238/postgresql-leapfrog/blob/88fe4e69f578db196613ce68d12349cf0042947a/leapfrog--0.0.3.sql)
+- [Official README](https://github.com/ibrohim238/postgresql-leapfrog/blob/396a078047e1bcbc9337532f6d90210dd70a121e/README.md)
+- [Control file](https://github.com/ibrohim238/postgresql-leapfrog/blob/396a078047e1bcbc9337532f6d90210dd70a121e/leapfrog.control)
+- [Extension SQL](https://github.com/ibrohim238/postgresql-leapfrog/blob/396a078047e1bcbc9337532f6d90210dd70a121e/leapfrog--0.0.5.sql)
 
-`leapfrog` 0.0.3 is an experimental PostgreSQL 18 planner extension. It combines ordinary B-tree indexes into an ordered intersection, allowing suitable filtered queries with ordering and a limit to use fewer specialized indexes. Other PostgreSQL majors are unsupported.
+`leapfrog` 0.0.5 is an experimental PostgreSQL 18 planner extension. It combines ordinary B-tree indexes into an ordered intersection, allowing suitable filtered queries with ordering and a limit to use fewer specialized indexes. Other PostgreSQL majors are unsupported.
 
 ### Enable and Inspect
 
@@ -49,7 +49,7 @@ The planner may choose `Custom Scan (Index Merge Intersect)` when its estimated 
 
 ### Limits and Maintenance
 
-Sort columns must be non-null integers: `smallint`, `integer` or `bigint`. Index columns must use ascending order and nbtree version 4; descending query order uses a backward scan. Expression index columns and ranges or lists on leading equality columns are unsupported. Indexes carried from older PostgreSQL versions may need rebuilding to meet the nbtree requirement.
+Sort keys can use types with a B-tree operator family and can contain nulls. Each index stream must supply the requested order, collation and null placement. Both ascending and descending nbtree v4 indexes are supported. Ranges, lists and expression index columns are unsupported for the equality prefix.
 
 Duplicate-key TID groups are bounded by `work_mem`; an overflowing group falls back to row-condition checks. Open scans can hold index pages pinned and delay vacuum. This extension creates no application tables and does not replace existing indexes.
 

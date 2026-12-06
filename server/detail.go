@@ -263,16 +263,16 @@ func (c rc) boolHTML(v bool) string {
 	return `<span class="bool no">— ` + c.bi("no", "否") + `</span>`
 }
 
-func (c rc) pgBadgesHTML(values []int) string {
+func (c rc) pgBadgesHTML(values []PGMajor) string {
 	pgs := slices.Clone(values)
-	sort.Sort(sort.Reverse(sort.IntSlice(pgs)))
+	slices.SortFunc(pgs, func(a, b PGMajor) int { return comparePG(b, a) })
 	if len(pgs) == 0 {
 		return "—"
 	}
 	var b strings.Builder
 	b.WriteString(`<span class="pg-badges">`)
 	for _, pg := range pgs {
-		p := strconv.Itoa(pg)
+		p := string(pg)
 		b.WriteString(`<a href="` + c.u("/pg/"+p) + `">PG` + p + `</a>`)
 	}
 	return b.String() + `</span>`
@@ -841,9 +841,9 @@ func (c rc) metadataHTML(e *Ext) string {
 		panel(c.t("ext.projectlinks"), `<dl>`+resources.String()+`</dl>`, "links") + `</div>` + extra
 }
 
-func (c rc) versionRow(typ, repo, version string, pgs []int, pattern string, deps []string, recipe int, linked bool) string {
+func (c rc) versionRow(typ, repo, version string, pgCell, pattern string, deps []string, recipe int, linked bool) string {
 	return `<tr><td><b>` + typ + `</b></td><td>` + c.repoCellHTML(repo) + `</td>` +
-		`<td class="mono">` + esc(firstNonEmpty(version, "—")) + `</td><td>` + c.pgMajorsCellHTML(pgs) + `</td><td class="mono">` + esc(firstNonEmpty(pattern, "—")) + `</td>` +
+		`<td class="mono">` + esc(firstNonEmpty(version, "—")) + `</td><td>` + pgCell + `</td><td class="mono">` + esc(firstNonEmpty(pattern, "—")) + `</td>` +
 		`<td class="mono r-deps">` + c.depsCellHTML(deps, linked) + `</td><td>` + c.buildCellHTML(recipe) + `</td></tr>`
 }
 
@@ -851,12 +851,12 @@ func hasRPM(e *Ext) bool { return e.RPMPkg != "" || e.RPMVer != "" || len(e.RPMP
 func hasDEB(e *Ext) bool { return e.DEBPkg != "" || e.DEBVer != "" || len(e.DEBPG) > 0 }
 
 func (c rc) packageVersionsHTML(e *Ext) string {
-	rows := c.versionRow("EXT", e.Repo, e.Version, e.PG, e.Pkg, e.Requires, -1, true)
+	rows := c.versionRow("EXT", e.Repo, e.Version, c.pgBadgesHTML(e.PG), e.Pkg, e.Requires, -1, true)
 	if !e.Contrib && hasRPM(e) {
-		rows += c.versionRow("RPM", e.RPMRepo, e.RPMVer, e.RPMPG, e.RPMPkg, e.RPMDeps, flag(e.RPMBuild), false)
+		rows += c.versionRow("RPM", e.RPMRepo, e.RPMVer, c.pgMajorsCellHTML(e.RPMPG), e.RPMPkg, e.RPMDeps, flag(e.RPMBuild), false)
 	}
 	if !e.Contrib && hasDEB(e) {
-		rows += c.versionRow("DEB", e.DEBRepo, e.DEBVer, e.DEBPG, e.DEBPkg, e.DEBDeps, flag(e.DEBBuild), false)
+		rows += c.versionRow("DEB", e.DEBRepo, e.DEBVer, c.pgMajorsCellHTML(e.DEBPG), e.DEBPkg, e.DEBDeps, flag(e.DEBBuild), false)
 	}
 	return `<div class="version-table"><div class="rows-scroll"><table><thead><tr><th>` + c.bi("type", "类型") + `</th><th>` + c.bi("repo", "仓库") +
 		`</th><th>` + c.bi("version", "版本") + `</th><th>` + c.bi("pg major versions", "PG 大版本") + `</th><th>` + c.bi("package pattern", "包名模式") + `</th><th>` + c.bi("dependencies", "依赖") +
@@ -869,10 +869,10 @@ func (c rc) pkgDefinitionsHTML(e *Ext) string {
 	}
 	rows := ""
 	if hasRPM(e) {
-		rows += c.versionRow("RPM", e.RPMRepo, e.RPMVer, e.RPMPG, e.RPMPkg, e.RPMDeps, flag(e.RPMBuild), false)
+		rows += c.versionRow("RPM", e.RPMRepo, e.RPMVer, c.pgMajorsCellHTML(e.RPMPG), e.RPMPkg, e.RPMDeps, flag(e.RPMBuild), false)
 	}
 	if hasDEB(e) {
-		rows += c.versionRow("DEB", e.DEBRepo, e.DEBVer, e.DEBPG, e.DEBPkg, e.DEBDeps, flag(e.DEBBuild), false)
+		rows += c.versionRow("DEB", e.DEBRepo, e.DEBVer, c.pgMajorsCellHTML(e.DEBPG), e.DEBPkg, e.DEBDeps, flag(e.DEBBuild), false)
 	}
 	if rows == "" {
 		return `<p class="empty-note">` + c.bi("No prebuilt binary package is available for this extension yet.", "该扩展尚未提供已构建的二进制软件包。") + `</p>`

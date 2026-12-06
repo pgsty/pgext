@@ -2,12 +2,13 @@
 
 来源：
 
-- [README.md](https://api.pgxn.org/src/pg_living_assertions/pg_living_assertions-0.5.10/README.md)
-- [pg_living_assertions.control](https://api.pgxn.org/src/pg_living_assertions/pg_living_assertions-0.5.10/pg_living_assertions.control)
-- [CHANGELOG.md](https://api.pgxn.org/src/pg_living_assertions/pg_living_assertions-0.5.10/CHANGELOG.md)
-- [pg_living_assertions--0.5.9--0.5.10.sql](https://api.pgxn.org/src/pg_living_assertions/pg_living_assertions-0.5.10/pg_living_assertions--0.5.9--0.5.10.sql)
+- [README.md](https://api.pgxn.org/src/pg_living_assertions/pg_living_assertions-0.5.11/README.md)
+- [pg_living_assertions.control](https://api.pgxn.org/src/pg_living_assertions/pg_living_assertions-0.5.11/pg_living_assertions.control)
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_living_assertions/pg_living_assertions-0.5.11/CHANGELOG.md)
+- [pg_living_assertions--0.5.9--0.5.10.sql](https://api.pgxn.org/src/pg_living_assertions/pg_living_assertions-0.5.11/pg_living_assertions--0.5.9--0.5.10.sql)
+- [pg_living_assertions--0.5.10--0.5.11.sql](https://api.pgxn.org/src/pg_living_assertions/pg_living_assertions-0.5.11/pg_living_assertions--0.5.10--0.5.11.sql)
 
-`pg_living_assertions` 0.5.10 保存具名 SQL 断言、结果与替换历史。检查按需运行，并非每次写入都执行的约束。这是无需预加载的纯 SQL 扩展。
+`pg_living_assertions` 0.5.11 保存具名 SQL 断言、结果与替换历史。检查按需运行，并非每次写入都执行的约束。这是无需预加载的纯 SQL 扩展。
 
 ### 核心用法
 
@@ -27,3 +28,7 @@ SELECT name, state, age FROM living_assertions.status;
 ### 0.5.10 的角色隔离
 
 0.5.10 在需要角色隔离时，将检查放入由记录作者拥有的临时 `SECURITY DEFINER` 函数。PostgreSQL 会拒绝在该执行环境中重置角色或会话授权；函数与只读检查在同一子事务中创建并回滚。需要该执行环境时，作者必须拥有数据库的 `TEMP` 权限，调用者仍须有权代理该作者。`SECURITY DEFINER` 调用者现可凭此权限执行其他作者的检查。这修复了 0.5.8/0.5.9 中重置角色的逃逸路径，但不会使外部副作用变得安全。
+
+### 当前兼容性
+
+0.5.11 更新文档及已测试的兼容性，不改变 SQL 对象。上游记录的范围为 PostgreSQL 11–19。提供的 0.5.10 至 0.5.11 SQL 升级只推进扩展版本，上述角色权限与依赖要求继续适用。

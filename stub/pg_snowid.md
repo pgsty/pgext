@@ -2,9 +2,9 @@
 
 Sources:
 
-- [Official README](https://github.com/rixlhq/snowid-postgres/blob/9be325a349805a3c10ebcb37cd00f1e3a1a150d2/README.md)
-- [Extension control file](https://github.com/rixlhq/snowid-postgres/blob/9be325a349805a3c10ebcb37cd00f1e3a1a150d2/pg_snowid.control)
-- [Function and shared-memory implementation](https://github.com/rixlhq/snowid-postgres/blob/9be325a349805a3c10ebcb37cd00f1e3a1a150d2/src/lib.rs)
+- [Official README](https://github.com/rixlhq/snowid-postgres/blob/dc9657255736792bfe2504885032225d174c732e/README.md)
+- [Extension control file](https://github.com/rixlhq/snowid-postgres/blob/dc9657255736792bfe2504885032225d174c732e/pg_snowid.control)
+- [Function and shared-memory implementation](https://github.com/rixlhq/snowid-postgres/blob/dc9657255736792bfe2504885032225d174c732e/src/lib.rs)
 
 pg_snowid generates time-ordered 64-bit Snowflake-like identifiers and compact Base62 representations in PostgreSQL. It keeps per-key generators in shared memory and needs a distinct node ID for each PostgreSQL instance in a distributed deployment.
 
@@ -12,17 +12,14 @@ pg_snowid generates time-ordered 64-bit Snowflake-like identifiers and compact B
 
 Add `pg_snowid` to `shared_preload_libraries`, restart PostgreSQL, create the extension, and set the node before generating any ID:
 
-```ini
-shared_preload_libraries = 'pg_snowid'
-```
 
 ```sql
 CREATE EXTENSION pg_snowid;
 
-SELECT snowid_set_node(5);
+SELECT snowid_set_node(5::smallint);
 
 CREATE TABLE event (
-  id bigint PRIMARY KEY DEFAULT snowid_generate(1),
+  id bigint PRIMARY KEY DEFAULT snowid_generate(1::oid),
   payload jsonb NOT NULL
 );
 
@@ -45,3 +42,7 @@ The generator key passed to `snowid_generate` is an integer-like OID value. Keep
 ### Operational Notes
 
 Under sustained load, normal generation advances a logical timestamp rather than waiting, so an embedded timestamp can be ahead of wall-clock time. The try variants preserve wall-clock behavior but may return null or a short batch. Node ID is not derived automatically; reusing it across instances risks collisions, and changing it after a generator exists requires a PostgreSQL restart. Separate generator keys are independent and the key is absent from the bit layout, so do not assume global uniqueness across keys without an application-level test and constraint strategy.
+
+### Version 3.3.0
+
+Version3.3.0 moves to pgrx0.20.1 and supports PostgreSQL18 and19. Install the binary for the selected major and restart to replace the preloaded module. Inspect available SQL upgrade paths before altering an existing installation; the release version alone does not prove an upgrade script exists. Preserve the node-ID and generator-key policy across failover.

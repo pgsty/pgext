@@ -2,9 +2,9 @@
 
 来源：
 
-- [README.md](https://github.com/igor-suhorukov/pg_vexec/blob/634d868e85493895b736e6f5afdb669777bba433/README.md)
-- [modules/vexec/vexec--1.0.sql](https://github.com/igor-suhorukov/pg_vexec/blob/634d868e85493895b736e6f5afdb669777bba433/modules/vexec/vexec--1.0.sql)
-- [modules/vexec/vexec.control](https://github.com/igor-suhorukov/pg_vexec/blob/634d868e85493895b736e6f5afdb669777bba433/modules/vexec/vexec.control)
+- [README.md](https://github.com/igor-suhorukov/pg_vexec/blob/32f5700ac8393b57be24459bfcb8373410ea97b6/README.md)
+- [modules/vexec/vexec--1.0.sql](https://github.com/igor-suhorukov/pg_vexec/blob/32f5700ac8393b57be24459bfcb8373410ea97b6/modules/vexec/vexec--1.0.sql)
+- [modules/vexec/vexec.control](https://github.com/igor-suhorukov/pg_vexec/blob/32f5700ac8393b57be24459bfcb8373410ea97b6/modules/vexec/vexec.control)
 
 `vexec` 在 PostgreSQL 19 内按批次规划和执行查询，可以使用 PostgreSQL 规划器或另行安装的 ORCA 集成。不支持的表达式回退到 PostgreSQL 求值；Cloudberry 的存储和节点间通信集成另有分支要求。
 

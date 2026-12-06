@@ -59,4 +59,4 @@ FROM profile AS p, address_list(p) AS a;
 - 生成的函数体使用 `SELECT *`，因此不能很好地配合列级 `SELECT` 授权；行级安全仍会生效。
 - 对执行计划敏感的查询应把关系函数写在 `FROM` 中。选择列表中的属性记法会变成 `ProjectSet`，而 `NOT EXISTS (SELECT FROM relation_function(row))` 可能仍是逐行执行的相关子计划，而不是等价的反连接。
 - 查询对生成函数的依赖与对视图的依赖相同。不使用事件触发器时，应在迁移流程中运行 `relation_sql('sync')`。
-- 上游要求 PostgreSQL 11 或更高版本；Pigsty 软件包覆盖 PostgreSQL 14–18。
+- 上游要求 PostgreSQL 11 或更高版本；Pigsty 软件包覆盖 PostgreSQL 15–19。

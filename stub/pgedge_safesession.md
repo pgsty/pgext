@@ -2,14 +2,15 @@
 
 Sources:
 
-- [Official documentation](https://github.com/pgEdge/pgedge-safesession/blob/b406cd1e82cf21f30959351691c56de046562678/docs/index.md)
-- [Official README](https://github.com/pgEdge/pgedge-safesession/blob/b406cd1e82cf21f30959351691c56de046562678/README.md)
-- [Control file](https://github.com/pgEdge/pgedge-safesession/blob/b406cd1e82cf21f30959351691c56de046562678/pgedge_safesession.control)
-- [Hook and GUC implementation](https://github.com/pgEdge/pgedge-safesession/blob/b406cd1e82cf21f30959351691c56de046562678/src/pgedge_safesession.c)
-- [Optional SQL registration](https://github.com/pgEdge/pgedge-safesession/blob/b406cd1e82cf21f30959351691c56de046562678/sql/pgedge_safesession--1.0.sql)
-- [PostgreSQL CI matrix](https://github.com/pgEdge/pgedge-safesession/blob/b406cd1e82cf21f30959351691c56de046562678/.github/workflows/ci.yml)
+- [Official documentation](https://github.com/pgEdge/pgedge-safesession/blob/d66225fcceefa2b2cb2cdd7a0b8b84ccae8a4295/docs/index.md)
+- [Official README](https://github.com/pgEdge/pgedge-safesession/blob/d66225fcceefa2b2cb2cdd7a0b8b84ccae8a4295/README.md)
+- [Control file](https://github.com/pgEdge/pgedge-safesession/blob/d66225fcceefa2b2cb2cdd7a0b8b84ccae8a4295/pgedge_safesession.control)
+- [Hook and GUC implementation](https://github.com/pgEdge/pgedge-safesession/blob/d66225fcceefa2b2cb2cdd7a0b8b84ccae8a4295/src/pgedge_safesession.c)
+- [Optional SQL registration](https://github.com/pgEdge/pgedge-safesession/blob/d66225fcceefa2b2cb2cdd7a0b8b84ccae8a4295/sql/pgedge_safesession--1.0.sql)
+- [SQL 1.0 → 1.1](https://github.com/pgEdge/pgedge-safesession/blob/d66225fcceefa2b2cb2cdd7a0b8b84ccae8a4295/sql/pgedge_safesession--1.0--1.1.sql)
+- [PostgreSQL CI matrix](https://github.com/pgEdge/pgedge-safesession/blob/d66225fcceefa2b2cb2cdd7a0b8b84ccae8a4295/.github/workflows/ci.yml)
 
-`pgedge_safesession` uses SQL version 1.0 and enforces read-only sessions for configured PostgreSQL roles. This documentation describes the pinned source revision, including fixes made after the 1.0 tag. Upstream requires PostgreSQL 14 or later and CI covers 14–18. It supplements ordinary least-privilege grants; superuser logins are exempt.
+`pgedge_safesession` uses SQL version 1.1 and enforces read-only sessions for configured PostgreSQL roles. The 1.0 to 1.1 upgrade changes the registered version only. Upstream requires PostgreSQL 14 or later and CI covers 14–18. It supplements ordinary least-privilege grants; superuser logins are exempt.
 
 ### Preload and Configure
 

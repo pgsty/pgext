@@ -114,6 +114,6 @@ PgQ requires a ticker daemon (`pgqd`) to run in the background for creating batc
 
 ### Version and Access Boundaries
 
-Upstream `3.5.2` supports PostgreSQL 10 through 19; the 3.5.2 release adds PostgreSQL 19 support without a documented SQL API change. The catalog currently tracks package version `3.5.1`, so verify installed files before selecting an extension update target. The control file requires superuser installation and is non-relocatable. The API uses the `pgq` schema; review queue-management and consumer privileges for each application role.
+Upstream `3.5.2` supports PostgreSQL 10 through 19; the 3.5.2 release adds PostgreSQL 19 support without a documented SQL API change. Cascaded queues also require the separate `pgq_node` extension for the same PostgreSQL major version. The control file requires superuser installation and is non-relocatable. The API uses the `pgq` schema; review queue-management and consumer privileges for each application role.
 
 A consumer advances only after `pgq.finish_batch` succeeds. Make event processing and acknowledgement atomic when possible, and handle repeated delivery when external side effects cannot share the database transaction.

@@ -69,12 +69,35 @@ func TestPackageStagingIntegration(t *testing.T) {
 		t.Fatalf("read fixture repository: %v", err)
 	}
 
+	// A newer build on the same coordinate must supersede the EL10 ABI exception.
+	if _, err := ExecSQLContext(ctx, fmt.Sprintf(`
+		INSERT INTO %s (pg, os, name, repo, ver, version) VALUES
+		  (18,'el10.x86_64','postgresbson_18','el10.x86_64.pgdg18','2.2.0-1PGDG.rhel10.2','2.2.0'),
+		  (18,'el10.aarch64','postgresbson_18','el10.aarch64.pgdg18','2.2.0-1PGDG.rhel10.2','2.2.0'),
+		  (18,'el10.aarch64','postgresbson_18','el10.aarch64.pgdg18','2.2.0-3PGDG.rhel10.3','2.2.0'),
+		  (17,'el10.x86_64','postgresbson_17','el10.x86_64.pigsty','2.2.0-2PGSTY.el10','2.2.0'),
+		  (18,'el9.x86_64','postgresbson_18','el9.x86_64.pgdg18','2.2.0-1PGDG.rhel9','2.2.0'),
+		  (18,'d12.x86_64','postgresql-18-pgbson','d12.x86_64.pgdg','2.2.0-1.pgdg12','2.2.0')
+	`, stage.bin)); err != nil {
+		t.Fatal(err)
+	}
+
 	var before, after sql.NullString
 	if err := QueryRowContext(ctx, "SELECT recap_time::text FROM pgext.status WHERE id = 0").Scan(&before); err != nil {
 		t.Fatalf("read recap timestamp before staged build: %v", err)
 	}
 	if _, err := stage.buildPkg(ctx, stage.bin); err != nil {
 		t.Fatalf("build staged pkg with real reload.sql: %v", err)
+	}
+	var available, hidden, affected int
+	if err := QueryRowContext(ctx, fmt.Sprintf(`
+		SELECT count(*), count(*) FILTER (WHERE hide),
+		       count(*) FILTER (WHERE hide AND pg=18 AND os='el10.x86_64')
+		FROM %s WHERE pkg='pgbson' AND state='AVAIL'`, stage.pkg)).Scan(&available, &hidden, &affected); err != nil {
+		t.Fatal(err)
+	}
+	if available != 5 || hidden != 1 || affected != 1 {
+		t.Fatalf("pgbson availability %d, hidden %d, affected %d", available, hidden, affected)
 	}
 	if err := QueryRowContext(ctx, "SELECT recap_time::text FROM pgext.status WHERE id = 0").Scan(&after); err != nil {
 		t.Fatalf("read recap timestamp after staged build: %v", err)

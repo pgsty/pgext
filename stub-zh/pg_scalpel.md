@@ -2,8 +2,8 @@
 
 来源：
 
-- [上游来源 1](https://github.com/dbgreen/pg_scalpel/blob/3233758db18b2b664360037a43098a114799846f/README.md)
-- [上游来源 2](https://github.com/dbgreen/pg_scalpel/blob/3233758db18b2b664360037a43098a114799846f/pg_scalpel.control)
+- [上游使用说明](https://github.com/dbgreen/pg_scalpel/blob/67003865075fdfc65a302bbd167e05565030fc33/README.md)
+- [扩展控制文件](https://github.com/dbgreen/pg_scalpel/blob/67003865075fdfc65a302bbd167e05565030fc33/pg_scalpel.control)
 
 `pg_scalpel` 0.1 在 PostgreSQL 19 的 Linux x86-64 后端中提供 Janet 解释器，用于调试与插桩。
 

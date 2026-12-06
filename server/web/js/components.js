@@ -123,7 +123,7 @@ export function rowHTML(e) {
 export function packageRowHTML(g) {
   const e = g.lead;
   const cats = [...new Set(g.all.map(x => x.cat))];
-  const pgs = [...new Set(g.all.flatMap(x => x.pg))].sort((a, b) => b - a);
+  const pgs = g.all.flatMap(x => x.pg);
   const members = g.all.slice().sort((a, b) => a.name.localeCompare(b.name));
   const subs = g.all.length > 1
     ? '<div class="r-exts">' + members.map(x => '<a href="' + esc(extHref(x.name)) + '">' + esc(x.name) + '</a>').join('') + '</div>' : '';

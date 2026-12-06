@@ -22,7 +22,7 @@ CREATE EXTENSION pg_policy;
 SELECT policy.set_setting('enforcement_mode', 'log_only');
 ```
 
-The extension is not relocatable, requires PostgreSQL 14 or later, and does not require `shared_preload_libraries` or a PostgreSQL restart. Current Pigsty packages cover PostgreSQL 14–18.
+The extension is not relocatable, requires PostgreSQL 14 or later, and does not require `shared_preload_libraries` or a PostgreSQL restart. Current Pigsty packages cover PostgreSQL 15–19.
 
 ### Define and Evaluate a Guardrail
 

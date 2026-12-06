@@ -293,12 +293,10 @@ func navMatch(snap *Snapshot, kind, raw string) (value string, match func(*Ext) 
 		}
 		return value, func(e *Ext) bool { return strings.ToUpper(e.Repo) == value }, true
 	case "pg":
-		pg, err := strconv.Atoi(raw)
-		if err != nil || pg <= 0 {
+		if !pgMajorPattern.MatchString(raw) {
 			return "", nil, false
 		}
-		value = strconv.Itoa(pg)
-		return value, func(e *Ext) bool { return slices.Contains(e.PG, pg) }, true
+		return raw, func(e *Ext) bool { return slices.Contains(e.PG, PGMajor(raw)) }, true
 	case "os":
 		value = strings.ToLower(raw)
 		if !slices.Contains(snap.OSs, value) {
@@ -468,9 +466,7 @@ func buildSitemap(snap *Snapshot, site string) []byte {
 			note("repo", repo)
 		}
 		for _, pg := range e.PG {
-			if slices.Contains(snap.PGs, pg) {
-				note("pg", strconv.Itoa(pg))
-			}
+			note("pg", string(pg))
 		}
 		if len(snap.OSs) > 0 {
 			for _, idx := range e.TargetIdx {

@@ -1,74 +1,32 @@
-
-
-
 ## 用法
 
-来源：[README](https://github.com/Fell-x27/pg_cardano/blob/master/README.md), [Cargo.toml version 1.2.0](https://github.com/Fell-x27/pg_cardano/blob/master/Cargo.toml), [releases page](https://github.com/Fell-x27/pg_cardano/releases)
+来源：
 
-`pg_cardano` 是一个 Rust 扩展，用于在 PostgreSQL 内提供面向 Cardano 的二进制和加密工具。上游仓库没有发布 GitHub releases 或 tags，但默认分支上的当前 crate 版本是 `1.2.0`。
+- [README.md](https://github.com/Fell-x27/pg_cardano/blob/26333429cb1f81ec827f61a451c43889084f9544/README.md)
+- [Cargo.toml](https://github.com/Fell-x27/pg_cardano/blob/26333429cb1f81ec827f61a451c43889084f9544/Cargo.toml)
+- [pg_cardano.control](https://github.com/Fell-x27/pg_cardano/blob/26333429cb1f81ec827f61a451c43889084f9544/pg_cardano.control)
+- [LICENSE](https://github.com/Fell-x27/pg_cardano/blob/26333429cb1f81ec827f61a451c43889084f9544/LICENSE)
+
+`pg_cardano` 提供面向 Cardano 的二进制与密码学函数。所核对的原始仓库仍声明版本 1.2.0，现记录了 PostgreSQL 15–19 与 pgrx 0.20.1 支持。社区分支的 1.2.1 发布属于另一来源，不改变此修订的版本。
+
+### 核心用法
+
+安装需要超级用户，扩展不可迁移，无需预加载。函数位于 `cardano` 模式。
 
 ```sql
 CREATE EXTENSION pg_cardano;
-```
-
-### 核心能力
-
-- Base58 编码/解码。
-- Bech32 编码/解码。
-- CBOR 与 `jsonb` 互转，包含简单管线和扩展管线。
-- Blake2b 哈希。
-- Ed25519 签名和签名验证。
-- CIP-105 与 CIP-129 的 dRep ID 辅助函数。
-- Shelley 地址构造和解析。
-- Asset-name 解码，以及 CIP-88 pool key registration 验证。
-
-### 常见模式
-
-Base58 和 Bech32：
-
-```sql
 SELECT cardano.base58_encode('Cardano'::bytea);
 SELECT cardano.base58_decode('3Z6ioYHE3x');
 SELECT cardano.bech32_encode('ada', 'is amazing'::bytea);
-SELECT cardano.bech32_decode_prefix('ada1d9ejqctdv9axjmn8dypl4d');
-SELECT cardano.bech32_decode_data('ada1d9ejqctdv9axjmn8dypl4d');
-```
-
-CBOR 转换：
-
-```sql
-SELECT cardano.cbor_decode_jsonb('\xa3636164616b...'::bytea);
-SELECT cardano.cbor_encode_jsonb('{"ada": "is amazing!", "bytes": "\\xdeadbeef"}'::jsonb);
-SELECT cardano.cbor_decode_jsonb_ext('\xa3636164616b...'::bytea);
-SELECT cardano.cbor_encode_jsonb_ext('{"type":"map","value":[...]}'::jsonb);
-```
-
-哈希和签名：
-
-```sql
 SELECT cardano.blake2b_hash('Cardano is amazing!'::bytea, 32);
-SELECT cardano.ed25519_verify_signature(
-  '\x432753BD...'::bytea,
-  'Cardano is amazing!'::bytea,
-  '\x74265f96...'::bytea
-);
+SELECT cardano.cbor_decode_jsonb('\xa1616101'::bytea);
+SELECT cardano.cbor_encode_jsonb('{"a": 1}'::jsonb);
 ```
 
-地址和治理辅助函数：
+### 函数与边界
 
-```sql
-SELECT cardano.tools_drep_id_encode_cip105('\x28111ae1...'::bytea, FALSE);
-SELECT cardano.tools_drep_id_encode_cip129('\x28111ae1...'::bytea, TRUE);
-SELECT cardano.tools_shelley_address_build(
-  '\x7415251f...'::bytea, FALSE,
-  '\x7c3ae2f2...'::bytea, FALSE,
-  0
-);
-SELECT cardano.tools_shelley_addr_get_type('addr_test1vp6p2fgl...');
-```
+API 涵盖 Base58 与 Bech32 编解码、CBOR 与 JSONB 转换、Blake2b 哈希、Ed25519 签名与验证、CIP-105/CIP-129 dRep 辅助函数、Shelley 地址构建与解析、资产名转换及 CIP-88 验证。
 
-### 注意事项
+简单 CBOR 转换对部分结构有意采用有损表示。需要保留结构时，应按文档的带类型 JSON 表示使用 `cardano.cbor_decode_jsonb_ext` 和 `cardano.cbor_encode_jsonb_ext`。密码学函数不提供密钥存储或访问控制，应另行限制敏感输入与应用权限。
 
-- 上游文档说明通过 `pgrx` 支持 PostgreSQL 12+ 和 Linux 构建，但当前 crate features 以及本仓库的包矩阵面向 PostgreSQL 15 到 18，默认 feature 是 `pg18`。
-- 本仓库使用 `pgrx` 0.17.0 打包 `pg_cardano` 1.2.0，并带有 `extension.csv` 中记录的 PG18 修复。
-- 简单 CBOR 辅助函数对某些 CBOR 构造有意是有损的；需要精确保留结构往返时请使用 `*_ext` 函数。
+二进制必须匹配 PostgreSQL 主版本与 CPU 架构。更新已有数据库前须检查实际安装的 SQL 升级路径，两个分支的源码版本相同，并不证明其安装文件可以互换。

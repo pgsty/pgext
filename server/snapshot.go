@@ -68,7 +68,7 @@ type Ext struct {
 	Libs        []string       `json:"libs,omitempty"`
 	PreloadLibs []string       `json:"preload_libs,omitempty"`
 	Schemas     []string       `json:"schemas,omitempty"`
-	PG          []int          `json:"pg_ver,omitempty"`
+	PG          []PGMajor      `json:"pg_ver,omitempty"`
 	Requires    []string       `json:"requires,omitempty"`
 	RequiredBy  []string       `json:"required_by,omitempty"`
 	SeeAlso     []string       `json:"see_also,omitempty"`
@@ -339,7 +339,7 @@ func loadUniverseRows(ctx context.Context, pool *pgxpool.Pool, snap *Snapshot) (
 			return nil, fmt.Errorf("scan pgext.universe: %w", err)
 		}
 		e.Lead = e.Name == e.LeadExt
-		e.PG, e.RPMPG, e.DEBPG = atois(pgVer), ints16(rpmPG), ints16(debPG)
+		e.PG, e.RPMPG, e.DEBPG = pgMajors(pgVer), ints16(rpmPG), ints16(debPG)
 
 		snap.Exts = append(snap.Exts, &e)
 		snap.ByName[e.Name] = &e
@@ -632,20 +632,6 @@ func sortOS(oss []string) {
 }
 
 func sortDesc(xs []int) { sort.Sort(sort.Reverse(sort.IntSlice(xs))) }
-
-func atois(ss []string) []int {
-	if len(ss) == 0 {
-		return nil
-	}
-	out := make([]int, 0, len(ss))
-	for _, s := range ss {
-		if n, err := strconv.Atoi(strings.TrimSpace(s)); err == nil {
-			out = append(out, n)
-		}
-	}
-	sortDesc(out)
-	return out
-}
 
 func ints16(ss []int16) []int {
 	if len(ss) == 0 {

@@ -24,12 +24,11 @@ var schemaCmd = &cobra.Command{
 
 This command will:
 1. Create the pgext schema
-2. Load initial CSV data (pg, os, category, repository, extension, universe)
+2. Load initial CSV data (pg, os, category, repository, extension, universe, changelog)
 
 If the schema already exists, this command preserves its data and applies
-supported non-destructive schema additions (currently pgext.universe).
-Use --force to drop and recreate the entire schema.
-Requires the semver extension to be available in the database.`,
+the Universe schema addition and aligns its identity sequence after explicit-ID imports.
+Use --force to drop and recreate the entire schema.`,
 	Example: `
   pgext schema                  # initialize schema
   pgext schema -f               # force drop and recreate
@@ -85,27 +84,9 @@ The parsed package tables and availability matrix are published atomically.
 			return fmt.Errorf("failed to initialize schema: %w", err)
 		}
 
-		// Step 2: Fetch repository metadata
-		logrus.Info("step 2/4: fetching repository metadata...")
-		fetcher := cli.NewFetcher(cli.FetchOptions{
-			Force:      true,
-			Region:     region,
-			Parallel:   workers,
-			Retry:      retry,
-			BestEffort: initBestEffort,
-		})
-		if err := fetcher.FetchAll(cmd.Context()); err != nil {
-			return fmt.Errorf("failed to fetch: %w", err)
-		}
-
-		// Steps 3-4: Parse repository data and build the package matrix
-		logrus.Info("steps 3-4/4: parsing repository data and generating package matrix...")
-		parser := cli.NewParserContext(cmd.Context(), cli.ParseOptions{
-			Parallel:   workers,
-			BestEffort: initBestEffort,
-		})
-		if err := parser.ParseAndRecap(); err != nil {
-			return fmt.Errorf("failed to build package catalog: %w", err)
+		// Steps 2-4: Fetch, parse, and rebuild package matrix
+		if err := runFetchAndParse(cmd.Context(), true, initBestEffort); err != nil {
+			return err
 		}
 
 		logrus.Info("initialization completed successfully!")
@@ -160,11 +141,4 @@ func init() {
 	initCmd.Flags().IntVarP(&workers, "parallel", "p", 8, "number of parallel workers")
 	initCmd.Flags().IntVar(&retry, "retry", 1, "number of retry attempts")
 	initCmd.Flags().BoolVar(&initBestEffort, "best-effort", false, "publish a partial catalog when some repositories fail")
-
-	// reload command flags
-	reloadCmd.Flags().BoolVarP(&force, "force", "f", false, "force re-fetch all repositories")
-	reloadCmd.Flags().StringVarP(&region, "region", "r", "", "region: default or china/mirror")
-	reloadCmd.Flags().IntVarP(&workers, "parallel", "p", 8, "number of parallel workers")
-	reloadCmd.Flags().IntVar(&retry, "retry", 1, "number of retry attempts")
-	reloadCmd.Flags().BoolVar(&reloadBestEffort, "best-effort", false, "publish a partial catalog when some repositories fail")
 }

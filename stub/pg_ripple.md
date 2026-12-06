@@ -2,20 +2,17 @@
 
 Sources:
 
-- [Official installation guide](https://github.com/trickle-labs/pg-ripple/blob/31d4a2c97484988958ba986e5c5302fa24f0abbe/docs/src/getting-started/installation.md)
-- [Official five-minute walkthrough](https://github.com/trickle-labs/pg-ripple/blob/31d4a2c97484988958ba986e5c5302fa24f0abbe/docs/src/getting-started/hello-world.md)
-- [Official extension control file](https://github.com/trickle-labs/pg-ripple/blob/31d4a2c97484988958ba986e5c5302fa24f0abbe/pg_ripple.control)
+- [Official installation guide](https://github.com/trickle-labs/pg-ripple/blob/57bc06d7790f7337341027790a1775e268f0a58a/docs/src/getting-started/installation.md)
+- [Official five-minute walkthrough](https://github.com/trickle-labs/pg-ripple/blob/57bc06d7790f7337341027790a1775e268f0a58a/docs/src/getting-started/hello-world.md)
+- [Official extension control file](https://github.com/trickle-labs/pg-ripple/blob/57bc06d7790f7337341027790a1775e268f0a58a/pg_ripple.control)
 
-`pg_ripple` is a PostgreSQL 18 RDF knowledge-graph engine with SPARQL querying, SHACL validation, Datalog reasoning, federation, and graph analytics. It stores graph data inside PostgreSQL; the reviewed release is `0.128.0` and requires superuser installation.
+`pg_ripple` is a PostgreSQL 18 RDF knowledge-graph engine with SPARQL querying, SHACL validation, Datalog reasoning, federation, and graph analytics. It stores graph data inside PostgreSQL; the reviewed release is `0.136.0` and requires superuser installation.
 
 ### Core Workflow
 
-Preloading is required for the HTAP merge worker and shared-memory dictionary cache. Add the library, restart PostgreSQL, create the extension, then load RDF and query it.
+Preloading is required for the HTAP merge worker and shared-memory dictionary cache. Append the extension name to the existing `shared_preload_libraries` list and restart PostgreSQL before running this SQL.
 
 ```sql
-ALTER SYSTEM SET shared_preload_libraries = 'pg_ripple';
--- Restart PostgreSQL before continuing.
-
 CREATE EXTENSION pg_ripple;
 
 SELECT pg_ripple.register_prefix('ex', 'http://example.org/');

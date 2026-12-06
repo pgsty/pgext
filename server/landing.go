@@ -5,6 +5,7 @@ package server
 
 import (
 	"context"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -19,25 +20,18 @@ func (c rc) valueNavHTML(def dimDef, value string) string {
 	}
 	vals := c.dimValues(def.Name)
 	var strip strings.Builder
-	if def.Name == "category" || def.Name == "pg" {
+	if def.Name == "category" {
 		counts := map[string]int{}
 		for _, v := range vals {
 			counts[v.Value] = v.Count
 		}
 		vals = nil
-		if def.Name == "category" {
-			strip.WriteString(`<div class="cat-strip">`)
-			for _, cat := range c.snap.Cats {
-				vals = append(vals, &dimValue{Value: cat.Name, Count: counts[cat.Name]})
-				strip.WriteString(`<a href="` + esc(c.catHref(cat.Name)) + `" style="--seg:var(--c-` + esc(cat.Name) + `);flex:` + strconv.Itoa(max(1, cat.Count)) + ` 1 0" aria-current="` + strconv.FormatBool(cat.Name == value) + `" data-tip="` + esc(cat.Name) + " · " + strconv.Itoa(cat.Count) + `"></a>`)
-			}
-			strip.WriteString("</div>")
-		} else {
-			for _, pg := range c.snap.PGs {
-				n := strconv.Itoa(pg)
-				vals = append(vals, &dimValue{Value: n, Count: counts[n]})
-			}
+		strip.WriteString(`<div class="cat-strip">`)
+		for _, cat := range c.snap.Cats {
+			vals = append(vals, &dimValue{Value: cat.Name, Count: counts[cat.Name]})
+			strip.WriteString(`<a href="` + esc(c.catHref(cat.Name)) + `" style="--seg:var(--c-` + esc(cat.Name) + `);flex:` + strconv.Itoa(max(1, cat.Count)) + ` 1 0" aria-current="` + strconv.FormatBool(cat.Name == value) + `" data-tip="` + esc(cat.Name) + " · " + strconv.Itoa(cat.Count) + `"></a>`)
 		}
+		strip.WriteString("</div>")
 	}
 	strip.WriteString(`<nav class="value-nav">`)
 	for _, v := range vals {
@@ -116,11 +110,13 @@ func (a *api) navPageHTML(ctx context.Context, c rc, kind, raw string) string {
 		title = "PostgreSQL " + v
 	}
 	wide, body := "", ""
-	switch kind {
-	case "pg", "os":
+	switch {
+	case kind == "pg" && !slices.ContainsFunc(c.snap.PGs, func(pg int) bool { return strconv.Itoa(pg) == v }):
+		body = `<div class="section"><h2>` + c.t("cat.all", "n", fmtInt(len(members))) + "</h2>" + c.extTableHTML(members) + "</div>"
+	case kind == "pg" || kind == "os":
 		wide = " page-wide"
 		body = `<div class="section"><h2>` + c.t("gmx.title") + `</h2><div id="slice-matrix">` + a.sliceMatrixHTML(ctx, c, kind, v) + "</div></div>"
-	case "repo":
+	case kind == "repo":
 		wide = " page-wide"
 		body = `<div class="section"><h2>` + c.t("gmx.title") + `</h2><p class="gmx-solo" id="repo-solo" hidden></p><div id="repo-matrix" data-repo="` + esc(v) + `">` + skeleton(6) + "</div></div>"
 	default:

@@ -2,11 +2,11 @@
 
 Sources:
 
-- [modules/vexec_flight/README.md](https://github.com/igor-suhorukov/pg_vexec/blob/634d868e85493895b736e6f5afdb669777bba433/modules/vexec_flight/README.md)
-- [modules/vexec_flight/src/flight.h](https://github.com/igor-suhorukov/pg_vexec/blob/634d868e85493895b736e6f5afdb669777bba433/modules/vexec_flight/src/flight.h)
-- [modules/vexec_flight/src/vexec_flight.c](https://github.com/igor-suhorukov/pg_vexec/blob/634d868e85493895b736e6f5afdb669777bba433/modules/vexec_flight/src/vexec_flight.c)
-- [modules/vexec_flight/Makefile](https://github.com/igor-suhorukov/pg_vexec/blob/634d868e85493895b736e6f5afdb669777bba433/modules/vexec_flight/Makefile)
-- [README.md](https://github.com/igor-suhorukov/pg_vexec/blob/634d868e85493895b736e6f5afdb669777bba433/README.md)
+- [modules/vexec_flight/README.md](https://github.com/igor-suhorukov/pg_vexec/blob/32f5700ac8393b57be24459bfcb8373410ea97b6/modules/vexec_flight/README.md)
+- [modules/vexec_flight/src/flight.h](https://github.com/igor-suhorukov/pg_vexec/blob/32f5700ac8393b57be24459bfcb8373410ea97b6/modules/vexec_flight/src/flight.h)
+- [modules/vexec_flight/src/vexec_flight.c](https://github.com/igor-suhorukov/pg_vexec/blob/32f5700ac8393b57be24459bfcb8373410ea97b6/modules/vexec_flight/src/vexec_flight.c)
+- [modules/vexec_flight/Makefile](https://github.com/igor-suhorukov/pg_vexec/blob/32f5700ac8393b57be24459bfcb8373410ea97b6/modules/vexec_flight/Makefile)
+- [README.md](https://github.com/igor-suhorukov/pg_vexec/blob/32f5700ac8393b57be24459bfcb8373410ea97b6/README.md)
 
 `vexec_flight` exposes PostgreSQL 19 through Arrow Flight SQL while `vexec` runs vectorized execution. It is a preload library with C version 0.1.0 and has no SQL control file.
 

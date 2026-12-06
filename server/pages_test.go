@@ -36,7 +36,7 @@ func TestCatalogPages(t *testing.T) {
 			{"/repo/pgdg", "nav", []string{`id="repo-matrix" data-repo="PGDG"`}},
 			{"/pg/18", "nav", []string{`class="fmx slice-mx"`, `<span class="cellv org-pigsty">1.2`, `href="` + c.u("/os/d12.x86_64") + `"`}},
 			{"/os/el9.x86_64", "nav", []string{`class="os-nav"`, `class="cellv st-miss">MISS`, `href="` + c.pkgHref("pgvector") + `"`}},
-			{"/pg/14", "nav", []string{`class="empty-note"`}},
+			{"/pg/14", "nav", []string{`class="ext-table"`, c.extHref("vector")}},
 			{"/matrix", "matrix", []string{`id="gmx-root"`, c.t("gmx.title")}},
 			{"/about", "about", []string{c.t("about.title"), "pgext pkg pgvector --pg 18", "pig repo set", "pgext env repo\npgext env tool", "install pig cli\npig repo set"}},
 			{"/repo/n/a", "notfound", []string{`name="robots" content="noindex"`, "ERROR:  extension"}},
@@ -108,8 +108,8 @@ func TestHomeMetricsFollowSnapshot(t *testing.T) {
 func TestPageDimensionExamplesAndOrder(t *testing.T) {
 	snap := fixtureSnapshot()
 	snap.Exts = []*Ext{
-		{Name: "first", Tags: []string{"SQL", "sql", "SQL"}, PG: []int{9, 18, 18}, PGRXVer: "0.9", LastCommit: "2024-02-01"},
-		{Name: "second", Tags: []string{"sql"}, PG: []int{9}, PGRXVer: "0.10"},
+		{Name: "first", Tags: []string{"SQL", "sql", "SQL"}, PG: []PGMajor{"9", "18", "18"}, PGRXVer: "0.9", LastCommit: "2024-02-01"},
+		{Name: "second", Tags: []string{"sql"}, PG: []PGMajor{"9"}, PGRXVer: "0.10"},
 	}
 	c := rc{"en", snap}
 	tags := c.dimValues("tag")

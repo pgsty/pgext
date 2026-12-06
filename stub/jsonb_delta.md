@@ -2,12 +2,12 @@
 
 Sources:
 
-- [Official README](https://github.com/evoludigit/jsonb_delta/blob/e3ed58ca75b22cdef187674ff0447ab47d77091b/README.md)
-- [Control file](https://github.com/evoludigit/jsonb_delta/blob/e3ed58ca75b22cdef187674ff0447ab47d77091b/jsonb_delta.control)
-- [Versioned SQL](https://github.com/evoludigit/jsonb_delta/blob/e3ed58ca75b22cdef187674ff0447ab47d77091b/sql/jsonb_delta--0.3.1.sql)
-- [Changelog](https://github.com/evoludigit/jsonb_delta/blob/e3ed58ca75b22cdef187674ff0447ab47d77091b/CHANGELOG.md)
+- [Official README](https://github.com/evoludigit/jsonb_delta/blob/32e7fd6bc724ffec31350fc3d02dbf50050d832f/README.md)
+- [Control file](https://github.com/evoludigit/jsonb_delta/blob/32e7fd6bc724ffec31350fc3d02dbf50050d832f/jsonb_delta.control)
+- [Versioned SQL](https://github.com/evoludigit/jsonb_delta/blob/32e7fd6bc724ffec31350fc3d02dbf50050d832f/sql/jsonb_delta--0.3.2.sql)
+- [Changelog](https://github.com/evoludigit/jsonb_delta/blob/32e7fd6bc724ffec31350fc3d02dbf50050d832f/CHANGELOG.md)
 
-`jsonb_delta` 0.3.1 provides JSONB changesets, keyed array edits and merge helpers. Functions return new JSONB values; persisting a result still uses an ordinary PostgreSQL row update and MVCC.
+`jsonb_delta` 0.3.2 provides JSONB changesets, keyed array edits and merge helpers. Functions return new JSONB values; persisting a result still uses an ordinary PostgreSQL row update and MVCC.
 
 ### Core Workflow
 
@@ -39,4 +39,4 @@ Version 0.3.x requires PostgreSQL 14–18: the changelog explicitly drops Postgr
 
 The extension is not relocatable. Most transformation functions are immutable, strict and parallel safe; check the versioned SQL for each signature, especially optional arguments. Changesets are limited to 10,000 operations and paths to 1,000 segments; integer increment overflow raises an error.
 
-Version 0.3.0 corrected numeric-value matching, text/UUID batch keys and identifier precision. The 0.3.1 upgrade retains the same compiled behavior and only advances the SQL version label. Earlier installations have an upgrade chain through 0.2.0 and 0.3.0. Install matching binaries before applying the SQL upgrade, and replace sessions that have loaded an older library.
+Version 0.3.0 corrected numeric-value matching, text/UUID batch keys and identifier precision. Version 0.3.2 adds a PostgreSQL 18 release build. Its SQL upgrade advances the version label and preserves the 0.3.1 function signatures and behavior. Earlier installations have an upgrade chain through 0.2.0 and 0.3.0. Install matching binaries before applying the SQL upgrade, and replace sessions that have loaded an older library.

@@ -6,7 +6,6 @@ package server
 import (
 	"math/big"
 	"regexp"
-	"sort"
 	"strconv"
 	"strings"
 )
@@ -99,19 +98,6 @@ func fmtSize(b int) string {
 	default:
 		return toFixed(float64(b)/1024, 0) + " KiB"
 	}
-}
-
-// pgRange mirrors pgRange() in util.js: "15–18", "18" or an em dash.
-func pgRange(pgs []int) string {
-	if len(pgs) == 0 {
-		return "—"
-	}
-	s := append([]int(nil), pgs...)
-	sort.Ints(s)
-	if len(s) > 1 {
-		return strconv.Itoa(s[0]) + "–" + strconv.Itoa(s[len(s)-1])
-	}
-	return strconv.Itoa(s[0])
 }
 
 func catVar(code string) string { return `style="--seg:var(--c-` + esc(code) + `)"` }

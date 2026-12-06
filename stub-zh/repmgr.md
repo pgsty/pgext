@@ -2,15 +2,15 @@
 
 来源：
 
-- [README v5.5.1](https://github.com/EnterpriseDB/repmgr/blob/v5.5.1/README.md)
-- [Control](https://github.com/EnterpriseDB/repmgr/blob/v5.5.1/repmgr.control)
-- [SQL 5.5](https://github.com/EnterpriseDB/repmgr/blob/v5.5.1/repmgr--5.5.sql)
-- [Quickstart](https://github.com/EnterpriseDB/repmgr/blob/v5.5.1/doc/quickstart.xml)
-- [repmgrd configuration](https://github.com/EnterpriseDB/repmgr/blob/v5.5.1/doc/repmgrd-configuration.xml)
-- [Upgrade guide](https://github.com/EnterpriseDB/repmgr/blob/v5.5.1/doc/upgrading-repmgr.xml)
-- [5.5.1 release](https://github.com/EnterpriseDB/repmgr/releases/tag/v5.5.1)
+- [README v5.5.2](https://github.com/EnterpriseDB/repmgr/blob/v5.5.2/README.md)
+- [Control](https://github.com/EnterpriseDB/repmgr/blob/v5.5.2/repmgr.control)
+- [SQL 5.5](https://github.com/EnterpriseDB/repmgr/blob/v5.5.2/repmgr--5.5.sql)
+- [Quickstart](https://github.com/EnterpriseDB/repmgr/blob/v5.5.2/doc/quickstart.xml)
+- [repmgrd configuration](https://github.com/EnterpriseDB/repmgr/blob/v5.5.2/doc/repmgrd-configuration.xml)
+- [Upgrade guide](https://github.com/EnterpriseDB/repmgr/blob/v5.5.2/doc/upgrading-repmgr.xml)
+- [5.5.2 release](https://github.com/EnterpriseDB/repmgr/releases/tag/v5.5.2)
 
-`repmgr` 管理 PostgreSQL 物理复制、监控与故障切换。发行版 5.5.1 支持 PostgreSQL 13–18，SQL 扩展版本仍为 5.5；它修复了向外部通知命令替换参数时的转义问题。集群各节点应使用同一 repmgr 发布版本。
+`repmgr` 管理 PostgreSQL 物理复制、监控与故障切换。发行版 5.5.2 支持 PostgreSQL 13–19，SQL 扩展版本仍为 5.5；它进一步修复 SSH 命令及配置值转义问题，应将命令注入修复纳入升级评估。集群各节点应使用同一 repmgr 发布版本。
 
 ### 启用
 
@@ -102,6 +102,6 @@ follow_command='repmgr standby follow -f /etc/repmgr.conf --upstream-node-id=%n'
 - `repmgr cluster event` - 显示集群事件
 - `repmgr node check` - 节点健康检查
 
-### 5.5.1 升级
+### 5.5.2 升级
 
-按升级指南暂停或停止自动故障转移，更新各节点的程序，再重启正在运行的 `repmgrd` 并检查集群状态。5.5.0 与 5.5.1 的 SQL 版本均为 `5.5`，不要尝试更新到不存在的 SQL 版本 5.5.1；从更早的 SQL 版本升级时，应遵循对应的扩展升级链。
+按升级指南暂停或停止自动故障转移，更新各节点的程序，再重启正在运行的 `repmgrd` 并检查集群状态。5.5.0 与 5.5.2 的 SQL 版本均为 `5.5`，不要尝试更新到不存在的 SQL 版本 5.5.2；从更早的 SQL 版本升级时，应遵循对应的扩展升级链。

@@ -1,9 +1,17 @@
-
-
-
 ## Usage
 
-> [pg_render: Liquid template rendering for PostgreSQL](https://github.com/mkaski/pg_render)
+Sources:
+
+- [README](https://github.com/mkaski/pg_render/blob/v0.1.4/README.md)
+- [Control](https://github.com/mkaski/pg_render/blob/v0.1.4/pg_render.control)
+- [Cargo](https://github.com/mkaski/pg_render/blob/v0.1.4/Cargo.toml)
+- [Release](https://github.com/mkaski/pg_render/releases/tag/v0.1.4)
+
+`pg_render` 0.1.4 renders Liquid templates from SQL values, JSON, and query results. This release supports PostgreSQL 15–19; older releases supported PostgreSQL 14. Extension creation requires a superuser. No shared preload or restart is required.
+
+```sql
+CREATE EXTENSION pg_render;
+```
 
 ### `render(template text, input json|array|value)`
 
@@ -64,5 +72,5 @@ CREATE FUNCTION api.index() RETURNS "text/html" AS $$
 SELECT render(
     '<html><body><h1>{{ title }}</h1></body></html>',
     (SELECT to_json(r) FROM (SELECT title FROM posts WHERE id = 1) r)
-) $$;
+ ) $$ LANGUAGE sql;
 ```

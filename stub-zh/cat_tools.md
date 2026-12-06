@@ -49,7 +49,7 @@ SELECT cat_tools.routine__parse_arg_names(
 
 ### 版本 0.3.0 与注意事项
 
-- 上游版本 0.3.0 支持 PostgreSQL 12-18+；当前 Pigsty 软件包覆盖 PostgreSQL 14-18。
+- 上游版本 0.3.0 支持 PostgreSQL 12-18+；当前 Pigsty 软件包覆盖 PostgreSQL 15–19。
 - 该版本修正了复合类型、外部表和物化视图对应的 `c`、`f`、`m` 映射。任何曾绕过旧映射问题的代码都应重新测试。
 - 内部 `_cat_tools` 辅助对象现在会撤销 `PUBLIC` 的 `EXECUTE`；调用者应继承 `cat_tools__usage` 并使用受支持的接口。
 - 从 0.2.3 更新至 0.3.0 会新增枚举值，因此无法在 PostgreSQL 11 或更早版本上运行。请按照上游文档规定的顺序升级数据库大版本和扩展。

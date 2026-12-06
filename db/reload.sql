@@ -1,7 +1,7 @@
 -- update pgext.pkg with state/hide mark
 SET search_path TO pgext,public;
 
--- 'step 1/5: trucnate pgext.pkg ...';
+-- 'step 1/5: truncate pgext.pkg ...';
 TRUNCATE pgext.pkg;
 
 -- 'step 2/5: init pgext.pkg combinations ...';
@@ -34,8 +34,13 @@ UPDATE pgext.pkg SET count = (SELECT COUNT(*) FROM pgext.bin b WHERE b.pg = pkg.
 -- 'step 4/5: update pgext.pkg org and version ...';
 -- PGDG non-free packages are hidden by default, but TimescaleDB remains in the
 -- default extension groups even when its newest RPM comes from PGNF.
-UPDATE pgext.pkg AS p SET org = sub.org, version = sub.version, hide = sub.hide AND p.pkg <> 'timescaledb'
-FROM (SELECT DISTINCT ON (pg,os,name) pg,os,name,org,version,hide FROM pgext.bin b,LATERAL (SELECT org, position('pgnf' in id) > 0 AS hide FROM pgext.repository r WHERE r.id = b.repo) ORDER BY pg,os,name,ver::pgext.version USING OPERATOR (pgext.>)) sub
+-- The first PGDG 2.2.0 EL10 builds used EPEL's removed libbson-1.0 ABI.
+-- PGDG release 2+ ships the ABI via pgdg-libmongoc-libs; Pigsty release 2 uses libbson2.
+UPDATE pgext.pkg AS p SET org = sub.org, version = sub.version,
+    hide = (sub.hide AND p.pkg <> 'timescaledb') OR
+           (p.pkg = 'pgbson' AND p.os LIKE 'el10.%' AND sub.org = 'pgdg'
+            AND coalesce(sub.ver, '') IN ('2.2.0-1PGDG.rhel10.1', '2.2.0-1PGDG.rhel10.2'))
+FROM (SELECT DISTINCT ON (pg,os,name) pg,os,name,org,ver,version,hide FROM pgext.bin b,LATERAL (SELECT org, position('pgnf' in id) > 0 AS hide FROM pgext.repository r WHERE r.id = b.repo) ORDER BY pg,os,name,ver::pgext.version USING OPERATOR (pgext.>)) sub
 WHERE p.pg = sub.pg AND p.os = sub.os AND p.name = sub.name;
 
 -- 'step 5/5: update pgext.pkg state ...';
@@ -45,7 +50,7 @@ UPDATE pgext.pkg SET state = 'AVAIL' WHERE count > 0;
 UPDATE pgext.pkg SET hide = true WHERE pkg IN ('hydra', 'duckdb_fdw');
 
 -- too big, non-free, heavy extensions
-UPDATE pgext.pkg SET hide = true WHERE pkg IN ('plr', 'fbsql', 'informix_fdw' ,'oracle_fdw', 'db2_fdw', 'pg_utl_smtp' ,'pg_strom', 'repmgr', 'pgpool', 'pgagent', 'dbt2', 'pgml', 'pljava', 'rdkit', 'jdbc_fdw', 'odbc_fdw', 'pg_strom', 'db_fdw', 'informix_fdw' , 'oracle_fdw', 'pg_statviz');
+UPDATE pgext.pkg SET hide = true WHERE pkg IN ('plr', 'fbsql', 'informix_fdw', 'oracle_fdw', 'db2_fdw', 'pg_utl_smtp', 'pg_strom', 'repmgr', 'pgpool', 'pgagent', 'dbt2', 'pgml', 'pljava', 'rdkit', 'jdbc_fdw', 'odbc_fdw', 'db_fdw', 'pg_statviz');
 
 -- HDFS needs Java; OneSparse pulls in GraphBLAS and its runtime compiler.
 -- Keep individual aliases available, but leave both out of default groups.

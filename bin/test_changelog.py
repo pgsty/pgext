@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 SPEC = importlib.util.spec_from_file_location(
     "changelog", Path(__file__).with_name("changelog.py")
 )
@@ -28,6 +29,50 @@ def table(rows, date="2026-04-19"):
 
 
 class ChangelogTest(unittest.TestCase):
+    def test_package_homonym_and_identical_primary_on_both_sides(self):
+        names = {"http": "pg_http", "pg_http": "alohadb", "anon": "pg_anon", "timeit": "timeit"}
+        catalog = (names, set(names.values()), {"pg_anon": {"anon"}})
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            release = root / "content" / "release"
+            release.mkdir(parents=True)
+            primary = "| pg_anon | 3.3.2-1 | 3.3.2-2 | PG19 |"
+            for side in ("rpm", "deb"):
+                rows = ["| pg_http | 1.7.1 | 1.7.2 | PG19 |", primary]
+                if side == "deb":
+                    rows.extend([
+                        "| postgresql_anonymizer | 1.3.2 | 1.3.2 | legacy SQL 1.3.2 |",
+                        "| pg_timeit | 1.0 | 1.0 | rebuild |",
+                    ])
+                for suffix in (".md", ".zh.md"):
+                    (release / (side + suffix)).write_text(table(rows), encoding="utf-8")
+            output = root / "changelog.csv"
+            with (
+                patch.object(changelog, "ROOT", root),
+                patch.object(changelog, "OUTPUT", output),
+                patch.object(changelog, "load_catalog", return_value=catalog),
+                contextlib.redirect_stdout(io.StringIO()),
+            ):
+                self.assertEqual(changelog.main(["-D", str(root)]), 0)
+            with output.open(newline="", encoding="utf-8") as stream:
+                records = {r["pkg"]: r for r in csv.DictReader(stream)}
+            self.assertEqual(set(records), {"pg_http", "pg_anon", "timeit"})
+            self.assertEqual(records["pg_anon"]["note_en"], "PG19; legacy SQL 1.3.2")
+            self.assertEqual(records["pg_anon"]["note_zh"], "PG19；legacy SQL 1.3.2")
+
+    def test_date_headings_with_hugo_attributes(self):
+        row = "| vector | - | 0.8.0 | new |"
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "rpm.md"
+            path.write_text(
+                table([row], '2026-11-28 {.update date="2026-11-28"}')
+                + table([row], "2026-11-27"),
+                encoding="utf-8",
+            )
+            batches = changelog.parse_tables(path)
+            self.assertEqual(list(batches), ["2026-11-28", "2026-11-27"])
+            self.assertEqual(batches["2026-11-28"], batches["2026-11-27"])
+
     def test_invalid_sources_leave_previous_csv_intact(self):
         row = "| postgis | 3.6.2 | 3.6.3 | bump |"
         other = "| pgvector | - | 0.8.0 | new |"
@@ -47,14 +92,16 @@ class ChangelogTest(unittest.TestCase):
         for name, (en, zh) in cases.items():
             with self.subTest(name=name), tempfile.TemporaryDirectory() as temp:
                 root = Path(temp)
+                release = root / "content" / "release"
+                release.mkdir(parents=True)
                 for side in ("rpm", "deb"):
-                    (root / f"{side}.md").write_text(en, encoding="utf-8")
-                    (root / f"{side}.zh.md").write_text(zh, encoding="utf-8")
+                    (release / f"{side}.md").write_text(en, encoding="utf-8")
+                    (release / f"{side}.zh.md").write_text(zh, encoding="utf-8")
                 output = root / "changelog.csv"
                 output.write_text("previous validated output\n", encoding="utf-8")
-                with patch.object(changelog, "RELEASE", root), patch.object(changelog, "OUTPUT", output):
+                with patch.object(changelog, "OUTPUT", output):
                     with self.assertRaises(ValueError):
-                        changelog.main()
+                        changelog.main(["-D", str(root)])
                 self.assertEqual(output.read_text(), "previous validated output\n")
 
     def test_reordered_twins_preserve_versions_notes_and_side_differences(self):
@@ -72,18 +119,21 @@ class ChangelogTest(unittest.TestCase):
                     "| postgis | 3.6.2 | 3.6.3-1 | DEB 构建 |",
                 ]),
             }
+            site = root / "site"
+            release = site / "content" / "release"
+            release.mkdir(parents=True)
             for name, text in sources.items():
-                (root / name).write_text(text, encoding="utf-8")
+                (release / name).write_text(text, encoding="utf-8")
             output = root / "changelog.csv"
             catalog = ({"postgis": "postgis", "vector": "pgvector"}, {"postgis", "pgvector"}, {})
             with (
                 patch.object(changelog, "ROOT", root),
-                patch.object(changelog, "RELEASE", root),
+                patch.dict("os.environ", {"PGEXT_SITE_DIR": str(site)}),
                 patch.object(changelog, "OUTPUT", output),
                 patch.object(changelog, "load_catalog", return_value=catalog),
                 contextlib.redirect_stdout(io.StringIO()),
             ):
-                self.assertEqual(changelog.main(), 0)
+                self.assertEqual(changelog.main([]), 0)
             with output.open(newline="", encoding="utf-8") as stream:
                 rows = list(csv.DictReader(stream))
             self.assertEqual([r["pkg"] for r in rows], ["pgvector", "postgis"])

@@ -2,46 +2,19 @@
 
 Sources:
 
-- [Official documentation](https://github.com/styk-tv/pgCK/blob/49638f0a0c9ef48c051cc7c0ccc2e48d105d29a1/README.md)
-- [Extension control file](https://github.com/styk-tv/pgCK/blob/49638f0a0c9ef48c051cc7c0ccc2e48d105d29a1/pgck.control)
-- [Build manifest](https://github.com/styk-tv/pgCK/blob/49638f0a0c9ef48c051cc7c0ccc2e48d105d29a1/Cargo.toml)
+- [Release README](https://github.com/styk-tv/pgCK/blob/075c5aa8c5378504d4af78af810445c5d7a0107d/README.md)
+- [Extension control](https://github.com/styk-tv/pgCK/blob/075c5aa8c5378504d4af78af810445c5d7a0107d/pgck.control)
+- [Build manifest](https://github.com/styk-tv/pgCK/blob/075c5aa8c5378504d4af78af810445c5d7a0107d/Cargo.toml)
 
-`pgck` Concept Kernel runtime with NATS transport, SHACL validation, and RDF materialization.
+`pgck` processes RDF data and SHACL validation on PostgreSQL 18 and can receive requests over NATS. The `ckp.dispatch` interface takes an operation name and a JSON payload.
 
-### Enablement
+### Enable and inspect
 
-Merge `pgck` into the existing preload list, restart PostgreSQL, and then create `pgck` in each database that needs its SQL objects:
-
-```ini
-shared_preload_libraries = 'pgck'
-```
+Install the extension files for `pgrdf` and `pgcrypto` on the server. Append `pgck` to the existing `shared_preload_libraries` list and restart for the shared runtime. A superuser can install the extension in the target database and check its SQL version.
 
 ```sql
 CREATE EXTENSION pgck CASCADE;
+SELECT extversion FROM pg_extension WHERE extname = 'pgck';
 ```
 
-The reviewed control or official workflow requires `pgrdf`, `pgcrypto`. `CASCADE` only succeeds when those extension files are already installed on the server.
-
-### Core Workflow
-
-The following example is taken from the reviewed upstream documentation. Adapt object names, paths, credentials, and workload values before use.
-
-```sql
-SELECT ckp.dispatch(
-  'instance.create',
-  '{"type":"urn:ckp:demo/type/Ship","name":"Aurora"}'::jsonb
-);
-```
-
-### Main Objects
-
-The reviewed install surface includes these prominent objects:
-
-| Object | Kind | Operational role |
-|---|---|---|
-| `ckp.dispatch` | FUNCTION | Callable function from the reviewed install surface. |
-
-### Operations and Boundaries
-
-- The verified PostgreSQL-major evidence covers 18; do not infer unlisted majors.
-- Preloading `pgck` changes cluster startup state; stage configuration and restart changes separately from `CREATE EXTENSION`.
+Upstream ships plain and NATS-enabled builds. For NATS clients, select the NATS build and configure identity for the instance. `instance.validate` checks a payload. Writes require a declared identity with the applicable authorization.

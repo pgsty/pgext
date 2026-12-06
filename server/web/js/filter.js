@@ -2,7 +2,7 @@
    Client-side filter, ranking, SQL preview and dimension engine
    (mirrors server/api.go Filter semantics).
    ================================================================ */
-import { esc, fmtInt, osLabel, starOf } from './util.js';
+import { comparePG, esc, fmtInt, osLabel, starOf } from './util.js';
 import { getLang } from './i18n.js';
 import { F, B, R, catalog, S, effSort, parsePGs } from './state.js';
 import DICT from './dict.js';
@@ -254,7 +254,7 @@ export function dimValues(dim, subset) {
   }
   const vals = [...cnt.entries()].map(([v, o]) => ({ v, ...o }));
   if (dim === 'category') vals.sort((a, b) => catalog.catOrder.indexOf(a.v) - catalog.catOrder.indexOf(b.v));
-  else if (dim === 'pg') vals.sort((a, b) => Number(b.v) - Number(a.v));
+  else if (dim === 'pg') vals.sort((a, b) => comparePG(b.v, a.v));
   else if (dim === 'os') vals.sort((a, b) => catalog.oss.indexOf(a.v) - catalog.oss.indexOf(b.v));
   else if (dim === 'activity') vals.sort((a, b) => a.v === 'unknown' ? 1 : b.v === 'unknown' ? -1 : b.v.localeCompare(a.v));
   else if (dim === 'pgrx') vals.sort((a, b) => b.v.localeCompare(a.v, undefined, { numeric: true }));
@@ -276,7 +276,7 @@ export function buildSQL(f, n) {
   if (f.os) {
     if (pgs.length) {
       for (const pg of pgs) {
-        wh.push("EXISTS (SELECT 1 FROM pgext.pkg p WHERE p.pkg = universe.pkg AND p.state = 'AVAIL' AND p.os = " + lit(f.os) + ' AND p.pg = ' + pg + ')');
+        wh.push("EXISTS (SELECT 1 FROM pgext.pkg p WHERE p.pkg = universe.pkg AND p.state = 'AVAIL' AND p.os = " + lit(f.os) + " AND p.pg::text = " + lit(String(pg)) + ")");
       }
     } else {
       wh.push("EXISTS (SELECT 1 FROM pgext.pkg p WHERE p.pkg = universe.pkg AND p.state = 'AVAIL' AND p.os = " + lit(f.os) + ')');

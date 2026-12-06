@@ -2,13 +2,14 @@
 
 来源：
 
-- [README.asciidoc](https://github.com/orafce/orafce/blob/542aed2e0297898cc9844fede3c4452f894b37ed/README.asciidoc)
-- [orafce.control](https://github.com/orafce/orafce/blob/542aed2e0297898cc9844fede3c4452f894b37ed/orafce.control)
-- [orafce--4.17.sql](https://github.com/orafce/orafce/blob/542aed2e0297898cc9844fede3c4452f894b37ed/orafce--4.17.sql)
-- [orafce--4.16--4.17.sql](https://github.com/orafce/orafce/blob/542aed2e0297898cc9844fede3c4452f894b37ed/orafce--4.16--4.17.sql)
-- [file.c](https://github.com/orafce/orafce/blob/542aed2e0297898cc9844fede3c4452f894b37ed/file.c)
+- [README.asciidoc](https://github.com/orafce/orafce/blob/VERSION_4_17_3/README.asciidoc)
+- [orafce.control](https://github.com/orafce/orafce/blob/VERSION_4_17_3/orafce.control)
+- [orafce--4.17.sql](https://github.com/orafce/orafce/blob/VERSION_4_17_3/orafce--4.17.sql)
+- [orafce--4.16--4.17.sql](https://github.com/orafce/orafce/blob/VERSION_4_17_3/orafce--4.16--4.17.sql)
+- [file.c](https://github.com/orafce/orafce/blob/VERSION_4_17_3/file.c)
+- [PGXN 4.17.3](https://pgxn.org/dist/orafce/4.17.3/)
 
-`orafce` 提供兼容 Oracle 的函数、类型与工具包。发行版 4.17.1 使用控制文件和 SQL 扩展版本 4.17；两个版本号分别描述不同层次。
+`orafce` 提供兼容 Oracle 的函数、类型与工具包。发行版 4.17.3 使用控制文件和 SQL 扩展版本 4.17；两个版本号分别描述不同层次。
 
 ### 核心工作流
 

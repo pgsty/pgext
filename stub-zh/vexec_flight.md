@@ -2,11 +2,11 @@
 
 来源：
 
-- [modules/vexec_flight/README.md](https://github.com/igor-suhorukov/pg_vexec/blob/634d868e85493895b736e6f5afdb669777bba433/modules/vexec_flight/README.md)
-- [modules/vexec_flight/src/flight.h](https://github.com/igor-suhorukov/pg_vexec/blob/634d868e85493895b736e6f5afdb669777bba433/modules/vexec_flight/src/flight.h)
-- [modules/vexec_flight/src/vexec_flight.c](https://github.com/igor-suhorukov/pg_vexec/blob/634d868e85493895b736e6f5afdb669777bba433/modules/vexec_flight/src/vexec_flight.c)
-- [modules/vexec_flight/Makefile](https://github.com/igor-suhorukov/pg_vexec/blob/634d868e85493895b736e6f5afdb669777bba433/modules/vexec_flight/Makefile)
-- [README.md](https://github.com/igor-suhorukov/pg_vexec/blob/634d868e85493895b736e6f5afdb669777bba433/README.md)
+- [modules/vexec_flight/README.md](https://github.com/igor-suhorukov/pg_vexec/blob/32f5700ac8393b57be24459bfcb8373410ea97b6/modules/vexec_flight/README.md)
+- [modules/vexec_flight/src/flight.h](https://github.com/igor-suhorukov/pg_vexec/blob/32f5700ac8393b57be24459bfcb8373410ea97b6/modules/vexec_flight/src/flight.h)
+- [modules/vexec_flight/src/vexec_flight.c](https://github.com/igor-suhorukov/pg_vexec/blob/32f5700ac8393b57be24459bfcb8373410ea97b6/modules/vexec_flight/src/vexec_flight.c)
+- [modules/vexec_flight/Makefile](https://github.com/igor-suhorukov/pg_vexec/blob/32f5700ac8393b57be24459bfcb8373410ea97b6/modules/vexec_flight/Makefile)
+- [README.md](https://github.com/igor-suhorukov/pg_vexec/blob/32f5700ac8393b57be24459bfcb8373410ea97b6/README.md)
 
 `vexec_flight` 在 `vexec` 启用向量化执行时提供 PostgreSQL 19 的 Arrow Flight SQL 接口。它是 C 版本为 0.1.0 的预加载库，没有 SQL control 文件。
 

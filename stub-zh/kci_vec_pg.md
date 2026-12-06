@@ -2,12 +2,12 @@
 
 来源：
 
-- [pg/README.md](https://github.com/KimYuki3/kci-vec-src/blob/4e03ffed84429defc1aa02629e93f1a7bfd08fca/pg/README.md)
-- [pg/kci_vec_pg.control](https://github.com/KimYuki3/kci-vec-src/blob/4e03ffed84429defc1aa02629e93f1a7bfd08fca/pg/kci_vec_pg.control)
-- [pg/kci_vec_pg--0.3.sql](https://github.com/KimYuki3/kci-vec-src/blob/4e03ffed84429defc1aa02629e93f1a7bfd08fca/pg/kci_vec_pg--0.3.sql)
-- [LICENSE](https://github.com/KimYuki3/kci-vec-src/blob/4e03ffed84429defc1aa02629e93f1a7bfd08fca/LICENSE)
+- [pg/README.md](https://github.com/KimYuki3/kci-vec-src/blob/v0.2.25/pg/README.md)
+- [pg/kci_vec_pg.control](https://github.com/KimYuki3/kci-vec-src/blob/v0.2.25/pg/kci_vec_pg.control)
+- [pg/kci_vec_pg--0.3.sql](https://github.com/KimYuki3/kci-vec-src/blob/v0.2.25/pg/kci_vec_pg--0.3.sql)
+- [LICENSE](https://github.com/KimYuki3/kci-vec-src/blob/v0.2.25/LICENSE)
 
-`kci_vec_pg` 通过 SQL 函数提供 KCI-Vec 近似最近邻检索。SQL 版本 0.3 是在 Linux x86-64 的 PostgreSQL 15–17 上测试的原型。源码采用 PolyForm Noncommercial 1.0.0 许可证。向量索引镜像保存在外部文件中，备份与备库运行需要单独处理。
+`kci_vec_pg` 通过 SQL 函数提供 KCI-Vec 近似最近邻检索。SQL 版本 0.3 是在 Linux x86-64 的 PostgreSQL 15–17 上测试的原型。所审阅底层库版本为 0.2.25，SQL 仍为 0.3。库从 0.2.15 起采用 MIT；0.2.14 及更早版本保留原有 PolyForm 条款。向量索引镜像保存在外部文件中，备份与备库运行需要单独处理。
 
 ### 构建与检索
 
@@ -47,3 +47,7 @@ kci_vec_pg.refresh_pending = 10000
 `$PGDATA/kci_vec/` 下的镜像不进入 WAL 或 `pg_dump`，扩展也不对其加密。恢复后的数据库或备库必须通过 `kci_vec_materialize()` 重建本地镜像；镜像缺失或过期时，查询会拒绝执行。`kci_vec_image_here()` 检查镜像是否在本机存在。构建和刷新只能在主库执行。
 
 删除扩展不会清理镜像，应先调用 `kci_vec_drop()`。文档要求升级时安装新文件、重启 PostgreSQL，再执行 `ALTER EXTENSION kci_vec_pg UPDATE`。NULL ID 或向量会被跳过。过滤条件选择性很高时，可能需要增加探测量或改用精确 SQL 检索。原型阶段的接口和目录表仍可能变化。
+
+### 探测参数与当前验证范围
+
+`nprobe = 0` 选择单线程精确扫描；默认 `nprobe = 32` 仍是近似搜索。0.2.25 修复重复向量的评分及并列处理。较大输入上的性能尚未证明，应使用自身数据验证正确性、召回率和资源开销，不要把库版本或精确模式等同于可扩展性保证。

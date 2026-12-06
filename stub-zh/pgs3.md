@@ -2,14 +2,14 @@
 
 来源：
 
-- [官方版本 v0.1.1](https://github.com/pgsty/pgs3/releases/tag/v0.1.1)
-- [官方 README v0.1.1](https://github.com/pgsty/pgs3/blob/v0.1.1/README.md)
-- [扩展控制文件](https://github.com/pgsty/pgs3/blob/v0.1.1/pgs3.control)
-- [配置参数参考](https://github.com/pgsty/pgs3/blob/v0.1.1/docs/guc.md)
-- [运维指南](https://github.com/pgsty/pgs3/blob/v0.1.1/docs/operations.md)
-- [已知限制](https://github.com/pgsty/pgs3/blob/v0.1.1/docs/known-limitations.md)
+- [官方版本 v0.1.2](https://github.com/pgsty/pgs3/releases/tag/v0.1.2)
+- [官方 README v0.1.2](https://github.com/pgsty/pgs3/blob/v0.1.2/README.md)
+- [扩展控制文件](https://github.com/pgsty/pgs3/blob/v0.1.2/pgs3.control)
+- [配置参数参考](https://github.com/pgsty/pgs3/blob/v0.1.2/docs/guc.md)
+- [运维指南](https://github.com/pgsty/pgs3/blob/v0.1.2/docs/operations.md)
+- [已知限制](https://github.com/pgsty/pgs3/blob/v0.1.2/docs/known-limitations.md)
 
-`pgs3` 0.1.1 将一个 PostgreSQL 数据库变成仅支持 path-style 的 S3 兼容端点。PostgreSQL 后台 worker 验证 SigV4 请求，并在普通 SQL 表上执行带版本的对象操作，因此对象 metadata、payload、授权、WAL、物理备份与恢复都留在 PostgreSQL 内部。它面向 PostgreSQL 17 与 18，目前仍属于早期 alpha 软件。
+`pgs3` 0.1.2 将一个 PostgreSQL 数据库变成仅支持 path-style 的 S3 兼容端点。PostgreSQL 后台 worker 验证 SigV4 请求，并在普通 SQL 表上执行带版本的对象操作，因此对象 metadata、payload、授权、WAL、物理备份与恢复都留在 PostgreSQL 内部。它面向 PostgreSQL 17–19，目前仍属于早期 alpha 软件。
 
 ### 核心流程
 
@@ -69,6 +69,15 @@ SigV4 需要可逆存储 secret，因此数据库备份与副本包含 credentia
 
 ### 兼容性与限制
 
-当前打包和上游支持路径为 PostgreSQL 17、18 与 pgrx 0.19.2。版本 0.1.1 包含已验证的 `0.1.0 -> 0.1.1` 扩展升级边。
+上游 0.1.2 支持 PostgreSQL 17–19，使用 pgrx 0.20.1，并提供 `0.1.0 -> 0.1.1 -> 0.1.2` 升级链，保留现有 SQL 对象和数据。以 PostgreSQL 17.12 或 18.7 头文件构建的二进制要求服务器至少达到对应次版本。
 
 `pgs3` 不是通用生产级 S3 替代品。它尚未实现 virtual-host addressing、内置 TLS、IAM 或 bucket policy 语言、ACL、lifecycle rule 与跨数据库路由；小对象 GET/PUT 目标和十万对象 Fork 目标也未达成，完整对象 GET 当前还会在内存中物化响应。部署时应设置适合自身场景的对象大小上限，并在暴露 endpoint 前阅读上游限制。
+
+### 升级到 0.1.2
+
+安装匹配的库与生成的安装、升级 SQL 文件，重启 PostgreSQL，然后更新每个已安装扩展的数据库：
+
+```sql
+ALTER EXTENSION pgs3 UPDATE;
+SELECT pgs3.extension_version();
+```
