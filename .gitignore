@@ -65,6 +65,7 @@ bin/*
 !bin/site_paths.py
 !bin/load-stub
 !bin/dump-stub
+!bin/dump_catalog.py
 !bin/test_rebuild_manifest.py
 
 _vendor/

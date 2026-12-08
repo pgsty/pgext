@@ -231,7 +231,8 @@ func TestKernelMajorSelection(t *testing.T) {
 	}{
 		{"ivorysql", "el8", "", []int{19}}, {"ivorysql", "el8", "18,19", []int{18, 19}},
 		{"pgtde", "el9", "", []int{18}}, {"pgtde", "el9", "19", []int{19}}, {"pgtde", "el8", "19", nil},
-		{"pgedge", "u24", "", []int{18}}, {"pgedge", "u24", "17,15", []int{17, 15}}, {"pgedge", "u24", "19", nil},
+		{"pgedge", "u24", "", []int{18}}, {"pgedge", "u24", "17,15", []int{17, 15}}, {"pgedge", "u24", "19", []int{19}}, {"pgedge", "el8", "19", nil},
+		{"ivorysql", "el9", "15,16,17", []int{15, 16, 17}}, {"polardb", "u24", "", []int{17}}, {"polardb", "u24", "18", nil},
 	} {
 		e.Options.PG, e.Platform.OS = tc.pg, tc.os
 		j, err := e.resolveJob(tc.pkg)
@@ -296,5 +297,48 @@ func TestRPMPreviewUsesCurrentSingleSourceSpec(t *testing.T) {
 	}
 	if got := simpleRPMArchive([]byte(spec + "Source1: extra.tar.gz\n")); got != "" {
 		t.Fatal(got)
+	}
+}
+
+func TestBundledKernelPlans(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	catalog, err := LoadCatalog("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, family := range []string{"deb", "rpm"} {
+		e := testEngine(t)
+		e.Catalog, e.Platform.Family, e.Options.Plan = catalog, family, true
+		if family == "rpm" {
+			e.Platform.OS = "el9"
+		}
+		for _, tc := range []struct{ name, recipe, pg, archive string }{
+			{"pase", "polardb", "", "polardb-for-postgresql-17.12.1.0.tar.gz"},
+			{"varbitx", "polardb", "17", "polardb-for-postgresql-17.12.1.0.tar.gz"},
+			{"polar_worker", "polardb", "17", "polardb-for-postgresql-17.12.1.0.tar.gz"},
+			{"plisql", "ivorysql", "15", "ivorysql-2.3.tar.gz"},
+			{"ivorysql", "ivorysql", "17", "ivorysql-4.6.tar.gz"},
+			{"spock", "pgedge", "19", "postgresql-19.0.tar.gz"},
+		} {
+			e.Options.PG = tc.pg
+			path := filepath.Join(e.Options.SpecDir, tc.recipe, "Makefile")
+			if family == "rpm" {
+				path = filepath.Join(e.Options.SpecDir, "SPECS", tc.recipe+".spec")
+			}
+			put(t, path, "# test recipe\n")
+			plan, err := e.Prepare("pkg", []string{tc.name, tc.recipe})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if j := plan.Jobs[0]; len(plan.Jobs) != 1 || j.Package != tc.recipe || !slices.Contains(j.Sources, tc.archive) {
+				t.Fatalf("%s/%s: %+v", family, tc.name, plan.Jobs)
+			}
+		}
+	}
+	custom := filepath.Join(t.TempDir(), "extension.csv")
+	put(t, custom, "name,pkg,source\npase,local-pase,local.tar.gz\n")
+	catalog, err = LoadCatalog(custom)
+	if err != nil || catalog.Resolve("pase").Package != "local-pase" || catalog.Resolve("polar_worker") == nil || catalog.Resolve("spat") != nil {
+		t.Fatalf("custom catalog precedence and kernel fallback: %v", err)
 	}
 }

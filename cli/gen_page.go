@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -40,7 +41,7 @@ func (g *ExtensionGenerator) GenerateExtensionPage(ctx context.Context, ext *Ext
 	if err != nil {
 		return err
 	}
-	packages, err := LoadPackages(ctx, ext.Pkg)
+	packages, err := loadMemberPackages(ctx, ext.Name)
 	if err != nil {
 		return fmt.Errorf("load packages: %w", err)
 	}
@@ -742,7 +743,7 @@ func (g *ExtensionGenerator) generateInstallSection(ext *Extension) string {
 		return b.String() + loadCreate
 	}
 
-	pgVersions := activePGVersionsFor(g.Cache, ext)
+	pgVersions := activePackageMajors(g.Cache, ext.RpmPg, ext.DebPg)
 
 	// Generate install commands
 	var installCmds []string
@@ -782,7 +783,7 @@ func (g *ExtensionGenerator) generateLoadCreate(ext *Extension) string {
 	if ext.NeedLoad {
 		b.WriteString(g.Locale.t("\n将扩展加入 [`shared_preload_libraries`](https://www.postgresql.org/docs/current/runtime-config-client.html#GUC-SHARED-PRELOAD-LIBRARIES)，详见[配置说明](https://pigsty.cc/docs/pgsql/ext/config/)。\n\n", "\n[**Config**](https://pigsty.io/docs/pgsql/ext/config/) this extension to [**`shared_preload_libraries`**](https://www.postgresql.org/docs/current/runtime-config-client.html#GUC-SHARED-PRELOAD-LIBRARIES):\n\n"))
 		libConfig := strings.Join(preloadLibraries(g.Cache, ext), ", ")
-		b.WriteString(TripleQuoteINI(fmt.Sprintf("shared_preload_libraries = '%s';", libConfig)))
+		b.WriteString(TripleQuoteINI(fmt.Sprintf("shared_preload_libraries = '%s'", libConfig)))
 		b.WriteString("\n\n")
 	}
 
@@ -790,9 +791,9 @@ func (g *ExtensionGenerator) generateLoadCreate(ext *Extension) string {
 	if ext.NeedDDL {
 		b.WriteString(g.Locale.t("\n在数据库中[创建扩展](https://pigsty.cc/docs/pgsql/ext/create/)。\n\n", "\n[**Create**](https://pigsty.io/docs/pgsql/ext/create/) this extension with:\n\n"))
 		if len(ext.Requires) > 0 {
-			b.WriteString(TripleQuoteSQL(fmt.Sprintf("CREATE EXTENSION %s CASCADE; -- requires %s", ext.Name, strings.Join(ext.Requires, ", "))))
+			b.WriteString(TripleQuoteSQL(fmt.Sprintf("CREATE EXTENSION %s CASCADE; -- requires %s", pgx.Identifier{ext.Name}.Sanitize(), strings.Join(ext.Requires, ", "))))
 		} else {
-			b.WriteString(TripleQuoteSQL(fmt.Sprintf("CREATE EXTENSION %s;", ext.Name)))
+			b.WriteString(TripleQuoteSQL(fmt.Sprintf("CREATE EXTENSION %s;", pgx.Identifier{ext.Name}.Sanitize())))
 		}
 
 	} else {

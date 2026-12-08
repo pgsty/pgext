@@ -25,10 +25,12 @@ type Extension struct {
 }
 
 type Catalog struct {
-	Path       string                `json:"path"`
-	SHA256     string                `json:"sha256"`
-	Extensions map[string]*Extension `json:"-"`
-	Packages   map[string]*Extension `json:"-"`
+	Path                string `json:"path"`
+	SHA256              string `json:"sha256"`
+	KernelCatalogSHA256 string `json:"kernel_catalog_sha256,omitempty"`
+	kernelAliases       map[string]*Extension
+	Extensions          map[string]*Extension `json:"-"`
+	Packages            map[string]*Extension `json:"-"`
 }
 
 func ConfigDir() (string, error) {
@@ -72,11 +74,31 @@ func LoadCatalog(path string) (*Catalog, error) {
 	if err != nil {
 		return nil, fmt.Errorf("catalog %s: %w", path, err)
 	}
+	// Kernel components outside the packaged baseline can still select a native
+	// recipe. Keep this fallback separate so a user catalog always wins.
+	universe, err := db.ReadFile("universe.csv")
+	if err != nil {
+		return nil, err
+	}
+	bundles, err := parseCatalog(universe, true)
+	if err != nil {
+		return nil, fmt.Errorf("embedded kernel components: %w", err)
+	}
+	c.kernelAliases = bundles.Extensions
+	c.KernelCatalogSHA256 = bundles.SHA256
 	c.Path = path
 	return c, nil
 }
 
 func ParseCatalog(b []byte) (*Catalog, error) {
+	return parseCatalog(b, false)
+}
+
+func parseCatalog(b []byte, kernelComponents bool) (*Catalog, error) {
+	source := "source"
+	if kernelComponents {
+		source = "tarball"
+	}
 	r := csv.NewReader(bytes.NewReader(b))
 	head, err := r.Read()
 	if err != nil {
@@ -89,7 +111,7 @@ func ParseCatalog(b []byte) (*Catalog, error) {
 		}
 		cols[h] = i
 	}
-	for _, k := range []string{"name", "pkg", "source"} {
+	for _, k := range []string{"name", "pkg", source} {
 		if _, ok := cols[k]; !ok {
 			return nil, fmt.Errorf("missing column %s", k)
 		}
@@ -109,7 +131,10 @@ func ParseCatalog(b []byte) (*Catalog, error) {
 			}
 			return ""
 		}
-		e := &Extension{Name: get("name"), Package: get("pkg"), Lead: get("lead_ext"), Source: get("source"), RPM: get("rpm_pkg"), DEB: get("deb_pkg")}
+		if kernelComponents && (get("packaged") != "f" || !db.IsPolarDBBundle(get("kernel"), get("rpm_pkg"), get("deb_pkg"))) {
+			continue
+		}
+		e := &Extension{Name: get("name"), Package: get("pkg"), Lead: get("lead_ext"), Source: get(source), RPM: get("rpm_pkg"), DEB: get("deb_pkg")}
 		if !safeName(e.Name) || !safeName(e.Package) {
 			return nil, fmt.Errorf("row %d: invalid extension/package name", line)
 		}
@@ -135,7 +160,7 @@ func ParseCatalog(b []byte) (*Catalog, error) {
 			c.Packages[e.Package] = e
 		}
 	}
-	if len(c.Extensions) == 0 {
+	if !kernelComponents && len(c.Extensions) == 0 {
 		return nil, fmt.Errorf("empty extension catalog")
 	}
 	return c, nil
@@ -148,7 +173,10 @@ func (c *Catalog) Resolve(name string) *Extension {
 		}
 		return e
 	}
-	return c.Packages[name]
+	if e := c.Packages[name]; e != nil {
+		return e
+	}
+	return c.kernelAliases[name]
 }
 
 var namePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.+~-]*$`)

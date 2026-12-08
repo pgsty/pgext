@@ -18,22 +18,23 @@ pgext serve --site-url https://staging.example  # canonical/hreflang/sitemap 使
 
 ## 首页数字口径
 
-以下数字取自本地 `data` 库 **2026-12-06** 的快照。各实例的实时计数可通过 `GET /api/v1/meta` 查看。
+以下数字取自本地 `data` 库 **2026-12-08** 的快照。各实例的实时计数可通过 `GET /api/v1/meta` 查看。
 
 | 指标 | 当前值 | 计算口径 |
 | --- | ---: | --- |
-| 收录在册扩展 | 2,888 | `pgext.universe` 条目数 |
+| 收录在册扩展 | 2,914 | `pgext.universe` 条目数 |
 | 已打包扩展 | 632 | Universe 中 `packaged = true` 的条目，包含 contrib 与保留条目 |
 | 矩阵软件包 | 462 | `pgext.pkg` 中处于活跃 PG/OS 目标的 `DISTINCT pkg` |
 | Linux 目标 | 16 | `pgext.active_os` 条目；8 个系统版本 × 2 种架构（EL8 覆盖 PG 15–18） |
 | PG 大版本 | 5 | `pgext.active_pg` 条目；PG 15–19 |
 | 矩阵槽位 | 36,960 | `pgext.pkg` 中处于活跃 PG/OS 目标的记录数，包含 `AVAIL`、`MISS`、`N/A` |
 
-其中 33,583 个槽位为 `AVAIL`，26 个为 `MISS`，3,351 个为 `N/A`。
+其中 33,707 个槽位为 `AVAIL`，0 个为 `MISS`，3,253 个为 `N/A`。
 软件包族与扩展不是一一对应，contrib 随 PostgreSQL 交付，也不等于矩阵中的独立扩展包。
 首页和筛选器按 `pgext.universe.packaged` 计数，扩展名与 `pgext.extension` 的已打包目录一致。
 上述快照的 632 个扩展按 `pkg` 归并为 525 个包族。随 `polardb-17` 交付的 15 个组件在
-Universe 中保留内核包来源和双语文档，标记为 `packaged = false`。
+Universe 中保留内核包来源和双语文档，标记为 `packaged = false`。扩展详情展示对应架构的
+`polardb-17` 安装命令和实际制品。仅源码筛选排除这 15 个组件。
 
 首页从快照读取目录行数、`CountPackaged`、`CountPackages`、活跃 OS/PG 数量和 `CountBuildSlots`。
 浏览器在同一份 bootstrap 目录行上计算各项筛选计数。所有计数参与快照内容 ETag；仅矩阵统计变化也会
@@ -115,11 +116,11 @@ HTML 外壳 `web/index.html`（Go `html/template`）按 URL 填好 `<head>`（`s
 | `GET /api/v1/meta` | 服务信息、计数（含 `packages` 包族数与 `build_slots` 构建槽位）、分类（双语描述）、活跃 PG/OS |
 | `GET /api/v1/ext` | 列表/搜索：除分类、仓库、PG/OS、形态、生命周期与来源外，还支持 `tag pkg capability build docs relation pgrx active`；`q` 可组合 `tag:vector build:pgrx doc:bilingual is:packaged` 等操作符 |
 | `GET /api/v1/ext/{name}` | 单个扩展完整记录（规范 `universe` 字段 + 同包家族摘要 `family`） |
-| `GET /api/v1/ext/{name}/matrix` | 可用性矩阵：`pgext.pkg` 的 pg × os 单元格（state/org/version/count） |
+| `GET /api/v1/ext/{name}/matrix` | 成员在各 PG × OS 下的可用性，按系统类型使用该扩展的 `rpm_pg` 或 `deb_pg`，返回 state/org/version/count |
 | `GET /api/v1/matrix` | 全局构建矩阵（`matrix-row.v2`）：`p/e/c` 每格一个状态字节（`G/P/M/N`），`v/i` 为行级版本字典与 base36 索引（gzip 后约 7 KiB，内存按快照缓存；前端以单张 canvas 一次绘制，/pg/{n} 与 /os/{target} 复用同一载荷切片渲染）。`?repo=pgdg\|pigsty` 返回单仓库 what-if 视图（与 `pgext.pkg_pgdg`/`pkg_pigsty` 视图同一逻辑）：行恰为该仓库实际交付的扩展包，AVAIL 格携带其自有最新版本（单一状态字母），其余现实有效槽位降级为 `M`，`stats.global` 附带现实矩阵的包数与可用槽位数供前端陈述缺口 |
-| `GET /api/v1/ext/{name}/files` | 二进制包文件（`pgext.bin` ⋈ `repository`，含下载 URL 与 SHA256），可选 `?pg= &os=`；同名同目标按原始 `ver` 经 `pgext.version` 比较器降序排列，保留 epoch、预发布及发行修订信息 |
+| `GET /api/v1/ext/{name}/files` | 按成员、PG 和 OS 匹配的二进制文件（`pgext.bin` ⋈ `repository`，含下载 URL 与 SHA256），可选 `?pg= &os=`；同名同目标按原始 `ver` 经 `pgext.version` 比较器降序排列，保留 epoch、预发布及发行修订信息 |
 | `GET /api/v1/ext/{name}/doc` | 用法文档 markdown（`pgext.doc`），`?lang=en\|zh` |
-| `GET /api/v1/ext/{name}/changelog` | 所属软件包的发布历史（`pgext.changelog`，由 RPM/DEB 发布说明经 `bin/changelog.py` 蒸馏）：`{ds, old, new, note_en, note_zh}` 按日期降序；库中无该表时返回空列表 |
+| `GET /api/v1/ext/{name}/changelog` | 所属软件包的发布历史（`pgext.changelog`，由 RPM/DEB 发布说明经 `bin/changelog.py` 蒸馏）：`{pkg, ds, old, new, note_en, note_zh}` 按日期降序、包名升序排列；内核条目包括该成员所支持大版本的原生包名；库中无该表时返回空列表 |
 | `GET/POST /api/v1/ext/{name}/visit` | 页面访问计数：POST 自增并返回 `{visits, downloads}`，GET 只读。计数持久化于 `pgext.counter`：内存中累积增量，每分钟以累加式 UPDATE（`visit = visit + Δ`）落库后回读全局值，因此多进程共用一表不冲突；表不存在时退化为内存计数并在每次落盘周期重试。旧 `--visits-file` JSON 文件首次启动时一次性导入并改名 |
 | `GET /api/v1/dim/{key}` | 19 个维度聚合：`category tag package kind lifecycle license lang distribution repo pg os build pgrx capability docs relation vendor kernel activity`（旧 `type` 仍是 `kind` 的兼容别名） |
 | `GET /api/v1/bootstrap` | 交互目录载荷（紧凑位置数组 34 列，含 `repo_url/url/license_url/rpm_pkg/deb_pkg`；ETag/304，gzip 后约 200 KiB）。载荷格式版本 `bootFormat` 同时参与 ETag 与前端请求 URL（`?fmt=b35`）：改动列布局时必须同步递增，否则浏览器缓存可能把旧列布局供给新前端 |
@@ -158,8 +159,7 @@ curl -X POST -H 'Authorization: Bearer secret' localhost:8432/api/v1/reload
 
 ## 前端（web/）
 
-`design/prototype/` 静态原型的 API 化版本：同一套设计系统与干净路由
-（`/`、`/pkg/{pkg}`、`/ext/{name}`、`/cate/{CODE}`、`/matrix`、`/list`、`/list/{dim}`、`/about`，中文加 `/zh` 前缀）。
+前端使用以下路由（`/`、`/pkg/{pkg}`、`/ext/{name}`、`/cate/{CODE}`、`/matrix`、`/list`、`/list/{dim}`、`/about`，中文加 `/zh` 前缀）。
 站内链接都是普通的整页跳转。`main.js` 启动首页与矩阵岛屿，并绑定全站搜索、主题、访问计数、安装/文件页签、复制、页内导航、悬浮卡与提示。
 站内链接经 `i18n.js` 的 `loc()` 带上当前语言前缀。切换中英文会保留当前页面、查询条件和滚动位置，并记住选择（`pgext.lang`）。直接访问 `/` 时按已保存的选择或浏览器语言进入首页。详情链接、带筛选条件或锚点的链接按 URL 显示对应语言。
 
@@ -168,7 +168,7 @@ curl -X POST -H 'Authorization: Bearer secret' localhost:8432/api/v1/reload
   全部筛选、排序与搜索都在前端对这份数据完成；
 - 首页 Hero：单行主标题与说明、六项关键指标（收录/已打包/矩阵软件包/Linux 目标/PG 大版本/矩阵槽位，悬停显示口径）、
   放大后的宇宙点阵导航（分类图例并入筛选面板）；检索区为 搜索框 → SQL 读出 → 筛选面板 → 结果；
-- 筛选面板收敛为 SCOPE（全部/可交付/未交付/分支限定/特定厂商/PG 自带）+ 分类 + PostgreSQL +
+- 筛选面板收敛为 SCOPE（全部/已打包/打包目录外/分支限定/特定厂商/PG 自带）+ 分类 + PostgreSQL +
   语言 + 许可证（≤2 个成员的取值折叠进"全部 N 种 →"索引链接）。SCOPE 级联：其余各行计数都在
   所选范围子集上重新聚合；分类固定 8 × 2 对齐、Any 独立成列；每行标题可点击直达对应
   `/list/{dim}` 索引页；无独立行的维度（形态、仓库来源、生命周期、二进制目标等）在激活时显示于

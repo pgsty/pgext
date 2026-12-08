@@ -251,9 +251,11 @@ func (e *Engine) resolveJob(name string) (*Job, error) {
 		// Older catalogs also list tarballs for obsolete OpenHalo branches.
 		j.Extension = nil
 	case "ivorysql":
-		supported = []int{19, 18}
+		supported = []int{19, 18, 17, 16, 15}
 	case "pgedge":
-		supported = []int{18, 17, 16, 15}
+		supported = []int{18, 19, 17, 16, 15}
+	case "polardb":
+		supported = []int{17}
 	case "pgtde":
 		supported = []int{18, 19}
 	case "libpgfeutils15", "libpgfeutils16", "libpgfeutils17", "libpgfeutils18":

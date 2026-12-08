@@ -16,6 +16,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"pgext/db"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/sirupsen/logrus"
 )
@@ -108,12 +110,20 @@ type Ext struct {
 	Extra   json.RawMessage `json:"extra,omitempty"`
 
 	// Compact package availability indices. Each value is
-	// pgIndex*len(snapshot.OSs)+osIndex and is shared by a package family.
+	// pgIndex*len(snapshot.OSs)+osIndex for a binary containing this member.
 	TargetIdx  []int `json:"target_idx,omitempty"`
 	FamilySize int   `json:"family_size"`
 
 	HasEnDoc bool `json:"has_en_doc"`
 	HasZhDoc bool `json:"has_zh_doc"`
+}
+
+func (e *Ext) kernelBundle() bool {
+	return !e.Packaged && db.IsPolarDBBundle(e.Kernel, e.RPMPkg, e.DEBPkg)
+}
+
+func (e *Ext) sourceOnly() bool {
+	return !e.Packaged && !e.kernelBundle() && (e.RepoURL != "" || e.Tarball != "")
 }
 
 // Category is one row of pgext.category with a member count.
@@ -283,7 +293,7 @@ func loadSnapshot(ctx context.Context, pool *pgxpool.Pool) (*Snapshot, error) {
 		return nil, err
 	}
 	linkFamilies(snap, byPkg)
-	if err := loadTargets(ctx, pool, snap, byPkg); err != nil {
+	if err := loadTargets(ctx, pool, snap); err != nil {
 		return nil, err
 	}
 	sortBrowseOrder(snap.Exts)
@@ -347,7 +357,7 @@ func loadUniverseRows(ctx context.Context, pool *pgxpool.Pool, snap *Snapshot) (
 		if e.Packaged {
 			snap.CountPackaged++
 			packagedProjects[e.Pkg] = struct{}{}
-		} else if e.RepoURL != "" || e.Tarball != "" {
+		} else if e.sourceOnly() {
 			snap.CountSourceOnly++
 		}
 		if e.Vendor != "" {
@@ -543,7 +553,7 @@ func preloadLibraries(e *Ext, byName map[string]*Ext) []string {
 	return libs
 }
 
-func loadTargets(ctx context.Context, pool *pgxpool.Pool, snap *Snapshot, byPkg map[string][]*Ext) error {
+func loadTargets(ctx context.Context, pool *pgxpool.Pool, snap *Snapshot) error {
 	pgIdx := make(map[int]int, len(snap.PGs))
 	osIdx := make(map[string]int, len(snap.OSs))
 	for i, pg := range snap.PGs {
@@ -558,40 +568,27 @@ func loadTargets(ctx context.Context, pool *pgxpool.Pool, snap *Snapshot, byPkg 
 	).Scan(&snap.CountPackages, &snap.CountBuildSlots); err != nil {
 		return fmt.Errorf("count pgext.pkg: %w", err)
 	}
-	targets := map[string]map[int]struct{}{}
-	rows, err := pool.Query(ctx, `SELECT pkg, pg, os FROM pgext.pkg WHERE state::text = 'AVAIL'`)
+	rows, err := pool.Query(ctx, `SELECT ext, pg, os FROM (`+db.MemberTargetsSQL+`) m
+		WHERE state = 'AVAIL' AND pg = ANY($1::integer[]) AND os = ANY($2::text[])`, snap.PGs, snap.OSs)
 	if err != nil {
-		return fmt.Errorf("query pgext.pkg targets: %w", err)
+		return fmt.Errorf("query member targets: %w", err)
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var pkg, os string
+		var name, os string
 		var pg int
-		if err := rows.Scan(&pkg, &pg, &os); err != nil {
-			return fmt.Errorf("scan pgext.pkg targets: %w", err)
+		if err := rows.Scan(&name, &pg, &os); err != nil {
+			return err
 		}
-		pi, pok := pgIdx[pg]
-		oi, ook := osIdx[os]
-		if !pok || !ook {
-			continue
+		if e := snap.ByName[name]; e != nil {
+			e.TargetIdx = append(e.TargetIdx, pgIdx[pg]*len(snap.OSs)+osIdx[os])
 		}
-		if targets[pkg] == nil {
-			targets[pkg] = map[int]struct{}{}
-		}
-		targets[pkg][pi*len(snap.OSs)+oi] = struct{}{}
 	}
 	if err := rows.Err(); err != nil {
-		return fmt.Errorf("iterate pgext.pkg targets: %w", err)
+		return err
 	}
-	for pkg, set := range targets {
-		idx := make([]int, 0, len(set))
-		for n := range set {
-			idx = append(idx, n)
-		}
-		sort.Ints(idx)
-		for _, e := range byPkg[pkg] {
-			e.TargetIdx = idx
-		}
+	for _, e := range snap.Exts {
+		sort.Ints(e.TargetIdx)
 	}
 	return nil
 }

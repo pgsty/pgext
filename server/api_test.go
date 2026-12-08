@@ -62,7 +62,7 @@ func TestSiblingExtensionResponseCaches(t *testing.T) {
 	} {
 		t.Run(endpoint.name, func(t *testing.T) {
 			for _, name := range []string{"postgis", "postgis_raster"} {
-				key := snap.queryVersion() + "|" + endpoint.name + "|" + name + endpoint.suffix
+				key := snap.queryVersion() + "|" + endpoint.name + "|ext|" + name + endpoint.suffix
 				body, err := json.Marshal(map[string]string{"ext": name, "pkg": "postgis"})
 				if err != nil {
 					t.Fatal(err)

@@ -298,18 +298,20 @@ func preloadLibraries(cache *ExtensionCache, ext *Extension) []string {
 	return libs
 }
 
-// activePGVersionsFor returns ext's supported PG versions filtered to active catalog PG versions, descending.
-func activePGVersionsFor(cache *ExtensionCache, ext *Extension) []int {
+// activePackageMajors returns the published PG majors for the requested formats.
+func activePackageMajors(cache *ExtensionCache, formats ...[]string) []int {
 	if cache == nil {
 		return nil
 	}
-	active := make(map[int]bool, len(cache.PGVersions))
-	for _, pg := range cache.PGVersions {
-		active[pg] = true
+	available := make(map[int]bool)
+	for _, format := range formats {
+		for _, pg := range ParsePGVersions(format) {
+			available[pg] = true
+		}
 	}
 	var out []int
-	for _, pg := range ParsePGVersions(ext.PgVer) {
-		if active[pg] {
+	for _, pg := range cache.PGVersions {
+		if available[pg] {
 			out = append(out, pg)
 		}
 	}

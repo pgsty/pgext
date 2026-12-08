@@ -41,10 +41,10 @@ func ShowBin(name string, pgVer int, osFilter string, region string) error {
 
 	query := fmt.Sprintf(`
 		SELECT b.name, p.os, r.org, b.size, b.version, format('%%s/%%s', %s, b.href) AS url
-		FROM pgext.pkg p
+		FROM (`+namedTargetsSQL+`) p
 		JOIN pgext.bin b USING (pg, os, name)
 		JOIN pgext.repository r ON b.repo = r.id
-		WHERE (p.pkg = $1 OR p.ext = $1)
+		WHERE true
 	`, urlField)
 
 	args := []interface{}{name}

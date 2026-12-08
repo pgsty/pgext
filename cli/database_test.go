@@ -52,3 +52,15 @@ func TestResolvePGURLPreservesExplicitConnections(t *testing.T) {
 		})
 	}
 }
+
+func TestSanitizeURL(t *testing.T) {
+	for _, tc := range []struct{ dsn, want string }{
+		{"postgresql://reader:example-password@db.example:5544/catalog?application_name=private-label", "catalog@db.example:5544"},
+		{"host=/tmp port=5432 dbname=catalog user=reader password='test password' options='-c application_name=private-label'", "catalog@localhost"},
+		{"postgresql://db.example:bad-port/catalog", "***"},
+	} {
+		if got := SanitizeURL(tc.dsn); got != tc.want {
+			t.Errorf("connection display = %q, want %q", got, tc.want)
+		}
+	}
+}

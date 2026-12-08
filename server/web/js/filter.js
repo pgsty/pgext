@@ -85,7 +85,8 @@ export function scopeMatch(e, scope) {
   switch (scope) {
     case 'packaged': return e.avail;
     case 'unpacked': return !e.avail;
-    case 'source': return !e.avail && Boolean(e.buildbits & B.SOURCE);
+    case 'source': return !e.avail && Boolean(e.buildbits & B.SOURCE) &&
+      !(e.kernel === 'polardb' && e.rpmPkg === 'polardb-$v' && e.debPkg === 'polardb-$v');
     case 'kernel': return Boolean(e.kernel);
     case 'vendor': return Boolean(e.vendor);
     case 'contrib': return Boolean(e.flags & F.CONTRIB);
@@ -236,7 +237,7 @@ export function dimValues(dim, subset) {
     else if (dim === 'os' && catalog.oss.length) values.push(...e.targets.map(idx => catalog.oss[idx % catalog.oss.length]));
     else if (dim === 'distribution') {
       if (e.avail) values.push('packaged');
-      if (!e.avail && (e.buildbits & B.SOURCE)) values.push('source');
+      if (scopeMatch(e, 'source')) values.push('source');
       if (e.vendor) values.push('vendor');
       if (e.kernel) values.push('kernel');
       if (e.flags & F.CONTRIB) values.push('contrib');
@@ -265,6 +266,7 @@ export function dimValues(dim, subset) {
 export function buildSQL(f, n) {
   const wh = [];
   const lit = v => "'" + String(v).replace(/'/g, "''") + "'";
+  const polarBundle = "(kernel, rpm_pkg, deb_pkg) IS NOT DISTINCT FROM ('polardb', 'polardb-$v', 'polardb-$v')";
   const hay = "concat_ws(' ', name, pkg, en_desc, zh_desc, array_to_string(tags, ' '))";
   for (const word of f.words) wh.push(hay + ' ILIKE ' + lit('%' + word + '%'));
   if (f.cat) wh.push('category = ' + lit(f.cat));
@@ -274,12 +276,16 @@ export function buildSQL(f, n) {
   const pgs = parsePGs(f.pg);
   if (pgs.length) wh.push("pg_ver @> '{" + pgs.join(',') + "}'::text[]");
   if (f.os) {
-    if (pgs.length) {
-      for (const pg of pgs) {
-        wh.push("EXISTS (SELECT 1 FROM pgext.pkg p WHERE p.pkg = universe.pkg AND p.state = 'AVAIL' AND p.os = " + lit(f.os) + " AND p.pg::text = " + lit(String(pg)) + ")");
-      }
-    } else {
-      wh.push("EXISTS (SELECT 1 FROM pgext.pkg p WHERE p.pkg = universe.pkg AND p.state = 'AVAIL' AND p.os = " + lit(f.os) + ')');
+    // A binary must contain this member on the selected package side. Keep
+    // the SQL readout consistent with the snapshot's per-member target_idx.
+    for (const pg of pgs.length ? pgs : [null]) {
+      const major = pg == null ? '' : " AND b.pg::text = " + lit(String(pg));
+      wh.push("EXISTS (SELECT FROM pgext.bin b JOIN pgext.os o USING (os) JOIN pgext.active_pg a USING (pg)" +
+        " WHERE o.active AND b.os = " + lit(f.os) + major +
+        " AND b.pg = ANY(CASE o.os_type WHEN 'rpm' THEN universe.rpm_pg ELSE universe.deb_pg END)" +
+        " AND b.name = split_part(replace(replace(CASE o.os_type WHEN 'rpm' THEN universe.rpm_pkg ELSE universe.deb_pkg END, '*', ''), '$v', b.pg::text), ' ', 1)" +
+        " AND ((" + polarBundle + ") OR (universe.packaged AND EXISTS (SELECT FROM pgext.pkg p" +
+        " WHERE p.pkg = universe.pkg AND p.os = b.os AND p.pg = b.pg AND (p.name IS DISTINCT FROM b.name OR p.state = 'AVAIL')))))");
     }
   }
   if (f.kind) wh.push('kind = ' + lit(f.kind));
@@ -325,7 +331,7 @@ export function buildSQL(f, n) {
   else if (/^\d{4}$/.test(f.active)) wh.push('left(last_active::text, 4) = ' + lit(f.active));
   if (f.scope === 'packaged') wh.push('packaged');
   if (f.scope === 'unpacked') wh.push('NOT packaged');
-  if (f.scope === 'source') wh.push('NOT packaged AND (repo_url IS NOT NULL OR tarball IS NOT NULL)');
+  if (f.scope === 'source') wh.push("NOT packaged AND (repo_url IS NOT NULL OR tarball IS NOT NULL) AND NOT (" + polarBundle + ")");
   if (f.scope === 'kernel') wh.push('kernel IS NOT NULL');
   if (f.scope === 'vendor') wh.push('vendor IS NOT NULL');
   if (f.scope === 'contrib') wh.push('contrib');

@@ -23,13 +23,13 @@ and integrations that still use it.
 
 ## The catalog today
 
-Local catalog snapshot for **2026-12-06**.
+Local catalog snapshot for **2026-12-08**.
 
 | Layer | Current scope |
 | --- | --- |
-| Extension directory | **2,888** entries, including packaged, source, and provider-specific extensions |
+| Extension directory | **2,914** entries, including packaged, source, and provider-specific extensions |
 | Packaged directory entries | **632** marked `packaged`, including PostgreSQL contrib and retained entries |
-| Package matrix | **462** distinct package families across **36,960** recorded target slots (33,583 available, 26 missing, 3,351 not applicable) |
+| Package matrix | **462** distinct package families across **36,960** recorded target slots (33,707 available, 0 missing, 3,253 not applicable) |
 | Categories | **16**, covering spatial data, vectors, search, analytics, operations, security, and more |
 | PostgreSQL targets | **15, 16, 17, 18, 19** |
 | Linux targets | **16** OS/architecture combinations: EL 8/9/10, Debian 12/13, Ubuntu 22.04/24.04/26.04; `x86_64` and `aarch64` |
@@ -237,7 +237,7 @@ Run `pgext help <command>` for command-specific options. `pgext reload` reads
 the current repository manifests, validates and parses their metadata, and
 publishes the parsed package tables and availability matrix atomically.
 Use `pgext matrix` for package availability and `pgext pkg` for the build
-pipeline. See the [1.8 upgrade notes](docs/releases/v1.8.0.md) for repository
+pipeline. See the [1.8 upgrade notes](https://github.com/pgsty/pgext/blob/v1.8.0/docs/releases/v1.8.0.md) for repository
 migration, the API field changes, and optional cleanup of the legacy SQL view.
 
 ## Development
@@ -270,7 +270,10 @@ Edit the English and Chinese RPM/DEB release notes in `~/pgsty/pgext.cloud/conte
 
 PR and push checks run the changelog generator's unit tests. The weekly and manually dispatched drift check compares `db/changelog.csv` against the bilingual release notes on the site repository's default branch.
 
-For existing standalone catalogs with v1.8.0 data, see the [catalog ID upgrade](docs/releases/catalog-id-upgrade.md) before synchronizing new snapshots.
+For v1.9.0 installations, migrate the four PolarDB Universe IDs before replacing
+the catalog. See the [v1.9.1 release notes and upgrade procedure](docs/releases/v1.9.1.md).
+
+For existing standalone catalogs with v1.8.0 data, see the [catalog ID upgrade](https://github.com/pgsty/pgext/blob/v1.9.0/docs/releases/catalog-id-upgrade.md) before synchronizing new snapshots.
 
 Catalog snapshots and schema definitions live in `db/`. English and Chinese
 usage sources live in `stub/` and `stub-zh/`, and are loaded separately into

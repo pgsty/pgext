@@ -12,6 +12,8 @@ import (
 	"sort"
 	"strings"
 
+	"pgext/db"
+
 	"github.com/sirupsen/logrus"
 )
 
@@ -79,25 +81,17 @@ func (g *CCCateGenerator) GenerateCategoryPage(ctx context.Context, cat *Categor
 		return nil
 	}
 
-	pkgSet := make(map[string]bool)
+	var names []string
 	for _, ext := range exts {
-		hasKernel := ext.Extra != nil && ext.Extra["kernel"] != nil
-		if !ext.Contrib && !hasKernel {
-			pkgSet[ext.Pkg] = true
+		if !ext.Contrib {
+			names = append(names, ext.Name)
 		}
 	}
-	pkgNames := make([]string, 0, len(pkgSet))
-	for name := range pkgSet {
-		pkgNames = append(pkgNames, name)
-	}
-
-	pkgAvail, err := g.loadAvailability(ctx, pkgNames)
+	availability, err := g.loadAvailability(ctx, names)
 	if err != nil {
-		logrus.Warnf("Failed to load availability for category %s: %v", catKey, err)
-		pkgAvail = make(map[string]map[string]*PkgInfo)
+		return fmt.Errorf("load %s member availability: %w", catKey, err)
 	}
-
-	content := g.generateContent(cat, exts, pkgAvail)
+	content := g.generateContent(cat, exts, availability)
 	outputPath := filepath.Join(g.OutputDir, "cate", strings.ToLower(cat.Name)+".md")
 	if err := WriteMarkdownFile(outputPath, content); err != nil {
 		return fmt.Errorf("failed to write file: %w", err)
@@ -115,17 +109,16 @@ func (g *CCCateGenerator) GenerateCategoryPage(ctx context.Context, cat *Categor
 	return nil
 }
 
-func (g *CCCateGenerator) loadAvailability(ctx context.Context, pkgNames []string) (map[string]map[string]*PkgInfo, error) {
-	if len(pkgNames) == 0 {
+func (g *CCCateGenerator) loadAvailability(ctx context.Context, names []string) (map[string]map[string]*PkgInfo, error) {
+	if len(names) == 0 {
 		return make(map[string]map[string]*PkgInfo), nil
 	}
-	const query = `
-		SELECT pg, os, pkg, state, version
-		FROM pgext.pkg
-		WHERE pkg = ANY($1)
-		ORDER BY pkg, os, pg DESC
+	query := `
+		SELECT pg, os, ext, state, version FROM (` + db.MemberTargetsSQL + `) m
+		WHERE ext = ANY($1)
+		ORDER BY ext, os, pg DESC
 	`
-	rows, err := QueryContext(ctx, query, pkgNames)
+	rows, err := QueryContext(ctx, query, names)
 	if err != nil {
 		return nil, err
 	}
@@ -134,28 +127,28 @@ func (g *CCCateGenerator) loadAvailability(ctx context.Context, pkgNames []strin
 	result := make(map[string]map[string]*PkgInfo)
 	for rows.Next() {
 		var pkg PkgInfo
-		if err := rows.Scan(&pkg.PG, &pkg.OS, &pkg.Pkg, &pkg.State, &pkg.Version); err != nil {
+		if err := rows.Scan(&pkg.PG, &pkg.OS, &pkg.Ext, &pkg.State, &pkg.Version); err != nil {
 			return nil, err
 		}
 		key := fmt.Sprintf("%d-%s", pkg.PG, pkg.OS)
-		if result[pkg.Pkg] == nil {
-			result[pkg.Pkg] = make(map[string]*PkgInfo)
+		if result[pkg.Ext] == nil {
+			result[pkg.Ext] = make(map[string]*PkgInfo)
 		}
-		if _, exists := result[pkg.Pkg][key]; !exists {
+		if _, exists := result[pkg.Ext][key]; !exists {
 			p := pkg
-			result[pkg.Pkg][key] = &p
+			result[pkg.Ext][key] = &p
 		}
 	}
 	return result, rows.Err()
 }
 
-func (g *CCCateGenerator) generateContent(cat *Category, exts []*Extension, pkgAvail map[string]map[string]*PkgInfo) string {
+func (g *CCCateGenerator) generateContent(cat *Category, exts []*Extension, availability map[string]map[string]*PkgInfo) string {
 	var b strings.Builder
 	b.WriteString(g.generateFrontmatter(cat))
 	b.WriteString(g.generateOverview(exts))
 	b.WriteString(DocsExtensionTable(g.locale(), exts))
 	for _, ext := range exts {
-		avail := pkgAvail[ext.Pkg]
+		avail := availability[ext.Name]
 		if avail == nil {
 			avail = make(map[string]*PkgInfo)
 		}
@@ -196,8 +189,7 @@ func (g *CCCateGenerator) generateExtCard(ext *Extension, avail map[string]*PkgI
 	b.WriteString(fmt.Sprintf("[**`%s`**](/ext/e/%s) - `%s` : %s\n\n", ext.Pkg, ext.Name, ext.GetVersion(), l.extDesc(ext)))
 
 	leftRows := g.buildLeftRows(ext)
-	hasKernel := ext.Extra != nil && ext.Extra["kernel"] != nil
-	usePgVer := ext.Contrib || hasKernel
+	usePgVer := ext.Contrib
 	var pgVerSet map[int]bool
 	if usePgVer {
 		pgVerSet = make(map[int]bool)

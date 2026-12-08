@@ -20,6 +20,8 @@ import (
 	"sync"
 	"time"
 
+	"pgext/db"
+
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -319,7 +321,7 @@ func matchesScope(e *Ext, scope string) bool {
 	case "unpacked":
 		return !e.Packaged
 	case "source":
-		return !e.Packaged && (e.RepoURL != "" || e.Tarball != "")
+		return e.sourceOnly()
 	case "kernel":
 		return e.Kernel != ""
 	case "vendor":
@@ -578,18 +580,35 @@ func (a *api) handleMatrix(w http.ResponseWriter, r *http.Request) {
 	if e == nil {
 		return
 	}
-	key, load := a.matrixSource(snap, e)
+	key, load := a.matrixSource(snap, e, memberScope)
 	a.cached(w, r, key, load)
+}
+
+type detailScope string
+
+const (
+	memberScope detailScope = "ext"
+	familyScope detailScope = "pkg"
+)
+
+// targetSource returns a trusted relation and the identity used to select its
+// rows. Kernel bundles have a native artifact but no standalone family cell.
+func (scope detailScope) targetSource(e *Ext) (relation, column, value string) {
+	if scope == familyScope && !e.kernelBundle() {
+		return "pgext.pkg", "pkg", e.Pkg
+	}
+	return "(" + db.MemberTargetsSQL + ")", "ext", e.Name
 }
 
 // matrixSource is the cache key and query of one package's pg × os cells,
 // shared by GET /api/v1/ext/{name}/matrix and the server-rendered pages.
-func (a *api) matrixSource(snap *Snapshot, e *Ext) (string, loader) {
-	return snap.queryVersion() + "|matrix|" + e.Name, a.query(func(ctx context.Context) (any, error) {
+func (a *api) matrixSource(snap *Snapshot, e *Ext, scope detailScope) (string, loader) {
+	relation, column, value := scope.targetSource(e)
+	return snap.queryVersion() + "|matrix|" + string(scope) + "|" + e.Name, a.query(func(ctx context.Context) (any, error) {
 		rows, err := a.pool.Query(ctx, `
 			SELECT pg, os, coalesce(name,''), state::text, coalesce(org,''), coalesce(version,''), coalesce(count,0)
-			FROM pgext.pkg WHERE pkg = $1 AND pg = ANY($2::integer[]) AND os = ANY($3::text[])
-			ORDER BY pg DESC, os`, e.Pkg, snap.PGs, snap.OSs)
+			FROM `+relation+` p WHERE `+column+` = $1 AND pg = ANY($2::integer[]) AND os = ANY($3::text[])
+			ORDER BY pg DESC, os`, value, snap.PGs, snap.OSs)
 		if err != nil {
 			return nil, err
 		}
@@ -650,14 +669,15 @@ func (a *api) handleFiles(w http.ResponseWriter, r *http.Request) {
 	}
 	q := r.URL.Query()
 	pg, _ := strconv.Atoi(q.Get("pg"))
-	key, load := a.filesSource(snap, e, pg, q.Get("os"))
+	key, load := a.filesSource(snap, e, memberScope, pg, q.Get("os"))
 	a.cached(w, r, key, load)
 }
 
 // filesSource is the cache key and query of a package's binary artifacts,
 // optionally narrowed to one PostgreSQL major and OS target.
-func (a *api) filesSource(snap *Snapshot, e *Ext, pg int, osFilter string) (string, loader) {
-	key := fmt.Sprintf("%s|files|%s|%d|%s", snap.queryVersion(), e.Name, pg, osFilter)
+func (a *api) filesSource(snap *Snapshot, e *Ext, scope detailScope, pg int, osFilter string) (string, loader) {
+	relation, column, value := scope.targetSource(e)
+	key := fmt.Sprintf("%s|files|%s|%s|%d|%s", snap.queryVersion(), scope, e.Name, pg, osFilter)
 	return key, a.query(func(ctx context.Context) (any, error) {
 		rows, err := a.pool.Query(ctx, `
 			SELECT b.pg, b.os, b.name, b.repo, coalesce(r.org,''), coalesce(b.ver,''), coalesce(b.version,''),
@@ -665,10 +685,11 @@ func (a *api) filesSource(snap *Snapshot, e *Ext, pg int, osFilter string) (stri
 			       CASE WHEN b.href ~ '^https?://' THEN b.href
 			            ELSE coalesce(r.default_url,'') || '/' || coalesce(b.href,'') END
 			FROM pgext.bin b JOIN pgext.repository r ON b.repo = r.id
-			WHERE b.name IN (SELECT DISTINCT name FROM pgext.pkg WHERE pkg = $1 AND name IS NOT NULL)
+			JOIN `+relation+` p ON (p.pg,p.os,p.name) = (b.pg,b.os,b.name)
+			WHERE p.`+column+` = $1
 			  AND ($2 = 0 OR b.pg = $2) AND ($3 = '' OR b.os = $3)
 			ORDER BY b.pg DESC, b.os, b.name, b.ver::pgext.version USING OPERATOR (pgext.>), b.repo, b.file
-			LIMIT 5000`, e.Pkg, pg, osFilter)
+			LIMIT 5000`, value, pg, osFilter)
 		if err != nil {
 			return nil, err
 		}
@@ -808,7 +829,7 @@ func collectDim(snap *Snapshot, key string, page bool) ([]*dimValue, bool) {
 			if e.Packaged {
 				add("packaged", e)
 			}
-			if !e.Packaged && (e.RepoURL != "" || e.Tarball != "") {
+			if e.sourceOnly() {
 				add("source", e)
 			}
 			if e.Vendor != "" {
@@ -990,6 +1011,7 @@ func (a *api) handleVisit(w http.ResponseWriter, r *http.Request) {
 // belongs to. Versions may be absent: a new package has no old version, an
 // unchanged rebuild records neither.
 type ChangelogRow struct {
+	Pkg    string `json:"pkg"`
 	DS     string `json:"ds"`
 	Old    string `json:"old,omitempty"`
 	New    string `json:"new,omitempty"`
@@ -1005,16 +1027,39 @@ func (a *api) handleChangelog(w http.ResponseWriter, r *http.Request) {
 	if e == nil {
 		return
 	}
-	key, load := a.changelogSource(snap, e)
+	key, load := a.changelogSource(snap, e, memberScope)
 	a.cached(w, r, key, load)
 }
 
+// Kernel release notes keep native package names (for example, pgtde-19).
+func historyPackages(snap *Snapshot, e *Ext, scope detailScope) []string {
+	names := []string{e.Pkg}
+	members := []*Ext{e}
+	if scope == familyScope {
+		members = packageMembers(snap, e.Pkg)
+	}
+	for _, member := range members {
+		if member.Kernel == "" || !(member.Packaged || member.kernelBundle()) {
+			continue
+		}
+		add := func(pattern string, majors []int) {
+			for _, pg := range majors {
+				names = append(names, strings.Fields(strings.ReplaceAll(pattern, "$v", strconv.Itoa(pg)))...)
+			}
+		}
+		add(member.RPMPkg, member.RPMPG)
+		add(member.DEBPkg, member.DEBPG)
+	}
+	slices.Sort(names)
+	return slices.Compact(names)
+}
+
 // changelogSource is the cache key and query of a package's release history.
-func (a *api) changelogSource(snap *Snapshot, e *Ext) (string, loader) {
-	return snap.queryVersion() + "|changelog|" + e.Name, a.query(func(ctx context.Context) (any, error) {
+func (a *api) changelogSource(snap *Snapshot, e *Ext, scope detailScope) (string, loader) {
+	return snap.queryVersion() + "|changelog|" + string(scope) + "|" + e.Name, a.query(func(ctx context.Context) (any, error) {
 		rows, err := a.pool.Query(ctx, `
-			SELECT ds::text, coalesce(old_ver,''), coalesce(new_ver,''), coalesce(note_en,''), coalesce(note_zh,'')
-			FROM pgext.changelog WHERE pkg = $1 ORDER BY ds DESC`, e.Pkg)
+			SELECT pkg, ds::text, coalesce(old_ver,''), coalesce(new_ver,''), coalesce(note_en,''), coalesce(note_zh,'')
+			FROM pgext.changelog WHERE pkg = ANY($1::text[]) ORDER BY ds DESC, pkg`, historyPackages(snap, e, scope))
 		var entries []ChangelogRow
 		if err == nil {
 			entries, err = pgx.CollectRows(rows, pgx.RowToStructByPos[ChangelogRow])

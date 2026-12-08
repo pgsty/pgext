@@ -55,7 +55,7 @@ func (a *api) renderDetail(ctx context.Context, snap *Snapshot, path string, v *
 			return
 		}
 		var d detailData
-		d.cells, d.cellsErr = a.loadCells(ctx, snap, e)
+		d.cells, d.cellsErr = a.loadCells(ctx, snap, e, memberScope)
 		d.doc, d.docLang, d.docErr = a.loadDoc(ctx, snap, e, v.Lang)
 		v.Visit = e.Name
 		v.Body = c.extHTML(e, d)
@@ -72,7 +72,7 @@ func (a *api) renderDetail(ctx context.Context, snap *Snapshot, path string, v *
 			lead = members[0]
 		}
 		var d detailData
-		d.cells, d.cellsErr = a.loadCells(ctx, snap, lead)
+		d.cells, d.cellsErr = a.loadCells(ctx, snap, lead, familyScope)
 		d.files, d.filesErr = a.loadFiles(ctx, snap, lead)
 		d.changelog = a.loadChangelog(ctx, snap, lead)
 		v.Visit = lead.Name
@@ -91,8 +91,8 @@ func packageMembers(snap *Snapshot, pkg string) []*Ext {
 	return members
 }
 
-func (a *api) loadCells(ctx context.Context, snap *Snapshot, e *Ext) ([]MatrixCell, error) {
-	key, load := a.matrixSource(snap, e)
+func (a *api) loadCells(ctx context.Context, snap *Snapshot, e *Ext, scope detailScope) ([]MatrixCell, error) {
+	key, load := a.matrixSource(snap, e, scope)
 	var out struct {
 		Cells []MatrixCell `json:"cells"`
 	}
@@ -101,7 +101,7 @@ func (a *api) loadCells(ctx context.Context, snap *Snapshot, e *Ext) ([]MatrixCe
 }
 
 func (a *api) loadFiles(ctx context.Context, snap *Snapshot, e *Ext) ([]FileRow, error) {
-	key, load := a.filesSource(snap, e, 0, "")
+	key, load := a.filesSource(snap, e, familyScope, 0, "")
 	var out struct {
 		Files []FileRow `json:"files"`
 	}
@@ -111,7 +111,7 @@ func (a *api) loadFiles(ctx context.Context, snap *Snapshot, e *Ext) ([]FileRow,
 
 // loadChangelog returns the package history; a failure only hides the section.
 func (a *api) loadChangelog(ctx context.Context, snap *Snapshot, e *Ext) []ChangelogRow {
-	key, load := a.changelogSource(snap, e)
+	key, load := a.changelogSource(snap, e, familyScope)
 	var out struct {
 		Entries []ChangelogRow `json:"entries"`
 	}
@@ -403,7 +403,10 @@ func (c rc) packageTabsHTML(e *Ext, fallbackPkg string) string {
 	}
 	aptText := patternLines("sudo apt install", e.DEBPkg, c.activeMajors(e.DEBPG), c.bi("no DEB package is recorded for this extension", "该扩展没有 DEB 软件包记录"))
 	dnfText := patternLines("sudo dnf install", e.RPMPkg, c.activeMajors(e.RPMPG), c.bi("no RPM package is recorded for this extension", "该扩展没有 RPM 软件包记录"))
-	tabs := [][2]string{{"pig", mdCodeHTML("bash", alignComments(pigRows))}, {"apt", mdCodeHTML("bash", aptText)}, {"dnf", mdCodeHTML("bash", dnfText)}}
+	tabs := [][2]string{{"apt", mdCodeHTML("bash", aptText)}, {"dnf", mdCodeHTML("bash", dnfText)}}
+	if !e.kernelBundle() {
+		tabs = append([][2]string{{"pig", mdCodeHTML("bash", alignComments(pigRows))}}, tabs...)
+	}
 	var heads, panes strings.Builder
 	for i, tab := range tabs {
 		idx := strconv.Itoa(i)
@@ -425,6 +428,10 @@ func (c rc) upstreamNote(e *Ext) string {
 	return ` <a href="` + esc(upstream) + `" target="_blank" rel="noopener">` + esc(schemeRe.ReplaceAllString(upstream, "")) + ` ↗</a>`
 }
 
+func (c rc) bundleInstallHTML(e *Ext) string {
+	return `<p>` + c.bi("Install the PolarDB 17 kernel package, then connect to a database running that kernel.", "安装 PolarDB 17 内核包，然后连接到由该内核运行的数据库。") + `</p>` + c.packageTabsHTML(e, e.Pkg)
+}
+
 func (c rc) installHTML(e *Ext) string {
 	cascade := ""
 	if len(e.Requires) > 0 {
@@ -432,7 +439,12 @@ func (c rc) installHTML(e *Ext) string {
 	}
 	createSQL := ""
 	if e.NeedDDL {
-		createSQL = "CREATE EXTENSION " + sqlIdent(e.Name) + cascade + ";"
+		prefix := "CREATE EXTENSION "
+		if e.kernelBundle() {
+			// Some components are already installed by PolarDB initdb.
+			prefix += "IF NOT EXISTS "
+		}
+		createSQL = prefix + sqlIdent(e.Name) + cascade + ";"
 	}
 	libs := e.PreloadLibs
 	if len(libs) == 0 {
@@ -443,7 +455,7 @@ func (c rc) installHTML(e *Ext) string {
 	}
 	pgdgOnly := strings.ToUpper(e.Repo) == "PGDG" && strings.ToUpper(e.RPMRepo) != "PIGSTY" && strings.ToUpper(e.DEBRepo) != "PIGSTY"
 	repoCmd := ""
-	if !e.Contrib && e.Packaged {
+	if !e.Contrib && (e.Packaged || e.kernelBundle()) {
 		repoCmd = "pig repo add pgsql -u"
 		if pgdgOnly {
 			repoCmd = "pig repo add pgdg -u"
@@ -455,6 +467,8 @@ func (c rc) installHTML(e *Ext) string {
 	switch {
 	case e.Contrib:
 		packageBody = `<p>` + c.bi("Included with the matching PostgreSQL contrib/server packages — no separate extension package is required.", "随对应版本的 PostgreSQL contrib / 服务端软件包一并交付，无需安装单独的扩展软件包。") + `</p>`
+	case e.kernelBundle():
+		packageBody = c.bundleInstallHTML(e)
 	case e.Packaged:
 		packageBody = c.packageTabsHTML(e, firstNonEmpty(e.Pkg, e.Name))
 	default:
@@ -543,6 +557,9 @@ func (c rc) buildHTML(e *Ext) string {
 	var guide string
 	if len(types) > 0 {
 		name := firstNonEmpty(e.Pkg, e.Name)
+		if e.kernelBundle() {
+			name = "polardb"
+		}
 		pkg := name
 		if !buildNameRe.MatchString(name) {
 			pkg = shellArg(name)
@@ -1002,6 +1019,8 @@ func (c rc) packageInstallHTML(pkg string, e *Ext) string {
 	case e.Contrib:
 		return `<p class="empty-note">` + c.bi("Included with the matching PostgreSQL contrib/server packages — no separate extension package is required.",
 			"随对应版本的 PostgreSQL contrib / 服务端软件包一并交付，无需安装单独的扩展软件包。") + `</p>` + guide
+	case e.kernelBundle():
+		return mdCodeHTML("bash", "pig repo add pgsql -u") + c.bundleInstallHTML(e) + guide
 	case !e.Packaged:
 		return `<p class="empty-note">` + c.bi("No public binary package is recorded. Follow the upstream build or provider instructions.",
 			"没有公开二进制软件包记录，请遵循上游构建或服务商说明。") + c.upstreamNote(e) + `</p>` + guide
@@ -1027,19 +1046,22 @@ func (c rc) changelogHTML(entries []ChangelogRow) string {
 		if c.zh() {
 			note = firstNonEmpty(e.NoteZh, e.NoteEn)
 		}
-		rows.WriteString(`<tr><td class="mono chlog-ds">` + esc(e.DS) + `</td><td class="mono chlog-ver">` + verCell(e) + `</td><td class="chlog-note">` + esc(note) + `</td></tr>`)
+		rows.WriteString(`<tr><td class="mono chlog-ds">` + esc(e.DS) + `</td><td class="mono">` + esc(e.Pkg) + `</td><td class="mono chlog-ver">` + verCell(e) + `</td><td class="chlog-note">` + esc(note) + `</td></tr>`)
 	}
 	oldest := entries[len(entries)-1]
 	return `<p class="section-lede">` + strconv.Itoa(len(entries)) + c.bi(" release entries since ", " 条发布记录，始于 ") + esc(oldest.DS) +
 		c.bi(", distilled from the RPM / DEB release notes.", "，摘自 RPM / DEB 仓库发布说明。") + `</p>` +
 		`<div class="version-table chlog-table"><div class="rows-scroll"><table><thead><tr>` +
-		`<th>` + c.bi("date", "日期") + `</th><th>` + c.bi("version", "版本变更") + `</th><th>` + c.bi("note", "备注") + `</th>` +
+		`<th>` + c.bi("date", "日期") + `</th><th>` + c.bi("package", "软件包") + `</th><th>` + c.bi("version", "版本变更") + `</th><th>` + c.bi("note", "备注") + `</th>` +
 		`</tr></thead><tbody>` + rows.String() + `</tbody></table></div></div>`
 }
 
 /* ---------------- pages ---------------- */
 
-func (c rc) stateChip(packaged bool) string {
+func (c rc) stateChip(packaged, bundled bool) string {
+	if bundled {
+		return `<span class="state-chip ok">● ` + c.bi("Kernel package", "内核包随附") + `</span>`
+	}
 	if packaged {
 		return `<span class="state-chip ok">● ` + c.t("state.avail") + `</span>`
 	}
@@ -1062,7 +1084,11 @@ func (c rc) usageHTML(e *Ext, d detailData) string {
 
 func (c rc) extHTML(e *Ext, d detailData) string {
 	providerNote, lifecycleNote := "", ""
-	if (e.Kernel != "" || e.Vendor != "") && !e.Packaged {
+	installLede := c.t("ext.installlede")
+	if e.kernelBundle() {
+		installLede = c.bi("Use the native kernel package for PolarDB 17.", "使用 PolarDB 17 的原生内核包。")
+	}
+	if (e.Kernel != "" || e.Vendor != "") && !e.Packaged && !e.kernelBundle() {
 		var who []string
 		for _, v := range []string{e.Vendor, e.Kernel} {
 			if v != "" {
@@ -1105,7 +1131,7 @@ func (c rc) extHTML(e *Ext, d detailData) string {
 		`<a href="` + c.catHref(e.Category) + `" style="color:var(--c-` + esc(e.Category) + `)">` + esc(e.Category) + `</a><span class="sep">/</span>` +
 		`<span class="here">` + esc(e.Name) + `</span></nav>` +
 		`<header class="detail-hero ext-detail-hero"><div class="ext-hero-grid"><div class="ext-hero-main">` +
-		`<div class="detail-kicker-row"><span class="detail-kicker">EXTENSION</span>` + c.stateChip(e.Packaged) +
+		`<div class="detail-kicker-row"><span class="detail-kicker">EXTENSION</span>` + c.stateChip(e.Packaged, e.kernelBundle()) +
 		`<span class="hero-visits" id="d-visits" hidden></span></div>` +
 		`<div class="ext-head"><h1><a class="title-link" href="` + c.pkgHref(e.Pkg) + `" data-tip="` + esc(c.bi("package · ", "软件包 · ")+e.Pkg) + `">` + esc(e.Name) + `</a></h1>` +
 		version + `</div>` +
@@ -1122,15 +1148,22 @@ func (c rc) extHTML(e *Ext, d detailData) string {
 		`<div id="d-versions">` + c.packageVersionsHTML(e) + `</div>` +
 		`<div id="d-matrix" style="margin-top:12px">` + c.matrixSectionHTML(d.cells, d.cellsErr, e, "") + `</div></section>` +
 		`<section class="section ext-section" id="ext-build"><h2>` + c.t("ext.build") + `</h2><div id="d-build">` + c.buildHTML(e) + `</div></section>` +
-		`<section class="section ext-section" id="ext-install"><h2>` + c.t("ext.install") + `</h2><p class="section-lede">` + c.t("ext.installlede") + `</p><div id="d-install">` + c.installHTML(e) + `</div></section>` +
+		`<section class="section ext-section" id="ext-install"><h2>` + c.t("ext.install") + `</h2><p class="section-lede">` + installLede + `</p><div id="d-install">` + c.installHTML(e) + `</div></section>` +
 		`<section class="section ext-section" id="ext-usage"><h2>` + c.t("ext.docs") + `</h2><div id="d-doc">` + c.usageHTML(e, d) + `</div></section>` +
 		`</article>`
 }
 
 func (c rc) pkgHTML(pkg string, members []*Ext, lead *Ext, d detailData) string {
 	packaged := false
+	native := *lead
 	for _, m := range members {
 		packaged = packaged || m.Packaged
+		if m.RPMPkg == lead.RPMPkg {
+			native.RPMPG = c.activeMajors(native.RPMPG, m.RPMPG)
+		}
+		if m.DEBPkg == lead.DEBPkg {
+			native.DEBPG = c.activeMajors(native.DEBPG, m.DEBPG)
+		}
 	}
 	tocItems := [][2]string{
 		{"pkg-family", c.t("ext.family")}, {"pkg-packages", c.t("ext.pkgs")},
@@ -1153,7 +1186,7 @@ func (c rc) pkgHTML(pkg string, members []*Ext, lead *Ext, d detailData) string 
 	return `<article class="page wrap manual-page pkg-page">` +
 		`<nav class="crumbs"><a href="` + c.u("/") + `">` + c.t("ext.crumb") + `</a><span class="sep">/</span><a href="` + c.dimHref("package") + `">` + c.bi("packages", "软件包") + `</a><span class="sep">/</span><span class="here">` + esc(pkg) + `</span></nav>` +
 		`<header class="detail-hero pkg-detail-hero"><div class="ext-hero-grid"><div class="ext-hero-main">` +
-		`<div class="detail-kicker-row"><span class="detail-kicker">PACKAGE</span>` + c.stateChip(packaged) +
+		`<div class="detail-kicker-row"><span class="detail-kicker">PACKAGE</span>` + c.stateChip(packaged, lead.kernelBundle()) +
 		`<span class="hero-visits" id="p-visits" hidden></span></div>` +
 		`<div class="ext-head"><h1><a class="title-link" href="` + c.extHref(lead.Name) + `" data-tip="` + esc(c.bi("lead extension · ", "主扩展 · ")+lead.Name) + `">` + esc(pkg) + `</a></h1>` +
 		version + `</div>` +
@@ -1166,10 +1199,10 @@ func (c rc) pkgHTML(pkg string, members []*Ext, lead *Ext, d detailData) string 
 		`<section class="section pkg-section" id="pkg-family"><h2>` + c.t("ext.family") + `</h2><p class="section-lede">` +
 		strconv.Itoa(len(members)) + c.bi(" extension definitions delivered by this package.", " 个由该软件包交付的扩展定义。") + `</p><div id="p-family">` + c.pkgFamilyTableHTML(members, lead, lead.Family) + `</div></section>` +
 		`<section class="section pkg-section" id="pkg-packages"><h2>` + c.t("ext.pkgs") + `</h2>` +
-		`<div id="p-definitions">` + c.pkgDefinitionsHTML(lead) + `</div><div id="p-matrix" style="margin-top:12px">` + c.matrixSectionHTML(d.cells, d.cellsErr, lead, pkg) + `</div></section>` +
+		`<div id="p-definitions">` + c.pkgDefinitionsHTML(&native) + `</div><div id="p-matrix" style="margin-top:12px">` + c.matrixSectionHTML(d.cells, d.cellsErr, lead, pkg) + `</div></section>` +
 		`<section class="section pkg-section" id="pkg-downloads"><h2>` + c.t("ext.downloads") + `</h2><div id="p-files">` + files + `</div></section>` +
 		`<section class="section pkg-section" id="pkg-build"><h2>` + c.t("ext.build") + `</h2><div id="p-build">` + c.buildHTML(lead) + `</div></section>` +
-		`<section class="section pkg-section" id="pkg-install"><h2>` + c.t("ext.install") + `</h2><div id="p-install">` + c.packageInstallHTML(pkg, lead) + `</div></section>` +
+		`<section class="section pkg-section" id="pkg-install"><h2>` + c.t("ext.install") + `</h2><div id="p-install">` + c.packageInstallHTML(pkg, &native) + `</div></section>` +
 		changelog +
 		`</article>`
 }

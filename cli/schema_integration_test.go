@@ -271,3 +271,52 @@ func TestUniverseIDPromotionIntegration(t *testing.T) {
 		t.Fatalf("promoted documents and cache: %v, %v", matches, err)
 	}
 }
+
+func TestPolarDBUniverseIDMigrationIntegration(t *testing.T) {
+	setupDisposableIntegrationDB(t)
+	ctx := context.Background()
+	run := func(statement string) {
+		t.Helper()
+		if _, err := ExecSQLContext(ctx, statement); err != nil {
+			t.Fatal(err)
+		}
+	}
+	run(`UPDATE pgext.universe u SET id = old_id FROM (VALUES
+		('pase',101039),('polar_vfs',101726),('varbitx',101197),('pg_cron_preload',102133)
+	) AS m(name,old_id) WHERE u.name = m.name;
+	INSERT INTO pgext.doc(id,ext,pkg,en_doc,zh_doc)
+		SELECT id,name,pkg,'English:'||name,'中文:'||name FROM pgext.universe WHERE id IN (101039,101726,101197,102133);
+	INSERT INTO pgext.gh_repo(url_norm,repo_owner,repo_name,api_url,extension_ids,extension_names,extension_count)
+		SELECT 'test/polar','test','polar','test',array_agg(id ORDER BY id),array_agg(ext ORDER BY ext),count(*) FROM pgext.doc`)
+	if err := LoadTable("universe", "", RegionDefault); err == nil || !strings.Contains(err.Error(), "identity changed") {
+		t.Fatalf("unguarded snapshot load: %v", err)
+	}
+	migrate := func(wantError string) {
+		t.Helper()
+		cmd := exec.Command("psql", "-X", "-v", "ON_ERROR_STOP=1", "-d", os.Getenv("PGEXT_TEST_PGURL"), "-f", "../db/migrate-universe-ids-v1.9.1.sql")
+		out, err := cmd.CombinedOutput()
+		if (err == nil) != (wantError == "") || !strings.Contains(string(out), wantError) {
+			t.Fatalf("migration: %v: %s", err, out)
+		}
+	}
+	run("UPDATE pgext.universe SET packaged=true WHERE name='pase'")
+	migrate("Unexpected or missing Universe identity for pase")
+	run("UPDATE pgext.universe SET packaged=false WHERE name='pase'")
+	migrate("")
+	migrate("")
+	// Replacement of unrelated custom identities retains the existing load contract.
+	run("UPDATE pgext.universe SET id=9999999 WHERE name='vector'")
+	if err := LoadTable("universe", "", RegionDefault); err != nil {
+		t.Fatal(err)
+	}
+	var ok bool
+	err := QueryRowContext(ctx, `SELECT
+		(SELECT count(*)=4 FROM pgext.doc d JOIN pgext.universe u ON (u.name,u.id)=(d.ext,d.id)
+		 WHERE d.en_doc='English:'||u.name AND d.zh_doc='中文:'||u.name AND NOT u.packaged)
+		AND (SELECT extension_ids = ARRAY[1985,2911,4685,5816] FROM pgext.gh_repo WHERE url_norm='test/polar')
+		AND NOT EXISTS (SELECT FROM pgext.extension WHERE id IN (1985,2911,4685,5816)
+			OR name IN ('pase','polar_vfs','varbitx','pg_cron_preload'))`).Scan(&ok)
+	if err != nil || !ok {
+		t.Fatalf("PolarDB identity, baseline and documents: %t, %v", ok, err)
+	}
+}

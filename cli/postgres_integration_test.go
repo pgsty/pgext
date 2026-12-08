@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"pgext/db"
+	"pgext/server"
 )
 
 // Uses only the explicitly disposable integration database, never data.pgext.
@@ -136,6 +137,54 @@ func TestBuildTargetMigrationPreservesHistoryIntegration(t *testing.T) {
 			firstTime = recapTime
 		} else if recapTime != firstTime {
 			t.Fatal("no-op migration invalidated caches again")
+		}
+	}
+}
+
+func TestMemberPackageTargetsIntegration(t *testing.T) {
+	setupDisposableIntegrationDB(t)
+	ctx := context.Background()
+	if _, err := ExecSQLContext(ctx, `
+		UPDATE pgext.universe SET deb_pg='{19}' WHERE name='gb18030_2022';
+		INSERT INTO pgext.bin(pg,os,name,repo,version,ver,file,href,size)
+		SELECT pg,os,name,os||'.pigsty','1','1-1',name,name,100 FROM (VALUES
+			(15,'el9.x86_64','ivorysql-15'), (18,'el9.x86_64','ivorysql-18'),
+			(18,'d12.x86_64','ivorysql-18'), (17,'d12.x86_64','polardb-17')
+		) f(pg,os,name)`); err != nil {
+		t.Fatal(err)
+	}
+	if err := RecapMatrixContext(ctx); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ name, slot, want string }{
+		{"gb18030_2022", "15-el9.x86_64", "N/A"},
+		{"gb18030_2022", "18-el9.x86_64", "AVAIL"},
+		{"gb18030_2022", "18-d12.x86_64", "N/A"},
+		{"plisql", "15-el9.x86_64", "AVAIL"},
+		{"ivorysql", "15-el9.x86_64", "AVAIL"},
+		{"pase", "17-d12.x86_64", "AVAIL"},
+		{"polardb", "17-d12.x86_64", "AVAIL"},
+	} {
+		m, err := getPackageData(ctx, tc.name)
+		if err != nil || m[tc.slot].State != tc.want {
+			t.Errorf("%s %s: %s, want %s, %v", tc.name, tc.slot, m[tc.slot].State, tc.want, err)
+		}
+	}
+	for _, tc := range []struct{ name, file string }{
+		{"gb18030_2022", "ivorysql-18"}, {"pase", "polardb-17"},
+	} {
+		files, err := LoadBinaries(ctx, tc.name)
+		if err != nil || len(files) != 1 || files[0].File != tc.file {
+			t.Errorf("%s files: %v, %v", tc.name, files, err)
+		}
+	}
+	snap, err := server.NewStore(DB).Reload(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, count := range map[string]int{"gb18030_2022": 1, "plisql": 3, "pase": 1} {
+		if got := len(snap.ByName[name].TargetIdx); got != count {
+			t.Errorf("bootstrap %s has %d targets, want %d", name, got, count)
 		}
 	}
 }

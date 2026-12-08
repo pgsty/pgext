@@ -35,12 +35,12 @@ var (
 
 func (e *Engine) sourceNames(j *Job, recipe []byte) []string {
 	var sources []string
-	if j.Package == "pgedge" {
+	if j.Package == "pgedge" || j.Package == "ivorysql" {
 		for _, pg := range j.PG {
-			sources = append(sources, SpecialSourceMapping[fmt.Sprintf("pgedge-%d", pg)]...)
+			sources = append(sources, SpecialSourceMapping[fmt.Sprintf("%s-%d", j.Package, pg)]...)
 		}
 		if len(sources) == 0 {
-			sources = SpecialSourceMapping["pgedge"]
+			sources = SpecialSourceMapping[j.Package]
 		}
 		return unique(sources)
 	}

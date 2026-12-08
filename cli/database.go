@@ -174,16 +174,13 @@ func getDBSummary(config *pgx.ConnConfig) string {
 	return fmt.Sprintf("%s@%s", db, host)
 }
 
-// SanitizeURL removes password from connection string for logging
+// SanitizeURL displays only the database and endpoint, never the original DSN.
 func SanitizeURL(url string) string {
 	config, err := pgxpool.ParseConfig(url)
 	if err != nil {
 		return "***"
 	}
-	if config.ConnConfig.Password != "" {
-		config.ConnConfig.Password = "***"
-	}
-	return config.ConnString()
+	return getDBSummary(config.ConnConfig)
 }
 
 // getEnvInt gets an integer environment variable with default value

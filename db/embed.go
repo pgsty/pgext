@@ -152,3 +152,15 @@ func ReadFile(name string) ([]byte, error) {
 	}
 	return data, nil
 }
+
+// MemberTargetsSQL returns ext, pkg, pg, os, name, state, org, version and count
+// for extension detail pages, filters and downloads. Package views use pgext.pkg.
+//
+//go:embed member-targets.sql
+var MemberTargetsSQL string
+
+// IsPolarDBBundle identifies components shipped in the native kernel package.
+// Other Universe-only entries can retain historical package names.
+func IsPolarDBBundle(kernel, rpm, deb string) bool {
+	return kernel == "polardb" && rpm == "polardb-$v" && deb == "polardb-$v"
+}

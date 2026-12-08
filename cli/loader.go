@@ -85,6 +85,15 @@ func loadCSVData(table string, data []byte) error {
 	}
 	defer tx.Rollback(ctx)
 
+	// Preserve the previous identities long enough to detect an unmigrated
+	// PolarDB snapshot. The cache stores numeric IDs independently of Universe.
+	if table == "universe" {
+		if _, err := tx.Exec(ctx, `LOCK TABLE pgext.universe IN ACCESS EXCLUSIVE MODE;
+			CREATE TEMP TABLE previous_universe_ids ON COMMIT DROP AS SELECT id, name FROM pgext.universe`); err != nil {
+			return fmt.Errorf("snapshot Universe identities: %w", err)
+		}
+	}
+
 	// This replacement API intentionally cascades. The CLI help warns callers
 	// that dependent catalog tables may be cleared as a result. Package inputs
 	// also clear pkg explicitly: repository is not a direct pkg foreign key, so
@@ -102,6 +111,23 @@ func loadCSVData(table string, data []byte) error {
 	rows, err := copyCSVToTable(ctx, tx, table, data)
 	if err != nil {
 		return fmt.Errorf("failed to COPY data to %s: %w", table, err)
+	}
+	if table == "universe" {
+		var changed string
+		if err := tx.QueryRow(ctx, `WITH migrated AS (
+			SELECT id, name FROM pgext.universe WHERE name IN ('pase', 'polar_vfs', 'varbitx', 'pg_cron_preload')
+		)
+		SELECT coalesce((
+			SELECT u.name FROM migrated u JOIN pg_temp.previous_universe_ids p USING (name) WHERE p.id <> u.id
+			UNION ALL
+			SELECT u.name FROM migrated u JOIN pg_temp.previous_universe_ids p USING (id) WHERE p.name <> u.name
+			LIMIT 1
+		), '')`).Scan(&changed); err != nil {
+			return fmt.Errorf("compare Universe identities: %w", err)
+		}
+		if changed != "" {
+			return fmt.Errorf("Universe identity changed for %s: check the target and apply db/migrate-universe-ids-v1.9.1.sql before loading the snapshot", changed)
+		}
 	}
 	if err := updateStatusAfterLoad(ctx, tx, table); err != nil {
 		return fmt.Errorf("failed to invalidate status after loading %s: %w", table, err)

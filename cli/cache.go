@@ -8,6 +8,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+
+	"pgext/db"
 )
 
 // LoadExtensionCache loads all extension data into memory cache.
@@ -160,12 +162,19 @@ func (cache *ExtensionCache) GetSiblingExtensions(pkgName, currentExtName string
 
 // LoadPackages loads package availability data for a specific package.
 func LoadPackages(ctx context.Context, pkgName string) ([]*PkgInfo, error) {
+	return loadTargetRows(ctx, "pgext.pkg", "pkg", pkgName)
+}
+
+func loadMemberPackages(ctx context.Context, name string) ([]*PkgInfo, error) {
+	return loadTargetRows(ctx, "("+db.MemberTargetsSQL+")", "ext", name)
+}
+
+func loadTargetRows(ctx context.Context, relation, column, name string) ([]*PkgInfo, error) {
 	rows, err := QueryContext(ctx, `
 		SELECT pg, os, name, pkg, ext, state, org, version, count
-		FROM pgext.pkg
-		WHERE pkg = $1
+		FROM `+relation+` p WHERE `+column+` = $1
 		ORDER BY pg DESC, os
-	`, pkgName)
+	`, name)
 	if err != nil {
 		return nil, err
 	}
@@ -189,7 +198,7 @@ func LoadBinaries(ctx context.Context, extName string) ([]*Binary, error) {
 	rows, err := QueryContext(ctx, `
 		SELECT b.pg, b.os, b.name, b.version, r.org, b.size, b.file,
 		       b.href, r.default_url, r.mirror_url
-		FROM pgext.pkg p
+		FROM (`+db.MemberTargetsSQL+`) p
 		     JOIN pgext.bin b USING (pg, os, name)
 		     JOIN pgext.repository r ON b.repo = r.id
 		     JOIN pgext.os o ON p.os = o.os

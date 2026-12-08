@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setLangValue, loc, preferredHomePath } from './web/js/i18n.js';
 import { extHref, dimHref, pgRange } from './web/js/util.js';
-import { decodeBoot, S, resetState, readState } from './web/js/state.js';
-import { runFilter } from './web/js/filter.js';
+import { B, decodeBoot, S, resetState, readState } from './web/js/state.js';
+import { runFilter, scopeMatch } from './web/js/filter.js';
 import { hovercardHTML, pkgHovercardHTML } from './web/js/components.js';
 import { dynamicHTML } from './web/js/views.js';
 
@@ -113,4 +113,13 @@ test('historical release lines remain distinct in filters, facets and ranges', (
   assert.deepEqual(runFilter().list, []);
   readState(new URLSearchParams('pg=18&os=el9.x86_64'));
   assert.deepEqual(runFilter().list.map(e => e.name), ['spatial']);
+});
+
+test('PolarDB kernel components remain outside packaged and source-only counts', () => {
+  const e = { name: 'pase', avail: false, kernel: 'polardb', buildbits: B.SOURCE,
+    rpmPkg: 'polardb-$v', debPkg: 'polardb-$v' };
+  assert.equal(scopeMatch(e, 'unpacked'), true);
+  assert.equal(scopeMatch(e, 'packaged'), false);
+  assert.equal(scopeMatch(e, 'source'), false);
+  assert.equal(scopeMatch({ ...e, rpmPkg: '', debPkg: '' }, 'source'), true);
 });

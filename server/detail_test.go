@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -30,22 +31,25 @@ func primeVector(t *testing.T, a *api) {
 		}
 		a.cache.Set(key, body)
 	}
-	key, load := a.matrixSource(snap, vector)
-	set(key, load, map[string]any{"cells": []MatrixCell{
+	cells := map[string]any{"cells": []MatrixCell{
 		{PG: 18, OS: "el9.x86_64", Name: "pgvector_18", State: "AVAIL", Org: "pgdg", Version: "0.8.1", Count: 2},
 		{PG: 17, OS: "el9.x86_64", State: "MISS"},
 		{PG: 18, OS: "d12.x86_64", Name: "postgresql-18-pgvector", State: "AVAIL", Org: "pigsty", Version: "0.8.1", Count: 1},
-	}})
-	key, load = a.docSource(snap, vector, "en")
+	}}
+	for _, scope := range []detailScope{memberScope, familyScope} {
+		key, load := a.matrixSource(snap, vector, scope)
+		set(key, load, cells)
+	}
+	key, load := a.docSource(snap, vector, "en")
 	set(key, load, map[string]any{"content": vectorDocEN})
 	key, load = a.docSource(snap, vector, "zh")
 	set(key, load, map[string]any{"content": "## 用法\n\n> [!WARNING] 生产前请评估。\n\n用 `vector` 存储向量。\n"})
-	key, load = a.filesSource(snap, vector, 0, "")
+	key, load = a.filesSource(snap, vector, familyScope, 0, "")
 	set(key, load, map[string]any{"files": []FileRow{
 		{PG: 18, OS: "el9.x86_64", Name: "pgvector_18", Repo: "pgdg18", Org: "pgdg", Ver: "0.8.1-1PGDG.rhel9", File: "pgvector_18-0.8.1.rpm", SHA256: "abcdef0123456789", Size: 2 << 20, URL: "https://example.test/pgvector_18-0.8.1.rpm"},
 		{PG: 18, OS: "el9.x86_64", Name: "pgvector_18", Repo: "pgdg18", Org: "pgdg", Ver: "0.8.0-1PGDG.rhel9", File: "pgvector_18-0.8.0.rpm", URL: "https://example.test/pgvector_18-0.8.0.rpm"},
 	}})
-	key, load = a.changelogSource(snap, vector)
+	key, load = a.changelogSource(snap, vector, familyScope)
 	set(key, load, map[string]any{"entries": []ChangelogRow{{DS: "2026-11-01", Old: "0.8.0", New: "0.8.1", NoteEn: "bump", NoteZh: "升级"}}})
 }
 
@@ -275,5 +279,36 @@ func TestRenderUsage(t *testing.T) {
 	}
 	if got := highlightCode("<x>", "rust"); got != "&lt;x&gt;" {
 		t.Errorf("unknown languages are escaped only, got %s", got)
+	}
+}
+
+func TestKernelBundleGuidesAndHistory(t *testing.T) {
+	c := testRC()
+	pase := &Ext{Name: "pase", Pkg: "pase", Kernel: "polardb", RPMPkg: "polardb-$v", DEBPkg: "polardb-$v",
+		RPMPG: []int{17}, DEBPG: []int{17}, RPMBuild: true, RepoURL: "https://example.org/polar"}
+	for _, lang := range []string{"en", "zh"} {
+		c.lang = lang
+		for _, body := range []string{c.installHTML(pase), c.packageInstallHTML("pase", pase)} {
+			mustContain(t, lang+" bundle", body, "pig repo add pgsql -u", "sudo dnf install polardb-17", "sudo apt install polardb-17")
+			if strings.Contains(body, "pig install pase") {
+				t.Error("suggested an unregistered PIG alias")
+			}
+		}
+		mustContain(t, lang+" build", c.buildHTML(pase), "pgext pkg polardb")
+	}
+	if matchesScope(pase, "source") || matchesScope(pase, "packaged") || !matchesScope(pase, "unpacked") {
+		t.Fatal("incorrect distribution classification")
+	}
+	if got := historyPackages(c.snap, pase, memberScope); !slices.Equal(got, []string{"pase", "polardb-17"}) {
+		t.Errorf("PolarDB history keys: %q", got)
+	}
+	lead := &Ext{Name: "ivorysql_ora", Pkg: "ivorysql", Kernel: "ivorysql", Packaged: true, RPMPkg: "ivorysql-$v", RPMPG: []int{16}}
+	member := &Ext{Name: "plisql", Pkg: "ivorysql", Kernel: "ivorysql", Packaged: true, DEBPkg: "ivorysql-$v", DEBPG: []int{15, 16}}
+	snap := &Snapshot{Exts: []*Ext{lead, member}}
+	if got := historyPackages(snap, lead, memberScope); !slices.Equal(got, []string{"ivorysql", "ivorysql-16"}) {
+		t.Errorf("member history keys: %q", got)
+	}
+	if got := historyPackages(snap, lead, familyScope); !slices.Equal(got, []string{"ivorysql", "ivorysql-15", "ivorysql-16"}) {
+		t.Errorf("family history keys: %q", got)
 	}
 }

@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"strings"
 
+	"pgext/db"
+
 	"github.com/sirupsen/logrus"
 )
 
@@ -97,9 +99,19 @@ func ActivePGVersions(ctx context.Context) ([]int, error) {
 	return pgList, rows.Err()
 }
 
+// CLI matrix/bin arguments have historically accepted a package name first.
+// A component name selects its own native artifact and supported coordinates.
+var namedTargetsSQL = `
+	SELECT pg, os, name, state, org, version, count FROM pgext.pkg WHERE pkg = $1
+	UNION ALL
+	SELECT pg, os, name, state, org, version, count FROM (` + db.MemberTargetsSQL + `) m
+	WHERE ext = coalesce((SELECT name FROM pgext.universe WHERE name = $1),
+	                     (SELECT name FROM pgext.universe WHERE pkg = $1 AND name = lead_ext ORDER BY id LIMIT 1))
+	  AND NOT EXISTS (SELECT FROM pgext.pkg WHERE pkg = $1)`
+
 // getPackageData retrieves package availability data from database.
 func getPackageData(ctx context.Context, pkgName string) (map[string]PkgAvailability, error) {
-	query := `SELECT pg, os, state, org, version, count FROM pgext.pkg WHERE pkg = $1 OR ext = $1 ORDER BY pg DESC, os`
+	query := `SELECT pg, os, state, org, version, count FROM (` + namedTargetsSQL + `) p ORDER BY pg DESC, os`
 
 	rows, err := QueryContext(ctx, query, pkgName)
 	if err != nil {

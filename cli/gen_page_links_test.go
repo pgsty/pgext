@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -143,6 +144,21 @@ func TestCatalogSourceLinksKeepIndividualFiles(t *testing.T) {
 	for _, link := range []string{"https://repo.pigsty.cc/ext/src/one.tar.gz", "https://example.org/notes.pdf"} {
 		if !strings.Contains(content, `link="`+link+`"`) {
 			t.Errorf("missing link %s: %s", link, content)
+		}
+	}
+}
+
+func TestOperationalGuideLinksResolve(t *testing.T) {
+	for _, name := range []string{"README.md", "AGENTS.md"} {
+		path := filepath.Join("..", name)
+		body, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, match := range regexp.MustCompile(`\]\((docs/[^ )#]+)`).FindAllStringSubmatch(string(body), -1) {
+			if _, err := os.Stat(filepath.Join("..", match[1])); err != nil {
+				t.Errorf("%s links to %s: %v", name, match[1], err)
+			}
 		}
 	}
 }

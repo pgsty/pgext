@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // CCPageGenerator generates extension detail pages for pigsty.cc (DocsZH) or pigsty.io (DocsEN).
@@ -105,7 +107,7 @@ func (g *CCPageGenerator) PruneStaleExtensionPages(extensions []*Extension) ([]s
 }
 
 func (g *CCPageGenerator) generateExtensionContent(ctx context.Context, ext *Extension) (string, error) {
-	packages, err := LoadPackages(ctx, ext.Pkg)
+	packages, err := loadMemberPackages(ctx, ext.Name)
 	if err != nil {
 		return "", fmt.Errorf("load packages for %s: %w", ext.Name, err)
 	}
@@ -472,7 +474,7 @@ func (g *CCPageGenerator) generateInstall(ext *Extension) string {
 			"> **Note**: This is a built-in contrib extension of PostgreSQL\n\n",
 		))
 		if ext.NeedDDL {
-			b.WriteString("```sql\nCREATE EXTENSION " + ext.Name + ";\n```\n")
+			b.WriteString("```sql\nCREATE EXTENSION " + pgx.Identifier{ext.Name}.Sanitize() + ";\n```\n")
 		}
 		return b.String()
 	}
@@ -497,7 +499,7 @@ func (g *CCPageGenerator) generateInstall(ext *Extension) string {
 		))
 	}
 
-	pgVersions := activePGVersionsFor(g.Cache, ext)
+	pgVersions := activePackageMajors(g.Cache, ext.RpmPg, ext.DebPg)
 	rpmPkg, debPkg := ext.Pkg, ext.Pkg
 	if ext.RpmPkg.Valid && ext.RpmPkg.String != "" {
 		rpmPkg = ext.RpmPkg.String
@@ -521,7 +523,7 @@ func (g *CCPageGenerator) generateInstall(ext *Extension) string {
 
 	if ext.RpmRepo.Valid || ext.RpmVer.Valid || len(ext.RpmPg) > 0 {
 		b.WriteString("```bash {tab=\"dnf\" value=\"dnf\"}\n")
-		for _, pg := range pgVersions {
+		for _, pg := range activePackageMajors(g.Cache, ext.RpmPg) {
 			pkgName := strings.ReplaceAll(rpmPkg, "$v", fmt.Sprintf("%d", pg))
 			b.WriteString(fmt.Sprintf("dnf install -y %s       # PG %d\n", pkgName, pg))
 		}
@@ -530,7 +532,7 @@ func (g *CCPageGenerator) generateInstall(ext *Extension) string {
 
 	if ext.DebRepo.Valid || ext.DebVer.Valid || len(ext.DebPg) > 0 {
 		b.WriteString("```bash {tab=\"apt\" value=\"apt\"}\n")
-		for _, pg := range pgVersions {
+		for _, pg := range activePackageMajors(g.Cache, ext.DebPg) {
 			pkgName := strings.ReplaceAll(debPkg, "$v", fmt.Sprintf("%d", pg))
 			b.WriteString(fmt.Sprintf("apt install -y %s   # PG %d\n", pkgName, pg))
 		}
@@ -540,7 +542,7 @@ func (g *CCPageGenerator) generateInstall(ext *Extension) string {
 	if ext.NeedLoad {
 		b.WriteString(l.t("\n**预加载配置**：\n\n", "\n**Preload**:\n\n"))
 		libConfig := strings.Join(preloadLibraries(g.Cache, ext), ", ")
-		b.WriteString(fmt.Sprintf("```ini\nshared_preload_libraries = '%s';\n```\n\n", libConfig))
+		b.WriteString(fmt.Sprintf("```ini\nshared_preload_libraries = '%s'\n```\n\n", libConfig))
 	}
 
 	if ext.NeedDDL {
@@ -550,9 +552,9 @@ func (g *CCPageGenerator) generateInstall(ext *Extension) string {
 			b.WriteString(fmt.Sprintf(l.t(
 				"CREATE EXTENSION %s CASCADE;  -- 依赖: %s\n",
 				"CREATE EXTENSION %s CASCADE;  -- requires: %s\n",
-			), ext.Name, strings.Join(ext.Requires, ", ")))
+			), pgx.Identifier{ext.Name}.Sanitize(), strings.Join(ext.Requires, ", ")))
 		} else {
-			b.WriteString(fmt.Sprintf("CREATE EXTENSION %s;\n", ext.Name))
+			b.WriteString(fmt.Sprintf("CREATE EXTENSION %s;\n", pgx.Identifier{ext.Name}.Sanitize()))
 		}
 		b.WriteString("```\n")
 	} else if !ext.NeedLoad {
