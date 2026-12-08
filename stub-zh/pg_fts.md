@@ -2,6 +2,9 @@
 
 来源：
 
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.6/CHANGELOG.md)
+- [pg_fts.control](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.6/pg_fts.control)
+- [pg_fts--1.18.5--1.18.6.sql](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.6/pg_fts--1.18.5--1.18.6.sql)
 - [README.md](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.5/README.md)
 - [pg_fts.control](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.5/pg_fts.control)
 - [CHANGELOG.md](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.5/CHANGELOG.md)
@@ -9,7 +12,7 @@
 - [pg_fts--1.18.5.sql](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.5/pg_fts--1.18.5.sql)
 - [pg_fts--1.16.0--1.17.0.sql](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.5/pg_fts--1.16.0--1.17.0.sql)
 
-`pg_fts` 1.18.5 通过专用 fts 倒排索引提供 BM25/BM25F 排序的全文检索。支持 PostgreSQL 17、18 与 19；19 使用 19.0 正式版测试。控制文件标记可信且可重定位，基本功能无需共享预加载；新会话首次排名查询的正确规划须满足下文的预加载要求。
+`pg_fts` 1.18.6 通过专用 fts 倒排索引提供 BM25/BM25F 排序的全文检索。支持 PostgreSQL 17、18 与 19；19 使用 19.0 正式版测试。控制文件标记可信且可重定位，基本功能无需共享预加载；新会话首次排名查询的正确规划须满足下文的预加载要求。
 
 ### 检索与排序
 
@@ -104,3 +107,7 @@ SELECT fts_vacuum('docs_fts');
 ### 1.18.5：错误日志中的查询文本
 
 1.18.5 不再让 `to_ftsquery()` 和 `ftsquery` 输入函数把完整搜索文本嵌入解析错误消息；现在只报告通用错误及失败位置。PostgreSQL 仍可能根据 `log_min_error_statement` 和参数日志设置记录失败的 SQL 语句，此修复并不保证语句日志中的内容保密。安装匹配文件，替换仍使用旧库的会话，再执行 `ALTER EXTENSION pg_fts UPDATE TO '1.18.5'`。SQL 对象、磁盘格式和评分均未改变，无新增 REINDEX 要求。
+
+### 升级到 1.18.6
+
+1.18.6 修正内置的 sparsemap 实现，SQL 对象、磁盘格式与评分保持一致。安装匹配文件并替换仍加载旧库的会话，再执行 `ALTER EXTENSION pg_fts UPDATE TO '1.18.6'`。此补丁无需额外执行 REINDEX。

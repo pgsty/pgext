@@ -31,8 +31,9 @@ pgext serve --site-url https://staging.example  # canonical/hreflang/sitemap 使
 
 其中 33,583 个槽位为 `AVAIL`，26 个为 `MISS`，3,351 个为 `N/A`。
 软件包族与扩展不是一一对应，contrib 随 PostgreSQL 交付，也不等于矩阵中的独立扩展包。
-首页“已打包”与筛选器使用同一 `packaged` 标记；基线 `pgext.extension` 的 632 个
-`available` 条目是另一口径，按包名归并后对应 525 个包族。
+首页和筛选器按 `pgext.universe.packaged` 计数，扩展名与 `pgext.extension` 的已打包目录一致。
+上述快照的 632 个扩展按 `pkg` 归并为 525 个包族。随 `polardb-17` 交付的 15 个组件在
+Universe 中保留内核包来源和双语文档，标记为 `packaged = false`。
 
 首页从快照读取目录行数、`CountPackaged`、`CountPackages`、活跃 OS/PG 数量和 `CountBuildSlots`。
 浏览器在同一份 bootstrap 目录行上计算各项筛选计数。所有计数参与快照内容 ETag；仅矩阵统计变化也会

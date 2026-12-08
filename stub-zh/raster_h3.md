@@ -2,11 +2,14 @@
 
 来源：
 
+- [0.8.0 migration](https://github.com/dmuldrew/dggs_stream/blob/v0.8.0/docs/engines/postgresql.md)
 - [PostgreSQL 接口](https://github.com/dmuldrew/raster_h3/blob/507e980c7a91feae74bdd40607acfccb64a1bbcb/docs/engines/postgresql.md)
 - [扩展控制文件](https://github.com/dmuldrew/raster_h3/blob/507e980c7a91feae74bdd40607acfccb64a1bbcb/crates/raster-h3-pg/raster_h3.control)
 - [SQL 定义](https://github.com/dmuldrew/raster_h3/blob/507e980c7a91feae74bdd40607acfccb64a1bbcb/crates/raster-h3-pg/sql/raster_h3--0.7.0.sql)
 
 `raster_h3` 将 GeoTIFF 和云优化栅格聚合为 H3 单元。`0.7.0` 版本使用 PostgreSQL 函数管理器 ABI 提供原生 Rust 库，不依赖 PGRX。支持小端 64 位系统上的 PostgreSQL 13–18；扩展库必须与服务器主版本匹配。
+
+0.8.0 发行版将扩展名改为 `dggs_stream`。下文适用于 `raster_h3` 0.7.0。保留匹配版本的文件以恢复旧备份，并按当前上游文档规划迁移。
 
 ### 启用与聚合
 

@@ -2,11 +2,14 @@
 
 Sources:
 
+- [0.8.0 migration](https://github.com/dmuldrew/dggs_stream/blob/v0.8.0/docs/engines/postgresql.md)
 - [PostgreSQL interface](https://github.com/dmuldrew/raster_h3/blob/507e980c7a91feae74bdd40607acfccb64a1bbcb/docs/engines/postgresql.md)
 - [Extension control](https://github.com/dmuldrew/raster_h3/blob/507e980c7a91feae74bdd40607acfccb64a1bbcb/crates/raster-h3-pg/raster_h3.control)
 - [SQL definitions](https://github.com/dmuldrew/raster_h3/blob/507e980c7a91feae74bdd40607acfccb64a1bbcb/crates/raster-h3-pg/sql/raster_h3--0.7.0.sql)
 
 `raster_h3` converts GeoTIFF and cloud-optimized rasters into H3 cell aggregates. Version `0.7.0` provides a native Rust library using PostgreSQL's function-manager ABI, without PGRX. It supports PostgreSQL 13–18 on little-endian 64-bit systems; the library must match the server major version.
+
+The 0.8.0 release replaces this extension name with `dggs_stream`. The guidance below covers `raster_h3` 0.7.0. Keep matching files for restoring existing dumps. Follow the current upstream guide for a planned migration.
 
 ### Enable and aggregate
 

@@ -2,6 +2,7 @@
 
 Sources:
 
+- [AlohaDB 21.11 README](https://github.com/Vern-AllWorks-LLC/alohadb/blob/v21.11.0/README.md)
 - [1.0 to 1.1 SQL](https://github.com/Vern-AllWorks-LLC/alohadb/blob/v21.7.0/contrib/pg_agentmem/pg_agentmem--1.0--1.1.sql)
 
 
@@ -18,7 +19,7 @@ Sources:
 
 `pg_agentmem` 1.2 stores versioned long-term agent memories and entity relationships, with hybrid recall using vector, keyword, graph, recency and importance scores.
 
-These are preview modules of AlohaDB 21.7.0, a PostgreSQL 18 fork. Compatibility with stock PostgreSQL is not established.
+This guide covers the module shipped with AlohaDB 21.7.0, a PostgreSQL 18 fork. AlohaDB moved `pg_agentmem` to its Pro edition in 21.11. Source through 21.10 remains available under MIT. Compatibility with stock PostgreSQL is unverified.
 
 ### Store and Recall
 

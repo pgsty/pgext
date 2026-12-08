@@ -2,47 +2,36 @@
 
 Sources:
 
+- [Release 0.1.1](https://github.com/Duoquote/geotini/releases/tag/postgres-v0.1.1)
+- [README.md](https://api.pgxn.org/src/geotini/geotini-0.1.1/README.md)
+- [CHANGELOG.md](https://api.pgxn.org/src/geotini/geotini-0.1.1/CHANGELOG.md)
+- [LICENSE](https://api.pgxn.org/src/geotini/geotini-0.1.1/LICENSE)
+- [PGXN](https://pgxn.org/dist/geotini/0.1.1/)
+- [Control](https://api.pgxn.org/src/geotini/geotini-0.1.1/pgrx/geotini.control)
+- [Cargo.toml](https://api.pgxn.org/src/geotini/geotini-0.1.1/pgrx/Cargo.toml)
+- [Upgrade](https://api.pgxn.org/src/geotini/geotini-0.1.1/pgrx/sql/geotini--0.1.0--0.1.1.sql)
 
-- [PostgreSQL documentation](https://github.com/Duoquote/geotini/blob/db69b4269bec47617aa437b2b4d069fb367e57d2/src/postgres/README.md)
-- [Source version](https://github.com/Duoquote/geotini/blob/db69b4269bec47617aa437b2b4d069fb367e57d2/src/postgres/pgrx/Cargo.toml)
-- [License](https://github.com/Duoquote/geotini/blob/db69b4269bec47617aa437b2b4d069fb367e57d2/LICENSE)
-- [Format transition](https://github.com/Duoquote/geotini/commit/db69b4269bec47617aa437b2b4d069fb367e57d2)
-- [Control](https://github.com/Duoquote/geotini/blob/db69b4269bec47617aa437b2b4d069fb367e57d2/src/postgres/pgrx/geotini.control)
-- [SQL API definitions](https://github.com/Duoquote/geotini/blob/db69b4269bec47617aa437b2b4d069fb367e57d2/src/postgres/pgrx/src/lib.rs)
+`geotini` 0.1.1 encodes geometries as compact URL-safe text or binary values. The native Rust extension supports PostgreSQL 13–19 with pgrx 0.19.5. It uses the fixed `geotini` schema, is marked trusted and needs no preload or restart. Once the extension files are installed, a role with database `CREATE` privilege can enable it.
 
-This documents the native 0.1.0 source revision. It is unpublished, uses Rust/pgrx, and declares PostgreSQL 15–19 support on Linux/macOS; upstream tests on Linux. The control marks it trusted, so a role with database CREATE privilege can enable it after an administrator installs its files. It uses the fixed `geotini` schema and needs no preload or restart.
+### Encode and Decode
 
 ```sql
 CREATE EXTENSION geotini;
 SELECT geotini.geotini_version();
 WITH encoded AS (
   SELECT geotini.geotini_encode(
-    '{"type":"Point","coordinates":[13.40495,52.52001]}'::jsonb, 5) AS value
+    '{"type":"Point","coordinates":[13.40495,52.52001]}'::jsonb,
+    "precision" => 6, checksum => 'full') AS value
 )
-SELECT value, geotini.geotini_decode(value) FROM encoded;
+SELECT value, geotini.geotini_decode(value, checksum => true) FROM encoded;
 ```
 
-### Encoding and decoding
+`geotini_encode` takes a GeoJSON geometry in `jsonb` or `text`. Use `geotini_try_decode` to return NULL for invalid text, `geotini_encode_wkb` and `geotini_decode_wkb` for WKB, and the `_value` variants for packed `bytea`. GeoJSON coordinates are longitude, latitude. `geotini_encode_line` and `geotini_decode_line` use latitude, longitude rows with optional Z and M values.
 
-`geotini_encode` accepts a GeoJSON geometry as `jsonb` or text and returns compact URL-safe text. Use `geotini_decode` for GeoJSON, `geotini_try_decode` for NULL on invalid strings, and `geotini_encode_wkb` / `geotini_decode_wkb` for binary geometry input/output. A GeoJSON Feature must first be reduced to its geometry.
+`precision` defaults to 5 and accepts 0–15 decimal places. `z_precision` and `m_precision` default to -1 and inherit it. Encoder `checksum` accepts `none`, `short`, or `full`. Use `favor => 'size'` to write canonical strings. The decoder can require a checksum and limit input bytes and positions with `max_length` and `max_positions`.
 
-`precision` defaults to 5 and permits 0–15 decimal places; encoding rounds half away from zero. `z_precision` and `m_precision` default to -1, inheriting the main precision. `checksum` defaults to false. `favor` accepts `default`, `size`, or `speed`. Quote `precision` when using it as a named SQL argument.
+### Compatibility and Upgrades
 
-```sql
-SELECT geotini.geotini_encode(
-  '{"type":"Point","coordinates":[13.40495,52.52001]}'::jsonb,
-  "precision" => 6, checksum => true);
-WITH encoded AS (
-  SELECT geotini.geotini_encode_line(
-    '{{38.5,-120.2},{40.7,-120.95}}'::float8[]) AS value
-)
-SELECT geotini.geotini_decode_line(value) FROM encoded;
-```
+The format carries no SRID. Use `geotini_postgis` for PostGIS geometry overloads. Invalid strings raise SQLSTATE `22P02` and invalid encoder inputs raise `22023`. Decoding returns rounded coordinates at the original precision. The plain PL/pgSQL edition shares the schema and names and is installed separately in a different database.
 
-`geotini_encode_line` and `geotini_decode_line` use latitude, longitude order in two-dimensional arrays, with optional Z and M columns. GeoJSON uses longitude, latitude. Encoded text carries no SRID; `geotini_decode_wkb` defaults to SRID 0. The functions are immutable, strict and parallel safe, permitting expression indexes and generated columns.
-
-### Boundaries and maintenance
-
-GeoJSON-compatible points, lines, polygons, multi-geometries and collections are supported, with consistent coordinate dimensions and collection nesting up to 32. Curves, surfaces, TINs, triangles, XYM geometries, non-finite coordinates and inconsistent dimensions are rejected. Invalid encoded text raises SQLSTATE `22P02`; invalid encoder input raises `22023`. Decoding preserves the stored rounded coordinates, not any precision discarded during encoding.
-
-This revision's format-transition commit states that implementations other than the updated JavaScript implementation still need porting to the new vectors. Do not rely on the older PostgreSQL README's cross-language byte-compatibility claim or treat this preview format as stable archival storage. There are no upgrade scripts yet. The alternative plain PL/pgSQL implementation shares the same schema and names and cannot coexist with the native extension; its PostgreSQL 12+ claim does not apply to this native extension. Optional PostGIS wrappers are supplied separately by `geotini_postgis`.
+The 0.1.0 to 0.1.1 upgrade keeps the SQL API and format. Install the 0.1.1 files for your server's PostgreSQL major before running `ALTER EXTENSION geotini UPDATE`.

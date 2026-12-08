@@ -2,6 +2,9 @@
 
 Sources:
 
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.6/CHANGELOG.md)
+- [pg_fts.control](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.6/pg_fts.control)
+- [pg_fts--1.18.5--1.18.6.sql](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.6/pg_fts--1.18.5--1.18.6.sql)
 - [README.md](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.5/README.md)
 - [pg_fts.control](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.5/pg_fts.control)
 - [CHANGELOG.md](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.5/CHANGELOG.md)
@@ -9,7 +12,7 @@ Sources:
 - [pg_fts--1.18.5.sql](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.5/pg_fts--1.18.5.sql)
 - [pg_fts--1.16.0--1.17.0.sql](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.5/pg_fts--1.16.0--1.17.0.sql)
 
-`pg_fts` 1.18.5 provides full-text search with BM25/BM25F ranking and the dedicated fts inverted index. PostgreSQL 17, 18 and 19 are supported; 19 is tested against the 19.0 release. The control is trusted and relocatable, and basic use needs no shared preload. Correct first-query ranked planning has the preload requirement below.
+`pg_fts` 1.18.6 provides full-text search with BM25/BM25F ranking and the dedicated fts inverted index. PostgreSQL 17, 18 and 19 are supported; 19 is tested against the 19.0 release. The control is trusted and relocatable, and basic use needs no shared preload. Correct first-query ranked planning has the preload requirement below.
 
 ### Search and Rank
 
@@ -104,3 +107,7 @@ Descending sorts, select-list distance evaluation and queries forced away from t
 ### 1.18.5: Query Text in Error Logs
 
 Version 1.18.5 stops `to_ftsquery()` and the `ftsquery` input function from embedding the complete search text in parse-error messages. Errors now report a generic message and the failure position. PostgreSQL can still log the failing SQL statement according to `log_min_error_statement` and parameter logging settings; this fix does not make statement logging private. Install matching files, replace sessions using the old library and apply `ALTER EXTENSION pg_fts UPDATE TO '1.18.5'`. SQL objects, disk format and scoring are unchanged, with no new REINDEX requirement.
+
+### Upgrade to 1.18.6
+
+The vendored sparsemap fixes in 1.18.6 preserve SQL objects, the disk format and scoring. Install the matching files, replace sessions holding the old library and apply `ALTER EXTENSION pg_fts UPDATE TO '1.18.6'`. The patch adds no REINDEX requirement.

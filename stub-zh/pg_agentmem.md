@@ -2,6 +2,7 @@
 
 来源：
 
+- [AlohaDB 21.11 README](https://github.com/Vern-AllWorks-LLC/alohadb/blob/v21.11.0/README.md)
 - [1.0 to 1.1 SQL](https://github.com/Vern-AllWorks-LLC/alohadb/blob/v21.7.0/contrib/pg_agentmem/pg_agentmem--1.0--1.1.sql)
 
 
@@ -18,7 +19,7 @@
 
 `pg_agentmem` 1.2 保存版本化的智能体长期记忆和实体关系，使用向量、关键词、图关系、时近性和重要性分数进行混合检索。
 
-这些是 AlohaDB 21.7.0（PostgreSQL 18 分支）的预览模块，尚未确认与原版 PostgreSQL 的兼容性。
+本节适用于 AlohaDB 21.7.0（PostgreSQL 18 分支）附带的模块。AlohaDB 自 21.11 起将 `pg_agentmem` 移入 Pro 版，21.10 及更早版本的源码仍按 MIT 许可提供。上游尚未确认与原版 PostgreSQL 的兼容性。
 
 ### 保存与检索
 

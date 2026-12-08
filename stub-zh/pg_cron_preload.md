@@ -2,17 +2,19 @@
 
 来源：
 
-- [external/pg_cron_preload/pg_cron_preload--1.0.sql](https://github.com/polardb/PolarDB-for-PostgreSQL/blob/fd9fc37f6a4d6fce58b61af39c18cb979fa15419/external/pg_cron_preload/pg_cron_preload--1.0.sql)
-- [external/pg_cron_preload/invalid_cache.c](https://github.com/polardb/PolarDB-for-PostgreSQL/blob/fd9fc37f6a4d6fce58b61af39c18cb979fa15419/external/pg_cron_preload/invalid_cache.c)
-- [external/pg_cron_preload/Makefile](https://github.com/polardb/PolarDB-for-PostgreSQL/blob/fd9fc37f6a4d6fce58b61af39c18cb979fa15419/external/pg_cron_preload/Makefile)
-- [external/pg_cron_preload/pg_cron_preload.control](https://github.com/polardb/PolarDB-for-PostgreSQL/blob/fd9fc37f6a4d6fce58b61af39c18cb979fa15419/external/pg_cron_preload/pg_cron_preload.control)
+- [external/pg_cron_preload/pg_cron_preload--1.0.sql](https://github.com/polardb/PolarDB-for-PostgreSQL/blob/479fdbb0983a8a53bc6c63247d6dfd266c9794db/external/pg_cron_preload/pg_cron_preload--1.0.sql)
+- [external/pg_cron_preload/invalid_cache.c](https://github.com/polardb/PolarDB-for-PostgreSQL/blob/479fdbb0983a8a53bc6c63247d6dfd266c9794db/external/pg_cron_preload/invalid_cache.c)
+- [external/pg_cron_preload/Makefile](https://github.com/polardb/PolarDB-for-PostgreSQL/blob/479fdbb0983a8a53bc6c63247d6dfd266c9794db/external/pg_cron_preload/Makefile)
+- [external/pg_cron_preload/pg_cron_preload.control](https://github.com/polardb/PolarDB-for-PostgreSQL/blob/479fdbb0983a8a53bc6c63247d6dfd266c9794db/external/pg_cron_preload/pg_cron_preload.control)
 
-`pg_cron_preload` 是 PolarDB 中独立安装的 cron 目录组件，创建任务和运行记录表，并用 C 触发器使任务缓存失效，本身不实现调度器。
+`pg_cron_preload` 随 PolarDB 内核包提供，维护 cron 目录，创建任务和运行记录表，并用 C 触发器使任务缓存失效，本身不实现调度器。
+
+在 `polardb-17` 中，新初始化的数据库已包含 `pg_cron_preload` 1.0。
 
 ### 核心用法
 
 ```sql
-CREATE EXTENSION pg_cron_preload;
+CREATE EXTENSION IF NOT EXISTS pg_cron_preload;
 SELECT jobid, schedule, database, username, active FROM cron.job;
 SELECT jobid, status, start_time, end_time FROM cron.job_run_details;
 ```

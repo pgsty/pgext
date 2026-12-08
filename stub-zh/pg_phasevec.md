@@ -2,6 +2,9 @@
 
 来源：
 
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_phasevec/pg_phasevec-0.20.1/CHANGELOG.md)
+- [pg_phasevec.control](https://api.pgxn.org/src/pg_phasevec/pg_phasevec-0.20.1/pg_phasevec.control)
+- [pg_phasevec--0.20.0--0.20.1.sql](https://api.pgxn.org/src/pg_phasevec/pg_phasevec-0.20.1/sql/pg_phasevec--0.20.0--0.20.1.sql)
 - [README.md](https://api.pgxn.org/src/pg_phasevec/pg_phasevec-0.20.0/README.md)
 - [pg_phasevec.control](https://api.pgxn.org/src/pg_phasevec/pg_phasevec-0.20.0/pg_phasevec.control)
 - [sql/pg_phasevec--0.1.0.sql](https://api.pgxn.org/src/pg_phasevec/pg_phasevec-0.20.0/sql/pg_phasevec--0.1.0.sql)
@@ -9,7 +12,7 @@
 - [sql/pg_phasevec--0.19.0--0.20.0.sql](https://api.pgxn.org/src/pg_phasevec/pg_phasevec-0.20.0/sql/pg_phasevec--0.19.0--0.20.0.sql)
 - [src/phasevec_ivf.c](https://api.pgxn.org/src/pg_phasevec/pg_phasevec-0.20.0/src/phasevec_ivf.c)
 
-`pg_phasevec` 0.20.0 在 PostgreSQL 行旁存储带来源的向量读数。每个读数标识已封存的读取器、精确文本哈希与时间，过期或来自其他读取器的读数不会参与检索。读取器在本地运行，由运维方提供。
+`pg_phasevec` 0.20.1 在 PostgreSQL 行旁存储带来源的向量读数。每个读数标识已封存的读取器、精确文本哈希与时间，过期或来自其他读取器的读数不会参与检索。读取器在本地运行，由运维方提供。
 
 ### 启用与兼容性
 
@@ -41,3 +44,7 @@ SELECT extversion FROM pg_extension WHERE extname = 'pg_phasevec';
 安装匹配的库与 SQL 文件，遵循所提供的升级链。在使用共享 IVF 的服务器上跨越 0.17.0 时，缓存格式变更后需要重启以释放旧共享内存段。新缓存也区分扩展安装实例，避免删除重建扩展后复用陈旧状态。
 
 维护函数不向 `PUBLIC` 开放。读取器封存与模型摘要只能证明来源，不能保证模型质量；读取器清单、维护权限和源表权限应纳入数据库运维控制。
+
+### 0.20.1 预览版更新
+
+0.20.1 的 SQL 升级不改动对象。预览版在 `find_ivf()` 缺少通过 `p_q256` 传入的查询编码时，会给出更清楚的诊断。安装匹配的库与 SQL 文件后再更新扩展。

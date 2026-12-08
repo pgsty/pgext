@@ -55,6 +55,8 @@ func (ext *Extension) nativeRecipe(family string) string {
 	switch template {
 	case "pgedge-$v":
 		return "pgedge"
+	case "polardb-$v":
+		return "polardb"
 	case "pgtde-$v":
 		return "pgtde"
 	case "h3-pg_$v":

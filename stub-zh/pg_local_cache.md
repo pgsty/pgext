@@ -2,6 +2,9 @@
 
 来源：
 
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_local_cache/pg_local_cache-3.1.1/CHANGELOG.md)
+- [pg_local_cache.control](https://api.pgxn.org/src/pg_local_cache/pg_local_cache-3.1.1/pg_local_cache.control)
+- [pg_local_cache--3.1.0--3.1.1.sql](https://api.pgxn.org/src/pg_local_cache/pg_local_cache-3.1.1/sql/pg_local_cache--3.1.0--3.1.1.sql)
 - [README.md](https://api.pgxn.org/src/pg_local_cache/pg_local_cache-3.1.0/README.md)
 - [pg_local_cache.control](https://api.pgxn.org/src/pg_local_cache/pg_local_cache-3.1.0/pg_local_cache.control)
 - [sql/pg_local_cache--3.1.0.sql](https://api.pgxn.org/src/pg_local_cache/pg_local_cache-3.1.0/sql/pg_local_cache--3.1.0.sql)
@@ -10,7 +13,7 @@
 - [CHANGELOG.md](https://api.pgxn.org/src/pg_local_cache/pg_local_cache-3.1.0/CHANGELOG.md)
 - [3.0.0 to 3.1.0 upgrade](https://api.pgxn.org/src/pg_local_cache/pg_local_cache-3.1.0/sql/pg_local_cache--3.0.0--3.1.0.sql)
 
-`pg_local_cache` 3.1.0 在有容量边界的共享内存中按完整主键缓存整行。缓存读取现通过认证的 RESP MGET 完成；SQL `local_cache.mget` 已被移除，普通 SELECT 也不会被改写。PostgreSQL 仍是持久化数据的权威来源。
+`pg_local_cache` 3.1.1 在有容量边界的共享内存中按完整主键缓存整行。缓存读取现通过认证的 RESP MGET 完成；SQL `local_cache.mget` 已被移除，普通 SELECT 也不会被改写。PostgreSQL 仍是持久化数据的权威来源。
 
 ### 核心用法
 
@@ -52,3 +55,7 @@ MGET CRUD:app.public.items:{"id":42} CRUD:app.public.items:{"id":7}
 3.1.0 修改共享内存布局，并修复旧值读取竞争和工作进程内存泄漏。安装匹配库后重启 PostgreSQL，再在各数据库升级扩展；SQL 迁移本身不改变对象或已附加的表映射。之后核对 `pg_local_cache.binary_version` 和 `local_cache.health()`。
 
 `pg_local_cache.cache_entries` 现在计数描述符，实际字节容量由 slab 存储决定。重启前应检查 `pg_local_cache.lock_partitions`、脏标记上限、新增的 `pg_local_cache.max_deferred_misses`、客户端槽位和进程文件描述符上限。MGET 会合并重复的缓存缺失项，但 single-flight 等待者可能使用后续事务，因此完整响应不保证来自同一个快照。
+
+### 升级到 3.1.1
+
+3.1.1 源码与 CI 覆盖 PostgreSQL 14–19。安装匹配的共享库与 SQL 后，重启 PostgreSQL 以加载新库，再到每个使用扩展的数据库执行 `ALTER EXTENSION pg_local_cache UPDATE TO '3.1.1'`。升级脚本不改动 SQL 对象或已挂载的表映射。

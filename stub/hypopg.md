@@ -2,9 +2,11 @@
 
 Sources:
 
-- [README.md](https://api.pgxn.org/src/hypopg/hypopg-1.4.5/README.md)
-- [hypopg.control](https://api.pgxn.org/src/hypopg/hypopg-1.4.5/hypopg.control)
-- [CHANGELOG.md](https://api.pgxn.org/src/hypopg/hypopg-1.4.5/CHANGELOG.md)
+- [hypopg--1.4.5--1.4.6.sql](https://api.pgxn.org/src/hypopg/hypopg-1.4.6/hypopg--1.4.5--1.4.6.sql)
+- [HypoPG SQL](https://api.pgxn.org/src/hypopg/hypopg-1.4.6/hypopg--1.4.6.sql)
+- [README.md](https://api.pgxn.org/src/hypopg/hypopg-1.4.6/README.md)
+- [hypopg.control](https://api.pgxn.org/src/hypopg/hypopg-1.4.6/hypopg.control)
+- [CHANGELOG.md](https://api.pgxn.org/src/hypopg/hypopg-1.4.6/CHANGELOG.md)
 
 
 HypoPG lets you create hypothetical (virtual) indexes that exist only in the current session and are considered by `EXPLAIN` (without `ANALYZE`) for query planning. This enables testing the impact of indexes without the cost of actually creating them.
@@ -65,8 +67,12 @@ SELECT * FROM hypopg_reset();
 
 ### 1.4.4 and Upgrade Boundaries
 
-Upstream 1.4.4 fixes hypothetical index naming for large OIDs, dependent-object invalidation, INCLUDE-column limits and failed EXPLAIN state, with additional PostgreSQL 19 compatibility fixes. Hypothetical indexes remain local to one backend and affect EXPLAIN without ANALYZE. No extension update scripts are provided: after installing matching files, drop and recreate the extension in each database. Reconnect or reset the backend to discard hypothetical state. This upstream release does not assert a matching packaged build.
+Upstream 1.4.4 fixes hypothetical index naming for large OIDs, dependent-object invalidation, INCLUDE-column limits and failed EXPLAIN state, with additional PostgreSQL 19 compatibility fixes. Hypothetical indexes remain local to one backend and affect EXPLAIN without ANALYZE. Use the versioned SQL upgrade path for the installed version. Reconnect or reset the backend to discard hypothetical state. This upstream release does not assert a matching packaged build.
 
 ### 1.4.5 Fixes
 
-HypoPG 1.4.5 fixes hypothetical-index estimates and crashes involving relation identifiers. The upstream replacement procedure above still applies: the project provides no extension update scripts. Keep hypothetical state and EXPLAIN tests in one backend, without ANALYZE.
+HypoPG 1.4.5 fixes hypothetical-index estimates and crashes involving relation identifiers. The distribution contains a SQL upgrade path from 1.4.4. Keep hypothetical state and EXPLAIN tests in one backend, without ANALYZE.
+
+### Upgrade to 1.4.6
+
+With 1.4.6, `DISCARD ALL` also clears the current session's hypothetical indexes. The release fixes size estimation and access checks. Install matching library and SQL files, reconnect sessions using the previous library and apply `ALTER EXTENSION hypopg UPDATE TO '1.4.6'` from 1.4.5. Confirm the packaged version before using this path.

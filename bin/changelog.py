@@ -53,7 +53,7 @@ KNOWN_NON_CATALOG = {
 # names and must not be collapsed into one row.
 KERNEL_PER_PG = {
     "polardb", "agensgraph", "openhalodb", "babelfish", "pgedge",
-    "orioledb", "ivorysql", "cloudberry",
+    "orioledb", "ivorysql", "cloudberry", "pgtde", "mimus",
 }
 
 # Spelling fixes and historical renames → canonical catalog lookup key.
@@ -216,7 +216,7 @@ class Normalizer:
             return [self.keep(raw, base)]
 
         # per-PG kernel builds keep their literal package name (babelfish-17)
-        m = re.match(r"^([a-z0-9_]+?)-(\d{2})$", key)
+        m = re.fullmatch(r"([a-z0-9_]+)-\d{2}(?:-(?:contrib|dev|devel))?", key)
         if m and m.group(1) in KERNEL_PER_PG:
             return [key]
 

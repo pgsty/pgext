@@ -2,6 +2,9 @@
 
 来源：
 
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.7/CHANGELOG.md)
+- [pg_tre.control](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.7/pg_tre.control)
+- [pg_tre--4.6.6--4.6.7.sql](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.7/sql/pg_tre--4.6.6--4.6.7.sql)
 - [README.md](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.6/README.md)
 - [pg_tre.control](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.6/pg_tre.control)
 - [CHANGELOG.md](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.6/CHANGELOG.md)
@@ -21,7 +24,7 @@
 - [.github/workflows/ci.yml](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.2/.github/workflows/ci.yml)
 - [库初始化](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.2/src/module.c)
 
-`pg_tre` 4.6.6 提供 `tre` 原生索引访问方法，对文本执行近似正则表达式匹配。上游支持 PostgreSQL 17–19。它利用码点三元组与倒排表缩小候选范围，再到堆表核对匹配。适合需要显式编辑代价的容错标识符、日志消息与词法模式检索。
+`pg_tre` 4.6.7 提供 `tre` 原生索引访问方法，对文本执行近似正则表达式匹配。上游支持 PostgreSQL 17–19。它利用码点三元组与倒排表缩小候选范围，再到堆表核对匹配。适合需要显式编辑代价的容错标识符、日志消息与词法模式检索。
 
 ### 启用与查询
 
@@ -110,3 +113,7 @@ SELECT E'a\nfoo' %~~ tre_pattern('(?n)^foo', 0) AS line_start,
 ### 4.6.6 修复重复字符类漏行
 
 4.6.0 至 4.6.5 在字符类位于重复表达式中时可能遗漏匹配行，例如 `a[bc]{2,5}d`。被索引提前排除的行不会进入堆表复核。4.6.6 修复了查询时的提取逻辑，磁盘格式不变，无需 REINDEX。安装匹配的文件后，执行 `ALTER EXTENSION pg_tre UPDATE TO '4.6.6';`。
+
+### 升级到 4.6.7
+
+本版更新内置的 sparsemap 实现以及 PostgreSQL 19 的构建与 CI 覆盖。安装匹配文件后执行 `ALTER EXTENSION pg_tre UPDATE TO '4.6.7'`。4.6.6 至 4.6.7 的磁盘格式未变，无需新增 REINDEX 操作。跨更早的格式版本仍应遵循上述重建要求。

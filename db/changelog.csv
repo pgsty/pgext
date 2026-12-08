@@ -1,4 +1,42 @@
 ds,pkg,old_ver,new_ver,note_en,note_zh
+2026-12-08,jsquery,,1.2-1,PG19 gap build from upstream commit f43eabd.,PG19 补包，采用上游提交 f43eabd。
+2026-12-08,pg_failover_slots,,1.2.1-2,PG19 gap build with replication slot API changes from upstream PR 68.,PG19 补包，采用上游 PR 68 的复制槽接口适配。
+2026-12-08,pg_variables,,1.2.5-3,First PG19 DEB. Uses the record conversion patch from the PG19 RPM.,首次提供 PG19 DEB，复用 PG19 RPM 的记录类型转换补丁。
+2026-12-08,pllua,,2.0.12-1,"Adds PG19 for pllua, plluau and both hstore transforms.",新增 PG19 支持，覆盖 pllua、plluau 及两个 hstore 转换扩展。
+2026-12-08,plprofiler,,4.2.5-1,PG19 gap build with the upstream shared memory API fix.,PG19 补包，回移上游共享内存接口适配。
+2026-12-07,babelfish-17,5.7.0-1,5.7.0-2,PostgreSQL 17.11 (Babelfish 5.7.0),PostgreSQL 17.11 (Babelfish 5.7.0)
+2026-12-07,babelfish-18,6.2.0-2,6.2.0-3,PostgreSQL 18.6 (Babelfish 6.2.0),PostgreSQL 18.6 (Babelfish 6.2.0)
+2026-12-07,babelfish-19,,7.0.0~alpha1-1,PostgreSQL 19.0 (Babelfish 7.0.0-alpha1) — PGSTY development port.,PostgreSQL 19.0 (Babelfish 7.0.0-alpha1)，PGSTY 开发移植版。
+2026-12-07,ivorysql-15,,2.3-1,PostgreSQL 15.3 (IvorySQL 2.3) — includes PL/iSQL and orafce 3.18.,PostgreSQL 15.3 (IvorySQL 2.3)，包含 PL/iSQL 和 orafce 3.18。
+2026-12-07,ivorysql-16,,3.4-1,PostgreSQL 16.4 (IvorySQL 3.4),PostgreSQL 16.4 (IvorySQL 3.4)
+2026-12-07,ivorysql-17,,4.6-1,PostgreSQL 17.6 (IvorySQL 4.6),PostgreSQL 17.6 (IvorySQL 4.6)
+2026-12-07,ivorysql-18,5.6-1,5.6-2,PostgreSQL 18.6 (IvorySQL 5.6),PostgreSQL 18.6 (IvorySQL 5.6)
+2026-12-07,ivorysql-19,6.0-1,6.0-2,PostgreSQL 19.0 (IvorySQL 6.0),PostgreSQL 19.0 (IvorySQL 6.0)
+2026-12-07,mimus-19,,19.0.1-1,PostgreSQL 19.0 (Mimus 19.0.1),PostgreSQL 19.0 (Mimus 19.0.1)
+2026-12-07,mimus-19-contrib,,19.0.1-1,Companion modules for PostgreSQL 19.0 (Mimus 19.0.1).,PostgreSQL 19.0 (Mimus 19.0.1) 配套模块。
+2026-12-07,mimus-19-dev,,19.0.1-1,Development headers and SDK for PostgreSQL 19.0 (Mimus 19.0.1).,PostgreSQL 19.0 (Mimus 19.0.1) 开发头文件与 SDK。
+2026-12-07,mimus-19-devel,,19.0.1-1,Development headers and SDK for PostgreSQL 19.0 (Mimus 19.0.1).,PostgreSQL 19.0 (Mimus 19.0.1) 开发头文件与 SDK。
+2026-12-07,mobilitydb,1.3.2,1.3.3,PG15–19. Includes mobilitydb_datagen. Upstream provides no datagen SQL upgrade script from 1.3.2 to 1.3.3.,PG15–19。 包含 mobilitydb_datagen。上游未提供 datagen 从 1.3.2 到 1.3.3 的 SQL 升级脚本。
+2026-12-07,openhalodb-19,19.0.0-1,19.0.0-2,PostgreSQL 19.0 (openHalo 19.0.0),PostgreSQL 19.0 (openHalo 19.0.0)
+2026-12-07,orioledb-16,1.10.3-1,1.10.3-2,PostgreSQL 16.15 (OrioleDB 1.10.3),PostgreSQL 16.15 (OrioleDB 1.10.3)
+2026-12-07,orioledb-17,1.10.3-1,1.10.3-2,PostgreSQL 17.11 (OrioleDB 1.10.3),PostgreSQL 17.11 (OrioleDB 1.10.3)
+2026-12-07,orioledb-18,1.10.3-1,1.10.3-2,PostgreSQL 18.6 (OrioleDB 1.10.3),PostgreSQL 18.6 (OrioleDB 1.10.3)
+2026-12-07,pg_agent_gate,0.4.4,0.4.5,PG18–19.,PG18–19。
+2026-12-07,pg_cardano,1.2.1,1.2.3,PG15–19.,PG15–19。
+2026-12-07,pg_fts,1.18.5,1.18.6,PG17–19.,PG17–19。
+2026-12-07,pg_grammar_guard,0.4.10,0.5.0,PG15–19.,PG15–19。
+2026-12-07,pg_living_assertions,0.5.11,0.5.12,PG15–19.,PG15–19。
+2026-12-07,pg_local_cache,3.1.0,3.1.1,PG15–19.,PG15–19。
+2026-12-07,pg_plan_guard,1.1.12,1.2.0,PG19.,PG19。
+2026-12-07,pg_promise_guard,0.2.11,0.2.12,PG15–19.,PG15–19。
+2026-12-07,pg_textsearch,1.6.0,1.6.1,PG17–19. PGDG supplies RPM 1.6.0.,PG17–19。 RPM 由 PGDG 供应 1.6.0。
+2026-12-07,pg_tre,4.6.6,4.6.7,PG17–19.,PG17–19。
+2026-12-07,pgedge-19,,19.0-1,PostgreSQL 19.0 (pgEdge 5.0.15),PostgreSQL 19.0 (pgEdge 5.0.15)
+2026-12-07,pgtde-18,18.7-1,18.7-2,PostgreSQL 18.7 (Percona Server for PostgreSQL 18.7.1),PostgreSQL 18.7 (Percona Server for PostgreSQL 18.7.1)
+2026-12-07,pgtde-18-contrib,18.7-1,18.7-2,Companion modules for PostgreSQL 18.7 (Percona Server for PostgreSQL 18.7.1).,PostgreSQL 18.7 (Percona Server for PostgreSQL 18.7.1) 配套模块。
+2026-12-07,pgtde-19,19.0-1,19.0-2,PostgreSQL 19.0 (Percona Server for PostgreSQL 19.0.1),PostgreSQL 19.0 (Percona Server for PostgreSQL 19.0.1)
+2026-12-07,pgtde-19-contrib,19.0-1,19.0-2,Companion modules for PostgreSQL 19.0 (Percona Server for PostgreSQL 19.0.1).,PostgreSQL 19.0 (Percona Server for PostgreSQL 19.0.1) 配套模块。
+2026-12-07,polardb-17,17.12.1.0-1,17.12.1.0-2,PostgreSQL 17.12 (PolarDB 17.12.1.0),PostgreSQL 17.12 (PolarDB 17.12.1.0)
 2026-12-05,citus,14.3.0,15.0.0,"PG15 moves from 13.5.0 to 13.6.0, PG16 from 14.3.0 to 14.4.1, and PG17–19 use 15.0.0. Upstream provides no in-place SQL update from 14.3-1 to 15.0-1 for citus or citus_columnar.",PG15 从 13.5.0 升至 13.6.0，PG16 从 14.3.0 升至 14.4.1，PG17–19 使用 15.0.0。上游缺少 citus 和 citus_columnar 从 14.3-1 到 15.0-1 的原位升级 SQL。
 2026-12-05,fsm_core,1.2.0,1.4.0,PG15–19. The SQL package now uses AGPL-3.0-only. Existing 1.2.0 databases can follow the upstream SQL update chain.,PG15–19。纯 SQL 包的许可证改为 AGPL-3.0-only，1.2.0 旧库可沿上游 SQL 路径升级。
 2026-12-05,ivorysql-19,,6.0,IvorySQL 6.0 bundles the PG19.0 kernel and a private libpq under /usr/ivory-19. The PG18 kernel stays at 5.6.,IvorySQL 6.0 基于 PG19.0，内核与私有 libpq 安装到 /usr/ivory-19。PG18 内核继续使用 5.6。

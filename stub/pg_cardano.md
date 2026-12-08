@@ -2,6 +2,9 @@
 
 Sources:
 
+- [1.2.3 Release](https://github.com/cardano-community/pg_cardano/releases/tag/v1.2.3)
+- [Control](https://github.com/cardano-community/pg_cardano/blob/v1.2.3/pg_cardano.control)
+- [Upgrade SQL](https://github.com/cardano-community/pg_cardano/blob/v1.2.3/sql/pg_cardano--1.2.2--1.2.3.sql)
 - [1.2.2 release](https://github.com/cardano-community/pg_cardano/releases/tag/V1.2.2)
 - [README.md](https://github.com/cardano-community/pg_cardano/blob/8cec35778d439baaf6cc285d782db9b70dbf030d/README.md)
 - [Cargo.toml](https://github.com/cardano-community/pg_cardano/blob/8cec35778d439baaf6cc285d782db9b70dbf030d/Cargo.toml)
@@ -9,7 +12,7 @@ Sources:
 - [LICENSE](https://github.com/cardano-community/pg_cardano/blob/8cec35778d439baaf6cc285d782db9b70dbf030d/LICENSE)
 - [pg_cardano--1.2.1--1.2.2.sql](https://github.com/cardano-community/pg_cardano/blob/8cec35778d439baaf6cc285d782db9b70dbf030d/sql/pg_cardano--1.2.1--1.2.2.sql)
 
-`pg_cardano` 1.2.2 provides Cardano-oriented binary and cryptographic functions from the cardano-community repository. This release documents PostgreSQL 15–19 and pgrx 0.20.1.
+`pg_cardano` 1.2.3 provides Cardano-oriented binary and cryptographic functions from the cardano-community repository. This release documents PostgreSQL 15–19 and pgrx 0.20.1.
 
 ### Core Workflow
 
@@ -41,3 +44,7 @@ The release tightens CIP-88 pool-key authorization, pool identifiers, nonce vali
 ```sql
 ALTER EXTENSION pg_cardano UPDATE TO '1.2.2';
 ```
+
+### 1.2.3 Registration Validation
+
+CIP-88 pool registration and signed payload maps now require integer keys. Unknown integer keys remain accepted. Install matching files and apply `ALTER EXTENSION pg_cardano UPDATE TO '1.2.3'` from 1.2.2.

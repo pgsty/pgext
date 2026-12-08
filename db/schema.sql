@@ -307,7 +307,7 @@ CREATE TABLE pgext.universe
     lead_ext        TEXT        NOT NULL REFERENCES pgext.universe(name) DEFERRABLE INITIALLY DEFERRED, -- Primary extension in the extension family.
     category        TEXT        NOT NULL REFERENCES pgext.category(name),                          -- Primary functional category.
 
-    packaged        BOOLEAN     NOT NULL DEFAULT false,                                            -- Whether a distributable package is available.
+    packaged        BOOLEAN     NOT NULL DEFAULT false,                                            -- Membership in the curated pgext.extension catalog.
     lifecycle       TEXT,                                                                          -- Upstream lifecycle: preview, active, deprecated, archived, or abandoned.
     kind            TEXT        NOT NULL,                                                          -- Extension form, such as standard, preload, puresql, or headless.
     kernel          TEXT,                                                                          -- Required or associated PostgreSQL-compatible kernel.
@@ -380,7 +380,7 @@ COMMENT ON COLUMN pgext.universe.name            IS 'Extension name used by the 
 COMMENT ON COLUMN pgext.universe.pkg             IS 'Project, source distribution, or shared package unit.';
 COMMENT ON COLUMN pgext.universe.lead_ext        IS 'Primary extension in the extension family.';
 COMMENT ON COLUMN pgext.universe.category        IS 'Primary functional category.';
-COMMENT ON COLUMN pgext.universe.packaged        IS 'Whether a distributable package is available.';
+COMMENT ON COLUMN pgext.universe.packaged        IS 'Whether this extension belongs to the curated pgext.extension packaged catalog.';
 COMMENT ON COLUMN pgext.universe.lifecycle       IS 'Upstream lifecycle: preview, active, deprecated, archived, or abandoned.';
 COMMENT ON COLUMN pgext.universe.kind            IS 'Extension form, such as standard, preload, puresql, or headless.';
 COMMENT ON COLUMN pgext.universe.kernel          IS 'Required or associated PostgreSQL-compatible kernel.';

@@ -2,6 +2,9 @@
 
 Sources:
 
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_phasevec/pg_phasevec-0.20.1/CHANGELOG.md)
+- [pg_phasevec.control](https://api.pgxn.org/src/pg_phasevec/pg_phasevec-0.20.1/pg_phasevec.control)
+- [pg_phasevec--0.20.0--0.20.1.sql](https://api.pgxn.org/src/pg_phasevec/pg_phasevec-0.20.1/sql/pg_phasevec--0.20.0--0.20.1.sql)
 - [README.md](https://api.pgxn.org/src/pg_phasevec/pg_phasevec-0.20.0/README.md)
 - [pg_phasevec.control](https://api.pgxn.org/src/pg_phasevec/pg_phasevec-0.20.0/pg_phasevec.control)
 - [sql/pg_phasevec--0.1.0.sql](https://api.pgxn.org/src/pg_phasevec/pg_phasevec-0.20.0/sql/pg_phasevec--0.1.0.sql)
@@ -9,7 +12,7 @@ Sources:
 - [sql/pg_phasevec--0.19.0--0.20.0.sql](https://api.pgxn.org/src/pg_phasevec/pg_phasevec-0.20.0/sql/pg_phasevec--0.19.0--0.20.0.sql)
 - [src/phasevec_ivf.c](https://api.pgxn.org/src/pg_phasevec/pg_phasevec-0.20.0/src/phasevec_ivf.c)
 
-`pg_phasevec` 0.20.0 stores provenance-aware vector readings beside PostgreSQL rows. Each reading identifies its sealed reader, exact text hash and time; stale or foreign readings are withheld from search. The reader runs locally and is supplied by the operator.
+`pg_phasevec` 0.20.1 stores provenance-aware vector readings beside PostgreSQL rows. Each reading identifies its sealed reader, exact text hash and time; stale or foreign readings are withheld from search. The reader runs locally and is supplied by the operator.
 
 ### Enablement and Compatibility
 
@@ -41,3 +44,7 @@ Version 0.20.0 adds `phasevec.brief(watch, budget)` with a default character bud
 Install matching library and SQL files and follow the supplied upgrade chain. When crossing 0.17.0 on a server using shared IVF, restart to release the old shared-memory segment after the cache format change. The new cache also distinguishes extension installations, preventing reuse of stale state after drop/recreate.
 
 Maintenance functions are revoked from `PUBLIC`. Reader sealing and model digests establish provenance, not model quality; keep reader manifests, maintenance privileges and source-table permissions under the database's operational controls.
+
+### 0.20.1 Preview Update
+
+The 0.20.1 SQL upgrade changes no objects. The preview now reports a clearer diagnostic when `find_ivf()` lacks the question code passed as `p_q256`. Install the matching library and SQL files before applying the extension update.

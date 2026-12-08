@@ -555,6 +555,21 @@ func TestRecipeDriftStillSavesFailure(t *testing.T) {
 	}
 }
 
+func TestKernelPackageResolution(t *testing.T) {
+	e := testEngine(t)
+	j := &Job{Package: "pgedge", PG: []int{19}}
+	want := []string{"postgresql-19.0.tar.gz", "spock-5.0.15.tar.gz", "lolor-1.2.3.tar.gz", "snowflake-2.6.1.tar.gz"}
+	if got := e.sourceNames(j, nil); !reflect.DeepEqual(got, want) {
+		t.Fatalf("pgEdge 19 sources = %v, want %v", got, want)
+	}
+	ext := &Extension{Package: "pase", RPM: "polardb-$v", DEB: "polardb-$v"}
+	for _, family := range []string{"rpm", "deb"} {
+		if recipe := ext.nativeRecipe(family); recipe != "polardb" {
+			t.Errorf("%s recipe for bundled pase = %q, want polardb", family, recipe)
+		}
+	}
+}
+
 func TestSourceFallbackDoesNotOverrideCatalog(t *testing.T) {
 	e := testEngine(t)
 	j := &Job{Package: "rdkit", Extension: &Extension{Source: "rdkit-future.tar.gz future-dependency.tar.gz"}}

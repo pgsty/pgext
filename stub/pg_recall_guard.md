@@ -2,13 +2,17 @@
 
 Sources:
 
+- [README.md](https://api.pgxn.org/src/pg_recall_guard/pg_recall_guard-0.3.0/README.md)
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_recall_guard/pg_recall_guard-0.3.0/CHANGELOG.md)
+- [pg_recall_guard.control](https://api.pgxn.org/src/pg_recall_guard/pg_recall_guard-0.3.0/pg_recall_guard.control)
+- [pg_recall_guard--0.2.11--0.3.0.sql](https://api.pgxn.org/src/pg_recall_guard/pg_recall_guard-0.3.0/pg_recall_guard--0.2.11--0.3.0.sql)
 - [README.md](https://api.pgxn.org/src/pg_recall_guard/pg_recall_guard-0.2.11/README.md)
 - [pg_recall_guard.control](https://api.pgxn.org/src/pg_recall_guard/pg_recall_guard-0.2.11/pg_recall_guard.control)
 - [CHANGELOG.md](https://api.pgxn.org/src/pg_recall_guard/pg_recall_guard-0.2.11/CHANGELOG.md)
 - [pg_recall_guard--0.2.9--0.2.10.sql](https://api.pgxn.org/src/pg_recall_guard/pg_recall_guard-0.2.11/pg_recall_guard--0.2.9--0.2.10.sql)
 - [pg_recall_guard--0.2.10--0.2.11.sql](https://api.pgxn.org/src/pg_recall_guard/pg_recall_guard-0.2.11/pg_recall_guard--0.2.10--0.2.11.sql)
 
-`pg_recall_guard` 0.2.11 measures approximate-nearest-neighbour recall against exact scans and records approved index baselines. It discovers distance operators from PostgreSQL catalogs and no longer requires `tsm_system_rows`.
+`pg_recall_guard` 0.3.0 measures approximate-nearest-neighbour recall against exact scans and records approved index baselines. It discovers distance operators from PostgreSQL catalogs and no longer requires `tsm_system_rows`.
 
 ### Core Workflow
 
@@ -29,7 +33,7 @@ SELECT * FROM recall_guard.check();
 
 ### Operational Boundaries
 
-`recall_guard.vector_indexes` lists eligible indexes. `recall_guard.approve()` stores a measurement and search settings; `recall_guard.check()` reuses those settings, and `recall_guard.measure()` performs an individual comparison. Equal-distance neighbours count as hits, so baselines approved under the old duplicate-vector behaviour may need re-approval. The sample is drawn from non-NULL vectors; `k` is 1–1000 and `sample_size` is 1–10000. Partial, expression and temporary indexes are refused. Row security limits baseline/measurement access to readable tables. Each sample performs exact work and holds a relation lock, so schedule conservatively. Samples are not real query traffic, and name-based baselines can outlive index replacement. The 0.2.11 source documents tests on PostgreSQL 10–19. This is pure SQL without preload; current Apache-2.0 licensing starts at 0.2.3.
+`recall_guard.vector_indexes` lists eligible indexes. `recall_guard.approve()` stores a measurement and search settings; `recall_guard.check()` reuses those settings, and `recall_guard.measure()` performs an individual comparison. Equal-distance neighbours count as hits, so baselines approved under the old duplicate-vector behaviour may need re-approval. The sample is drawn from non-NULL vectors; `k` is 1–1000 and `sample_size` is 1–10000. Partial, expression and temporary indexes are refused. The caller must be able to read the measured table. See the RLS restriction below. Each sample performs exact work and holds a relation lock, so schedule conservatively. Samples are not real query traffic, and name-based baselines can outlive index replacement. The 0.2.11 source documents tests on PostgreSQL 10–19. This is pure SQL without preload; current Apache-2.0 licensing starts at 0.2.3.
 
 ### 0.2.10 Dependency and Monitoring Changes
 
@@ -42,3 +46,7 @@ Version 0.2.9 changes the values returned by `recall_guard.check()`: `degradado`
 ### Current Compatibility
 
 Version 0.2.11 updates documentation and tested compatibility without changing SQL objects. Upstream records PostgreSQL 10–19 coverage. The supplied 0.2.10-to-0.2.11 SQL update advances the extension version only; keep the earlier role and dependency requirements above.
+
+### 0.3.0 Measurement Restrictions
+
+If row-level security applies to the caller, `recall_guard.measure()` and `evaluate_query()` refuse the measurement and `recall_guard.check()` reports `COULD NOT MEASURE`. Use a role whose existing privileges allow a complete view of the table. Renaming the indexed column now preserves the baseline. Check failures separately from low-recall verdicts.

@@ -2,9 +2,11 @@
 
 来源：
 
-- [README.md](https://api.pgxn.org/src/hypopg/hypopg-1.4.5/README.md)
-- [hypopg.control](https://api.pgxn.org/src/hypopg/hypopg-1.4.5/hypopg.control)
-- [CHANGELOG.md](https://api.pgxn.org/src/hypopg/hypopg-1.4.5/CHANGELOG.md)
+- [hypopg--1.4.5--1.4.6.sql](https://api.pgxn.org/src/hypopg/hypopg-1.4.6/hypopg--1.4.5--1.4.6.sql)
+- [HypoPG SQL](https://api.pgxn.org/src/hypopg/hypopg-1.4.6/hypopg--1.4.6.sql)
+- [README.md](https://api.pgxn.org/src/hypopg/hypopg-1.4.6/README.md)
+- [hypopg.control](https://api.pgxn.org/src/hypopg/hypopg-1.4.6/hypopg.control)
+- [CHANGELOG.md](https://api.pgxn.org/src/hypopg/hypopg-1.4.6/CHANGELOG.md)
 
 
 HypoPG 允许创建仅存在于当前会话中的假想（虚拟）索引，这些索引可被 `EXPLAIN`（不带 `ANALYZE`）在查询规划时考虑。这使得无需实际创建索引即可测试索引对查询的影响。
@@ -65,8 +67,12 @@ SELECT * FROM hypopg_reset();
 
 ### 1.4.4 与升级边界
 
-上游 1.4.4 修复大 OID 下的假想索引名称、依赖对象失效、INCLUDE 列数量限制和 EXPLAIN 失败后的状态，并补充 PostgreSQL 19 兼容性修复。假想索引仍仅存在于单个后端，只影响不带 ANALYZE 的 EXPLAIN。项目不提供扩展升级脚本，安装匹配文件后需逐库删除并重新创建扩展。重连或重置后端可清除假想状态；上游发布不代表对应软件包已经提供。
+上游 1.4.4 修复大 OID 下的假想索引名称、依赖对象失效、INCLUDE 列数量限制和 EXPLAIN 失败后的状态，并补充 PostgreSQL 19 兼容性修复。假想索引仍仅存在于单个后端，只影响不带 ANALYZE 的 EXPLAIN。请根据已安装版本使用对应的 SQL 升级路径。重连或重置后端可清除假想状态；上游发布不代表对应软件包已经提供。
 
 ### 1.4.5 修复
 
-HypoPG 1.4.5 修复假想索引估算和涉及关系标识符的崩溃。上游仍不提供扩展升级脚本，继续采用上述替换流程。假想状态与 EXPLAIN 测试应留在同一后端，不使用 ANALYZE。
+HypoPG 1.4.5 修复假想索引估算和涉及关系标识符的崩溃。发行包提供从 1.4.4 升级的 SQL 路径。假想状态与 EXPLAIN 测试应留在同一后端，不使用 ANALYZE。
+
+### 升级到 1.4.6
+
+使用 1.4.6 时，`DISCARD ALL` 也会清除当前会话的假想索引。本版修正了大小估算和访问检查。安装匹配的库与 SQL，重新连接仍使用旧库的会话，再从 1.4.5 执行 `ALTER EXTENSION hypopg UPDATE TO '1.4.6'`。使用该路径前应核对软件包版本。

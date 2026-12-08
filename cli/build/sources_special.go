@@ -1,6 +1,6 @@
 // Source bundle compatibility migrated from pgsty/pig (Apache-2.0).
 // Fallbacks for builds without a local recipe or catalog entry.
-// Aligned with pgsty/rpm and pgsty/deb on 2026-12-06.
+// Aligned with pgsty/rpm and pgsty/deb on 2026-12-07.
 package build
 
 var cloudberrySourceBundle = []string{
@@ -29,10 +29,16 @@ var SpecialSourceMapping = map[string][]string{
 	"cloudberry":        cloudberrySourceBundle,
 	"cloudberry-backup": {"apache-cloudberry-backup-2.2.0-incubating-src.tar.gz"},
 	"cloudberry-pxf":    cloudberryPXFSourceBundle,
-	"ivorysql":          {"ivorysql-6.0.tar.gz", "ivorysql-5.6.tar.gz"},
-	"babelfish":         {"babelfish-17-17.11-5.7.0.tar.gz", "babelfish-18-18.6-6.2.0.tar.gz"},
+	"ivorysql":          {"ivorysql-6.0.tar.gz", "ivorysql-5.6.tar.gz", "ivorysql-4.6.tar.gz", "ivorysql-3.4.tar.gz", "ivorysql-2.3.tar.gz"},
+	"ivorysql-15":       {"ivorysql-2.3.tar.gz"},
+	"ivorysql-16":       {"ivorysql-3.4.tar.gz"},
+	"ivorysql-17":       {"ivorysql-4.6.tar.gz"},
+	"ivorysql-18":       {"ivorysql-5.6.tar.gz"},
+	"ivorysql-19":       {"ivorysql-6.0.tar.gz"},
+	"babelfish":         {"babelfish-17-17.11-5.7.0.tar.gz", "babelfish-18-18.6-6.2.0.tar.gz", "babelfish-19-19.0-7.0.0~alpha1.tar.gz"},
 	"babelfish-17":      {"babelfish-17-17.11-5.7.0.tar.gz"},
 	"babelfish-18":      {"babelfish-18-18.6-6.2.0.tar.gz"},
+	"babelfish-19":      {"babelfish-19-19.0-7.0.0~alpha1.tar.gz"},
 	"antlr4":            {"antlr4-cpp-runtime-4.13.2-source.zip"},
 	"orioledb":          orioledbSources("postgres-patches16_50.tar.gz", "postgres-patches17_23.tar.gz", "postgres-patches18_4.tar.gz"),
 	"orioledb-16":       orioledbSources("postgres-patches16_50.tar.gz"),
@@ -42,11 +48,12 @@ var SpecialSourceMapping = map[string][]string{
 	"polardb":           {"polardb-for-postgresql-17.12.1.0.tar.gz"},
 	"polarstore":        {"polarstore-1.2.42-d0c5dc6.tar.gz"},
 	"zlog":              {"zlog-1.2.20.tar.gz"},
-	"pgedge":            pgedgeSources("postgresql-15.20.tar.gz", "postgresql-16.16.tar.gz", "postgresql-17.12.tar.gz", "postgresql-18.7.tar.gz"),
+	"pgedge":            pgedgeSources("postgresql-15.20.tar.gz", "postgresql-16.16.tar.gz", "postgresql-17.12.tar.gz", "postgresql-18.7.tar.gz", "postgresql-19.0.tar.gz"),
 	"pgedge-15":         pgedgeSources("postgresql-15.20.tar.gz"),
 	"pgedge-16":         pgedgeSources("postgresql-16.16.tar.gz"),
 	"pgedge-17":         pgedgeSources("postgresql-17.12.tar.gz"),
 	"pgedge-18":         pgedgeSources("postgresql-18.7.tar.gz"),
+	"pgedge-19":         pgedgeSources("postgresql-19.0.tar.gz"),
 	"hunspell":          {"hunspell-1.0.tar.gz"},
 	"libfq":             {"libfq-0.6.2.tar.gz"},
 	"pdu":               {"pdu-3.0.25.12+git20260822.345422f.tar.gz"},

@@ -5,8 +5,11 @@
 - [已复核 commit 的上游 README](https://github.com/alipay/PASE/blob/eec38006c17af8b00ab65d03132bc2ae1264e947/README.md)
 - [0.0.1 版本 SQL 对象](https://github.com/alipay/PASE/blob/eec38006c17af8b00ab65d03132bc2ae1264e947/pase--0.0.1.sql)
 - [HNSW 实现](https://github.com/alipay/PASE/tree/eec38006c17af8b00ab65d03132bc2ae1264e947/hnsw)
+- [PolarDB 17 源码](https://github.com/polardb/PolarDB-for-PostgreSQL/blob/479fdbb0983a8a53bc6c63247d6dfd266c9794db/external/pase/pase--0.0.1.sql)
 
 `pase` 是用于超高维向量的早期近似最近邻扩展。0.0.1 版本定义可变长 `pase` 查询类型、距离操作符，以及适用于 `float4[]` 和文本向量的 `pase_hnsw` 与 `pase_ivfflat` 索引访问方法。
+
+Pigsty 在 PolarDB 17 的 `polardb-17` 包中提供 `pase` 0.0.1。
 
 ```sql
 CREATE EXTENSION pase;

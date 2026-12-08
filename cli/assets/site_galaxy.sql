@@ -10,7 +10,7 @@ WITH snapshot AS (
     WHERE state = 'AVAIL' GROUP BY pkg
 ), facts AS (
     SELECT u.*, s.day, targets.total,
-           coalesce(u.extra->>'repo', u.rpm_repo, u.deb_repo, 'n/a') AS repo,
+           coalesce(catalog.repo, u.extra->>'repo', u.rpm_repo, u.deb_repo, 'n/a') AS repo,
            coalesce(cardinality(u.rpm_pg), 0) > 0 AS rpm,
            coalesce(cardinality(u.deb_pg), 0) > 0 AS deb,
            CASE WHEN u.packaged THEN coalesce(slots.n, 0) ELSE 0 END AS nslots,
@@ -23,7 +23,9 @@ WITH snapshot AS (
            CASE u.kind WHEN 'standard' THEN 'Standard Extension' WHEN 'preload' THEN 'Preload Extension'
                 WHEN 'puresql' THEN 'Pure SQL Extension' WHEN 'headless' THEN 'Headless / Metadata'
                 ELSE 'Unknown Type' END AS type_label
-    FROM pgext.universe u CROSS JOIN snapshot s CROSS JOIN targets LEFT JOIN slots USING (pkg)
+    FROM pgext.universe u CROSS JOIN snapshot s CROSS JOIN targets
+    LEFT JOIN slots USING (pkg)
+    LEFT JOIN pgext.ext catalog ON catalog.id = u.id
 ), nodes AS (
     SELECT f.id, f.stars, to_jsonb(node) AS node, dim.values AS dimensions
     FROM facts f

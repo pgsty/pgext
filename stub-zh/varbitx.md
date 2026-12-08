@@ -3,8 +3,11 @@
 来源：
 
 - [阿里云 RDS varbitx 文档](https://www.alibabacloud.com/help/en/rds/apsaradb-rds-for-postgresql/use-the-varbitx-plug-in)
+- [PolarDB 17 源码](https://github.com/polardb/PolarDB-for-PostgreSQL/blob/479fdbb0983a8a53bc6c63247d6dfd266c9794db/external/varbitx/varbitx--1.0--1.1.sql)
 
-`varbitx` 版本 `1.0` 是阿里云 ApsaraDB RDS for PostgreSQL 扩展，为变长位串增加切片、批量修改、位置查找、生成和计数函数。它是供应商托管功能，并没有被文档描述为可移植的社区软件包。
+`varbitx` 版本 `1.0` 是阿里云 ApsaraDB RDS for PostgreSQL 扩展，为变长位串增加切片、批量修改、位置查找、生成和计数函数。
+
+PolarDB 17 的 `polardb-17` 包也提供 `varbitx` 1.1。从 1.0 升至 1.1 后，位串函数可用于并行查询。
 
 ### 核心流程
 

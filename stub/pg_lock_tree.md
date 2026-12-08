@@ -2,12 +2,14 @@
 
 Sources:
 
-- [README](https://github.com/apjapj/pg_lock_tree/blob/c5f6f8f3f2dbd94505f9f85a469946c8e9c932e3/README.md)
-- [Control](https://github.com/apjapj/pg_lock_tree/blob/c5f6f8f3f2dbd94505f9f85a469946c8e9c932e3/pg_lock_tree.control)
-- [Install and grants](https://github.com/apjapj/pg_lock_tree/blob/c5f6f8f3f2dbd94505f9f85a469946c8e9c932e3/INSTALL.md)
-- [Install SQL](https://github.com/apjapj/pg_lock_tree/blob/c5f6f8f3f2dbd94505f9f85a469946c8e9c932e3/pg_lock_tree--1.5.1.sql)
+- [Changelog](https://api.pgxn.org/src/pg_lock_tree/pg_lock_tree-1.5.2/CHANGELOG.md)
+- [pg_lock_tree--1.5.1--1.5.2.sql](https://api.pgxn.org/src/pg_lock_tree/pg_lock_tree-1.5.2/pg_lock_tree--1.5.1--1.5.2.sql)
+- [README](https://api.pgxn.org/src/pg_lock_tree/pg_lock_tree-1.5.2/README.md)
+- [Control](https://api.pgxn.org/src/pg_lock_tree/pg_lock_tree-1.5.2/pg_lock_tree.control)
+- [Install and grants](https://api.pgxn.org/src/pg_lock_tree/pg_lock_tree-1.5.2/INSTALL.md)
+- [Install SQL](https://api.pgxn.org/src/pg_lock_tree/pg_lock_tree-1.5.2/pg_lock_tree--1.5.2.sql)
 
-`pg_lock_tree` 1.5.1 is a pure SQL extension for readable lock-wait trees and root blockers. Upstream tests PostgreSQL 14–19rc1. A superuser installs it; no library, preload or restart is required. This source revision is newer than the repository's latest tagged release.
+`pg_lock_tree` 1.5.2 is a pure SQL extension for readable lock-wait trees and root blockers. Upstream tests PostgreSQL 14–19. A superuser installs it; no library, preload or restart is required.
 
 ### Inspect a Queue
 
@@ -23,3 +25,7 @@ The command helper returns SQL for review and executes none of it. Do not feed i
 ### Grants and Maintenance
 
 Monitoring requires both the extension's object/function grants and pg_read_all_stats; pg_monitor alone is insufficient. History readers need their additional grants. Schedule sampling, alerts, retention and archive maintenance outside PostgreSQL's extension; there is no built-in worker. Query text in history may contain sensitive literals. Review the supplied upgrade SQL and installation grant matrix before replacing an existing installation.
+
+### Upgrade to 1.5.2
+
+Version 1.5.2 adds PGXN distribution and does not change SQL objects. Install the matching SQL files and apply `ALTER EXTENSION pg_lock_tree UPDATE TO '1.5.2'`.

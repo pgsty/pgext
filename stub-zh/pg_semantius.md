@@ -2,6 +2,7 @@
 
 来源：
 
+- [PGXN 0.5.0](https://pgxn.org/dist/pg_semantius/0.5.0/)
 - [Official source](https://github.com/semantius/semantius/blob/v0.5.0/extension/README.md)
 - [Official source](https://github.com/semantius/semantius/blob/v0.5.0/extension/pg_semantius.control)
 - [Official source](https://github.com/semantius/semantius/blob/v0.5.0/extension/pg_semantius--0.5.0.sql)

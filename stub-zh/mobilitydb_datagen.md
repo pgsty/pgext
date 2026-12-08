@@ -2,12 +2,13 @@
 
 来源：
 
-- [1.3.1 数据生成器手册](https://github.com/MobilityDB/MobilityDB/blob/v1.3.1/doc/data_generator.xml)
-- [扩展控制文件](https://github.com/MobilityDB/MobilityDB/blob/v1.3.1/mobilitydb/datagen/mobilitydb_datagen.in.control)
-- [时态值生成器](https://github.com/MobilityDB/MobilityDB/blob/v1.3.1/mobilitydb/datagen/temporal/random_temporal.sql)
-- [时态点生成器](https://github.com/MobilityDB/MobilityDB/blob/v1.3.1/mobilitydb/datagen/geo/random_tpoint.sql)
+- [1.3.3 数据生成器手册](https://github.com/MobilityDB/MobilityDB/blob/8c8e047114e05baccdcfadf00e08d42b45347a7f/doc/data_generator.xml)
+- [扩展控制文件](https://github.com/MobilityDB/MobilityDB/blob/8c8e047114e05baccdcfadf00e08d42b45347a7f/mobilitydb/datagen/mobilitydb_datagen.in.control)
+- [DataGen 安装 SQL 的生成规则](https://github.com/MobilityDB/MobilityDB/blob/8c8e047114e05baccdcfadf00e08d42b45347a7f/mobilitydb/datagen/CMakeLists.txt)
+- [时态值生成器](https://github.com/MobilityDB/MobilityDB/blob/8c8e047114e05baccdcfadf00e08d42b45347a7f/mobilitydb/datagen/temporal/random_temporal.sql)
+- [时态点生成器](https://github.com/MobilityDB/MobilityDB/blob/8c8e047114e05baccdcfadf00e08d42b45347a7f/mobilitydb/datagen/geo/random_tpoint.sql)
 
-`mobilitydb_datagen` 1.3.1 提供 PL/pgSQL 函数，用来生成合成的 PostgreSQL、PostGIS 和 MobilityDB 值。它主要适用于需要随机时态值或轨迹的回归数据、演示和基准测试数据集。
+`mobilitydb_datagen` 1.3.3 提供 PL/pgSQL 函数，用来生成合成的 PostgreSQL、PostGIS 和 MobilityDB 值。它主要适用于需要随机时态值或轨迹的回归数据、演示和基准测试数据集。
 
 ```sql
 -- After the main MobilityDB extension is loaded:
@@ -67,7 +68,7 @@ FROM generate_series(1, 1000) AS vehicle_id;
 ### 注意事项
 
 - control file 要求主 `mobilitydb` 扩展已存在；`mobilitydb_datagen` 不是独立扩展。
-- 生成器随 `mobilitydb` 版本 `1.3.1` 分发。应保持依赖与生成器文件一致；可选类型族是否存在取决于构建开关及软件包可用性。
+- MobilityDB 附带 `mobilitydb_datagen` `1.3.3` 的全新安装脚本。上游缺少 DataGen 从 `1.3.2` 到 `1.3.3` 的升级脚本。可用的可选类型取决于构建配置。
 - 上游文档有意省略许多生成器函数的详细参数列表，并让用户查看 SQL 源文件确认精确签名。
 
 生成器默认产生随机合成值，并不保证应用数据集可重现。比较多次运行时应设置明确的随机种子，并核对边界、时区、插值方式和 SRID 是否符合工作负载。

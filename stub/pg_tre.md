@@ -2,6 +2,9 @@
 
 Sources:
 
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.7/CHANGELOG.md)
+- [pg_tre.control](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.7/pg_tre.control)
+- [pg_tre--4.6.6--4.6.7.sql](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.7/sql/pg_tre--4.6.6--4.6.7.sql)
 - [README.md](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.6/README.md)
 - [pg_tre.control](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.6/pg_tre.control)
 - [CHANGELOG.md](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.6/CHANGELOG.md)
@@ -21,7 +24,7 @@ Sources:
 - [.github/workflows/ci.yml](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.2/.github/workflows/ci.yml)
 - [Library initialization](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.2/src/module.c)
 
-`pg_tre` 4.6.6 provides the `tre` native index access method for approximate regular-expression matching over text. Upstream supports PostgreSQL 17–19. It narrows candidates with codepoint trigrams and postings, then checks matches against the heap. Use it for typo-tolerant identifiers, log messages and lexical patterns with explicit edit costs.
+`pg_tre` 4.6.7 provides the `tre` native index access method for approximate regular-expression matching over text. Upstream supports PostgreSQL 17–19. It narrows candidates with codepoint trigrams and postings, then checks matches against the heap. Use it for typo-tolerant identifiers, log messages and lexical patterns with explicit edit costs.
 
 ### Enable and Search
 
@@ -110,3 +113,7 @@ Version 4.6.3 updates the vendored sparsemap to 5.9.0, fixing data-loss and wron
 ### Repeated Character-Class Fix in 4.6.6
 
 Versions 4.6.0 through 4.6.5 could omit matching rows when a character class occurred inside a repetition, such as `a[bc]{2,5}d`. Rows filtered out by the index never reached the heap recheck. Version 4.6.6 fixes the query-time extraction; the on-disk format is unchanged and no REINDEX is needed. Install matching files and run `ALTER EXTENSION pg_tre UPDATE TO '4.6.6';`.
+
+### Upgrade to 4.6.7
+
+This release updates the vendored sparsemap implementation and PostgreSQL 19 build and CI coverage. After installing matching files, run `ALTER EXTENSION pg_tre UPDATE TO '4.6.7'`. The 4.6.6-to-4.6.7 transition needs no new REINDEX because the disk format is unchanged. Older format transitions still follow the rebuild rules above.
