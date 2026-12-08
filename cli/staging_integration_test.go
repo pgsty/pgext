@@ -69,7 +69,7 @@ func TestPackageStagingIntegration(t *testing.T) {
 		t.Fatalf("read fixture repository: %v", err)
 	}
 
-	// A newer build on the same coordinate must supersede the EL10 ABI exception.
+	// pgbson stays opt-in (hidden) on every platform even when available.
 	if _, err := ExecSQLContext(ctx, fmt.Sprintf(`
 		INSERT INTO %s (pg, os, name, repo, ver, version) VALUES
 		  (18,'el10.x86_64','postgresbson_18','el10.x86_64.pgdg18','2.2.0-1PGDG.rhel10.2','2.2.0'),
@@ -89,15 +89,14 @@ func TestPackageStagingIntegration(t *testing.T) {
 	if _, err := stage.buildPkg(ctx, stage.bin); err != nil {
 		t.Fatalf("build staged pkg with real reload.sql: %v", err)
 	}
-	var available, hidden, affected int
+	var available, hidden int
 	if err := QueryRowContext(ctx, fmt.Sprintf(`
-		SELECT count(*), count(*) FILTER (WHERE hide),
-		       count(*) FILTER (WHERE hide AND pg=18 AND os='el10.x86_64')
-		FROM %s WHERE pkg='pgbson' AND state='AVAIL'`, stage.pkg)).Scan(&available, &hidden, &affected); err != nil {
+		SELECT count(*), count(*) FILTER (WHERE hide)
+		FROM %s WHERE pkg='pgbson' AND state='AVAIL'`, stage.pkg)).Scan(&available, &hidden); err != nil {
 		t.Fatal(err)
 	}
-	if available != 5 || hidden != 1 || affected != 1 {
-		t.Fatalf("pgbson availability %d, hidden %d, affected %d", available, hidden, affected)
+	if available != 5 || hidden != 5 {
+		t.Fatalf("pgbson availability %d, hidden %d (want 5, 5)", available, hidden)
 	}
 	if err := QueryRowContext(ctx, "SELECT recap_time::text FROM pgext.status WHERE id = 0").Scan(&after); err != nil {
 		t.Fatalf("read recap timestamp after staged build: %v", err)

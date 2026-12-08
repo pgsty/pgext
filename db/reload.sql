@@ -34,12 +34,8 @@ UPDATE pgext.pkg SET count = (SELECT COUNT(*) FROM pgext.bin b WHERE b.pg = pkg.
 -- 'step 4/5: update pgext.pkg org and version ...';
 -- PGDG non-free packages are hidden by default, but TimescaleDB remains in the
 -- default extension groups even when its newest RPM comes from PGNF.
--- The first PGDG 2.2.0 EL10 builds used EPEL's removed libbson-1.0 ABI.
--- PGDG release 2+ ships the ABI via pgdg-libmongoc-libs; Pigsty release 2 uses libbson2.
 UPDATE pgext.pkg AS p SET org = sub.org, version = sub.version,
-    hide = (sub.hide AND p.pkg <> 'timescaledb') OR
-           (p.pkg = 'pgbson' AND p.os LIKE 'el10.%' AND sub.org = 'pgdg'
-            AND coalesce(sub.ver, '') IN ('2.2.0-1PGDG.rhel10.1', '2.2.0-1PGDG.rhel10.2'))
+    hide = (sub.hide AND p.pkg <> 'timescaledb')
 FROM (SELECT DISTINCT ON (pg,os,name) pg,os,name,org,ver,version,hide FROM pgext.bin b,LATERAL (SELECT org, position('pgnf' in id) > 0 AS hide FROM pgext.repository r WHERE r.id = b.repo) ORDER BY pg,os,name,ver::pgext.version USING OPERATOR (pgext.>)) sub
 WHERE p.pg = sub.pg AND p.os = sub.os AND p.name = sub.name;
 
@@ -56,14 +52,17 @@ UPDATE pgext.pkg SET hide = true WHERE pkg IN ('plr', 'fbsql', 'informix_fdw', '
 -- Keep individual aliases available, but leave both out of default groups.
 UPDATE pgext.pkg SET hide = true WHERE pkg IN ('hdfs_fdw', 'one_sparse');
 
+-- Keep these packages with third-party dependencies opt-in on every platform.
+UPDATE pgext.pkg SET hide = true WHERE pkg IN (
+    'faker', 'firebird_fdw', 'mysql_fdw', 'omnigres', 'pg_snakeoil',
+    'pgbson', 'pgpdf', 'pgroonga', 'pgrouting', 'plphp', 'plruby'
+);
+
 -- exclude due to no license
 UPDATE pgext.pkg SET hide = true WHERE pkg in (SELECT pkg FROM pgext.extension WHERE license = 'Unknown');
 
 -- temporary unavailable
 UPDATE pgext.pkg SET hide = true WHERE pkg = 'ogr_fdw' and os in ('d12.x86_64', 'd12.aarch64', 'd13.x86_64', 'd13.aarch64', 'u24.x86_64', 'u24.aarch64', 'u26.x86_64', 'u26.aarch64');
-
--- PL/PHP is opt-in on EL8/EL9 for both supported architectures
-UPDATE pgext.pkg SET hide = true WHERE pkg = 'plphp' AND os IN ('el8.x86_64', 'el8.aarch64', 'el9.x86_64', 'el9.aarch64');
 
 -- kernel-specific packages stay out of vanilla PostgreSQL package groups
 UPDATE pgext.pkg SET hide = true WHERE pkg IN (SELECT distinct pkg FROM pgext.extension WHERE tags @> '{fork}');

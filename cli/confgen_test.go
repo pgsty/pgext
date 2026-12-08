@@ -568,9 +568,6 @@ func TestNodePackageAliasesPreserveLegacyPackagesExceptTcpdump(t *testing.T) {
 			funcs := g.getFuncMap()
 
 			legacyNodePackage1 := oldRPMNodePackage1 + " chkconfig uv"
-			if osCode != "el10" {
-				legacyNodePackage1 = oldRPMNodePackage1 + " flamegraph chkconfig uv"
-			}
 			current := fieldPackages(
 				funcs["getNodePackage1"].(func() string)(),
 				funcs["getNodePackage2"].(func() string)(),
@@ -578,6 +575,7 @@ func TestNodePackageAliasesPreserveLegacyPackagesExceptTcpdump(t *testing.T) {
 			)
 
 			assertNoToken(t, current, "tcpdump")
+			assertNoToken(t, current, "flamegraph")
 			assertContainsAllExcept(t, current, fieldPackages(legacyNodePackage1, oldRPMNodePackage2), "tcpdump")
 		})
 	}
@@ -725,6 +723,73 @@ func TestDefaultOfflinePackagesUseSiloAndExcludeFerretDB(t *testing.T) {
 			}
 			if containsToken(renderedPackageAliasValue(rendered, "extra-modules"), "ferretdb2") {
 				t.Fatalf("rendered extra-modules still contains ferretdb2")
+			}
+		})
+	}
+}
+
+func TestDefaultDownloadGroupsExcludeOptInPackages(t *testing.T) {
+	el9ARMGen := NewPigstyConfigGenerator(nil, "el9.aarch64", false)
+	el9ARM, err := el9ARMGen.renderConfig(el9ARMGen.buildTemplateData(map[string]*ExtensionData{}, nil, map[int]map[string]*CategoryPkgList{}, nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	targets := map[string]string{
+		"el8.x86_64":  renderRPMTemplateForTest(t, "el8.x86_64", "el8"),
+		"el9.x86_64":  renderRPMTemplateForTest(t, "el9.x86_64", "el9"),
+		"el9.aarch64": el9ARM,
+		"el10.x86_64": renderRPMTemplateForTest(t, "el10.x86_64", "el10"),
+		"u24.x86_64":  renderDEBTemplateForTest(t, "u24.x86_64", "u24"),
+	}
+
+	for osName, rendered := range targets {
+		t.Run(osName, func(t *testing.T) {
+			infraPackages := renderedPackageAliasValue(rendered, "infra-package")
+			for _, excluded := range []string{"openbao", "kes"} {
+				if containsToken(infraPackages, excluded) {
+					t.Fatalf("infra-package still contains %q: %q", excluded, infraPackages)
+				}
+			}
+
+			extraModules := renderedPackageAliasValue(rendered, "extra-modules")
+			for _, excluded := range []string{"duckdb", "juicefs", "vray"} {
+				if containsToken(extraModules, excluded) {
+					t.Fatalf("extra-modules still contains %q: %q", excluded, extraModules)
+				}
+			}
+
+			nodePackage3 := renderedPackageAliasValue(rendered, "node-package3")
+			if containsToken(nodePackage3, "flamegraph") {
+				t.Fatalf("node-package3 still contains flamegraph: %q", nodePackage3)
+			}
+
+			pgsqlUtility := renderedPackageAliasValue(rendered, "pgsql-utility")
+			for _, excluded := range []string{"pgbadger", "pgFormatter", "pgformatter", "timescaledb-event-streamer"} {
+				if containsToken(pgsqlUtility, excluded) {
+					t.Fatalf("pgsql-utility still contains %q: %q", excluded, pgsqlUtility)
+				}
+			}
+
+			infraExtra := renderedPackageAliasValue(rendered, "infra-extra")
+			for _, want := range []string{"openbao", "kes", "juicefs", "duckdb", "vray"} {
+				if !containsToken(infraExtra, want) {
+					t.Fatalf("infra-extra missing %q: %q", want, infraExtra)
+				}
+			}
+
+			if got := renderedPackageAliasValue(rendered, "pgbadger"); got != "pgbadger" {
+				t.Fatalf("pgbadger alias = %q, want %q", got, "pgbadger")
+			}
+			wantFormatter := "pgformatter"
+			if strings.HasPrefix(osName, "el") {
+				wantFormatter = "pgFormatter"
+			}
+			if got := renderedPackageAliasValue(rendered, "pgformatter"); got != wantFormatter {
+				t.Fatalf("pgformatter alias = %q, want %q", got, wantFormatter)
+			}
+			wantTSUtils := "timescaledb-tools timescaledb-event-streamer"
+			if got := renderedPackageAliasValue(rendered, "timescaledb-utils"); got != wantTSUtils {
+				t.Fatalf("timescaledb-utils alias = %q, want %q", got, wantTSUtils)
 			}
 		})
 	}

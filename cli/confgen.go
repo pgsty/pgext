@@ -572,18 +572,14 @@ func (g *PigstyConfigGenerator) getFuncMap() template.FuncMap {
 			if !g.isRPM() {
 				return g.constants.DEBCommonPkg[5]
 			}
-			basePkgs := g.constants.RPMCommonPkg[5] + " netcat ftp perf"
-			if g.osCode == "el10" {
-				return basePkgs
-			}
-			return basePkgs + " flamegraph"
+			return g.constants.RPMCommonPkg[5] + " netcat ftp perf"
 		},
 		"getPgsqlUtility": func() string {
 			if !g.isRPM() {
 				return g.constants.DEBCommonPkg[6]
 			}
 			if g.isEL9ARM() {
-				return el9ARMPatroniPackages("pgbouncer", "pgbackrest", "pgbadger", "pg-timetable", "pgFormatter", "pg_filedump", "pgxnclient", "timescaledb-tools", "timescaledb-event-streamer")
+				return el9ARMPatroniPackages("pgbouncer", "pgbackrest", "pg-timetable", "pg_filedump", "pgxnclient", "timescaledb-tools")
 			}
 			return g.constants.RPMCommonPkg[6]
 		},
@@ -637,9 +633,9 @@ type PackageMapping struct {
 func GetConfigConstants() *ConfigConstants {
 	const (
 		ivorySQL     = "ivorysql-$v{{ ' ivorysql-18-contrib' if pg_version | default(18) | int == 18 else '' }}"
-		commonInfra  = "nginx dnsmasq etcd haproxy vip-manager node-exporter keepalived-exporter pg-exporter pgbackrest-exporter redis-exporter redis valkey silo mcli openbao kes sow pig"
+		commonInfra  = "nginx dnsmasq etcd haproxy vip-manager node-exporter keepalived-exporter pg-exporter pgbackrest-exporter redis-exporter redis valkey silo mcli sow pig"
 		commonAddons = "grafana grafana-plugins grafana-victoriametrics-ds grafana-victorialogs-ds victoria-metrics victoria-logs victoria-traces vlogscli vmutils vector alertmanager"
-		commonExtra  = "blackbox-exporter nginx-exporter pev2 certbot python3-certbot-nginx docker-ce docker-compose-plugin duckdb restic juicefs vray grafana-infinity-ds"
+		commonExtra  = "blackbox-exporter nginx-exporter pev2 certbot python3-certbot-nginx docker-ce docker-compose-plugin restic grafana-infinity-ds"
 		commonNode1  = "bash python3 sudo acl ca-certificates openssl curl wget lz4 zstd unzip bzip2 gzip tar tzdata chrony openssh-server util-linux rsync psmisc logrotate"
 		commonNode2  = "pv jq git make patch lsof less ncdu htop iotop socat net-tools telnet ipvsadm tuned numactl nvme-cli sysstat keepalived etcd haproxy vector pig uv"
 	)
@@ -651,7 +647,7 @@ func GetConfigConstants() *ConfigConstants {
 			commonNode1,
 			commonNode2,
 			"zlib readline xz glibc-langpack-en cronie openssh-clients node-exporter bind-utils iproute iputils nmap-ncat procps-ng vim-minimal yum audit grubby chkconfig",
-			"patroni patroni-etcd pgbouncer pgbackrest pgbadger pg-timetable pgFormatter pg_filedump pgxnclient timescaledb-tools timescaledb-event-streamer",
+			"patroni patroni-etcd pgbouncer pgbackrest pg-timetable pg_filedump pgxnclient timescaledb-tools",
 		},
 		DEBCommonPkg: []string{
 			commonInfra,
@@ -660,7 +656,7 @@ func GetConfigConstants() *ConfigConstants {
 			commonNode1,
 			commonNode2,
 			"zlib1g libreadline-dev xz-utils locales cron openssh-client node-exporter bind9-dnsutils iproute2 iputils-ping netcat-openbsd procps vim-tiny",
-			"patroni python3-etcd pgbouncer pgbackrest pgbadger pg-timetable pgformatter postgresql-filedump pgxnclient timescaledb-tools timescaledb-event-streamer",
+			"patroni python3-etcd pgbouncer pgbackrest pg-timetable postgresql-filedump pgxnclient timescaledb-tools",
 		},
 		InfraAliasMap: []PackageMapping{
 			{"blackbox_exporter", "blackbox-exporter", "blackbox-exporter"},
@@ -698,7 +694,7 @@ func GetConfigConstants() *ConfigConstants {
 			{"pg_activity", "pg_activity", "pg-activity"},
 			{"pg_filedump", "pg_filedump", "postgresql-filedump"},
 			{"pgxnclient", "pgxnclient", "pgxnclient"},
-			{"pgformatter", "pgformatter", "pgformatter"},
+			{"pgformatter", "pgFormatter", "pgformatter"},
 			{"pgcopydb", "pgcopydb", "pgcopydb"},
 			{"pgloader", "pgloader", "pgloader"},
 			{"pg_timetable", "pg-timetable", "pg-timetable"},
@@ -813,7 +809,7 @@ package_map:
   sealos:                  "sealos"
   kubernetes:              "kubeadm kubelet kubectl"
   docker:                  "docker-ce docker-compose-plugin"
-  infra-extra:             "victoria-metrics victoria-metrics-cluster vmutils grafana-victoriametrics-ds victoria-logs vlogscli vlagent victoria-traces grafana-victorialogs-ds rclone mysqld-exporter mongodb-exporter kafka-exporter"
+  infra-extra:             "victoria-metrics victoria-metrics-cluster vmutils grafana-victoriametrics-ds victoria-logs vlogscli vlagent victoria-traces grafana-victorialogs-ds rclone mysqld-exporter mongodb-exporter kafka-exporter openbao kes juicefs duckdb vray"
   victoria:                "victoria-metrics victoria-metrics-cluster vmutils grafana-victoriametrics-ds victoria-logs vlogscli vlagent victoria-traces grafana-victorialogs-ds"
   vmetrics:                "victoria-metrics victoria-metrics-cluster vmutils"
   vlogs:                   "victoria-logs vlogscli vlagent"

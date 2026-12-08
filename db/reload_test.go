@@ -22,3 +22,21 @@ func TestPGNFHideExemptsTimescaleDB(t *testing.T) {
 		t.Fatal("EL8 PG19+ matrix slots must initialize to N/A rather than MISS")
 	}
 }
+
+func TestThirdPartyDependencyPackagesAreOptIn(t *testing.T) {
+	reload, err := embeddedFS.ReadFile("reload.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	reloadSQL := string(reload)
+
+	optInPkgs := []string{
+		"faker", "firebird_fdw", "mysql_fdw", "omnigres", "pg_snakeoil",
+		"pgbson", "pgpdf", "pgroonga", "pgrouting", "plphp", "plruby",
+	}
+	for _, pkg := range optInPkgs {
+		if !strings.Contains(reloadSQL, "'"+pkg+"'") {
+			t.Fatalf("reload.sql missing opt-in hide entry for %q", pkg)
+		}
+	}
+}
