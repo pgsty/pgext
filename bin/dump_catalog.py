@@ -10,12 +10,14 @@ ORDER = {
     "pg": "pg DESC",
     "os": ("os_major, CASE WHEN os_code IN ('el10','d11','u22') THEN "
            "CASE os_arch WHEN 'aarch64' THEN 0 ELSE 1 END ELSE "
-           "CASE os_arch WHEN 'x86_64' THEN 0 ELSE 1 END END"),
+           "CASE os_arch WHEN 'x86_64' THEN 0 ELSE 1 END END, "
+           'os COLLATE "C"'),
     "category": "id",
-    "repository": "id",
+    "repository": 'id COLLATE "C"',
     "extension": "id",
     "universe": "id",
-    "changelog": "ds DESC, pkg",
+    # Match bin/changelog.py's package ordering on every database locale.
+    "changelog": 'ds DESC, pkg COLLATE "C"',
 }
 
 
