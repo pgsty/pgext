@@ -100,7 +100,7 @@ func (g *CCCateGenerator) GenerateCategoryPage(ctx context.Context, cat *Categor
 	pkgCount := 0
 	seen := make(map[string]bool)
 	for _, ext := range exts {
-		if ext.Lead && !seen[ext.Pkg] {
+		if ext.Lead && !ext.Contrib && !seen[ext.Pkg] {
 			pkgCount++
 			seen[ext.Pkg] = true
 		}
@@ -171,13 +171,13 @@ func (g *CCCateGenerator) generateFrontmatter(cat *Category) string {
 func (g *CCCateGenerator) generateOverview(exts []*Extension) string {
 	pkgSet := make(map[string]bool)
 	for _, ext := range exts {
-		if ext.Lead {
+		if ext.Lead && !ext.Contrib {
 			pkgSet[ext.Pkg] = true
 		}
 	}
 	return fmt.Sprintf(g.locale().t(
-		"## 扩展列表\n\n共有 **%d** 个扩展，位于 **%d** 个扩展包中。\n\n",
-		"## Extension List\n\nThere are **%d** extensions in **%d** packages.\n\n",
+		"## 扩展列表\n\n共有 **%d** 个扩展，独立扩展包族 **%d** 个（不含 contrib）。\n\n",
+		"## Extension List\n\nThis category has **%d** extensions and **%d** independent package families, excluding contrib.\n\n",
 	), len(exts), len(pkgSet))
 }
 
@@ -306,7 +306,7 @@ func (g *CCCateGenerator) GenerateCategoryIndexPage() error {
 				continue
 			}
 			extCount++
-			if ext.Lead {
+			if ext.Lead && !ext.Contrib {
 				pkgCount++
 			}
 		}

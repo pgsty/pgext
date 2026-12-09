@@ -97,3 +97,20 @@ func TestCCPlatformSummaryUsesCatalogTotal(t *testing.T) {
 func validString(value string) sql.NullString {
 	return sql.NullString{String: value, Valid: true}
 }
+
+func TestCatalogStatsCountPackageFamiliesAndFormatSuppliers(t *testing.T) {
+	cache := &ExtensionCache{Extensions: []*Extension{
+		{Name: "family", Lead: true, Repo: validString("PGDG"), RpmRepo: validString("PGDG"), DebRepo: validString("PIGSTY")},
+		{Name: "member", RpmRepo: validString("PGDG"), DebRepo: validString("PIGSTY")},
+		{Name: "builtin", Lead: true, Contrib: true, RpmRepo: validString("CONTRIB"), DebRepo: validString("CONTRIB")},
+		{Name: "deb_only", Lead: true, DebRepo: validString("PGDG"), DebPg: []string{"18"}},
+	}}
+	stats := cache.catalogStats()
+	all, el, deb := stats.PackageStats[0], stats.PackageStats[1], stats.PackageStats[2]
+	if all.Total != 2 || all.PGDG != 2 || all.PIGSTY != 1 || el.Total != 1 || el.MISS != 1 || deb.Total != 2 || deb.MISS != 0 || deb.PGCounts[18] != 1 {
+		t.Fatalf("package families by format: %+v", stats.PackageStats)
+	}
+	if row := stats.ExtensionStats[0]; row.Total != 4 || row.CONTRIB != 1 || row.PGDG != 3 || row.PIGSTY != 2 {
+		t.Fatalf("extension supplier counts: %+v", row)
+	}
+}

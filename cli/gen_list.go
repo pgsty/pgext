@@ -92,10 +92,7 @@ type licenseItem struct {
 
 // GenerateExtensionList generates extension list pages (ext.md and ext.zh.md)
 func (g *ExtensionGenerator) GenerateExtensionList(locale, outputPath string) error {
-	stats, err := g.fetchCatalogStats()
-	if err != nil {
-		return fmt.Errorf("failed to fetch catalog stats: %w", err)
-	}
+	stats := g.Cache.catalogStats()
 
 	categories := g.categoryItems(false)
 	extensions := g.Cache.ReadyExtensions()
@@ -289,16 +286,13 @@ func (g *ExtensionGenerator) generateCategoriesTable(categories []CategoryExtens
 
 // GeneratePackageList generates package list pages (pkg.md and pkg.zh.md)
 func (g *ExtensionGenerator) GeneratePackageList(locale, outputPath string) error {
-	stats, err := g.fetchCatalogStats()
-	if err != nil {
-		return fmt.Errorf("failed to fetch catalog stats: %w", err)
-	}
+	stats := g.Cache.catalogStats()
 
 	categories := g.categoryPackages()
 
 	var packages []*Extension
 	for _, ext := range g.Cache.ReadyExtensions() {
-		if ext.Lead {
+		if ext.Lead && !ext.Contrib {
 			packages = append(packages, ext)
 		}
 	}
@@ -323,11 +317,11 @@ func (g *ExtensionGenerator) generatePackageListContent(stats *CatalogStats, cat
 	if isZh {
 		b.WriteString("---\ntitle: \"扩展包清单\"\nweight: 20\npage_width: full\nsearch_exclude: true\ncomments: false\n---\n\n")
 		b.WriteString("## 统计\n\n")
-		b.WriteString("※ 一个扩展软件包可能同时包含多个 PG 扩展，因此按软件包统计的数量会少于扩展数量。\n\n")
+		b.WriteString("独立包族按主扩展计数，不含随 PostgreSQL 交付的 contrib。一个包族可以包含多个扩展。\n\n")
 	} else {
 		b.WriteString("---\ntitle: \"Packages\"\nweight: 20\npage_width: full\nsearch_exclude: true\ncomments: false\n---\n\n")
 		b.WriteString("## Statistics\n\n")
-		b.WriteString("※ One extension package may consist of multiple extensions\n\n")
+		b.WriteString("Independent package families are counted by lead extension and exclude contrib. A family can contain several extensions.\n\n")
 	}
 
 	b.WriteString(g.generateStatsTable(stats.PackageStats, stats.PGVersions, isZh, false))
@@ -430,10 +424,7 @@ func (g *ExtensionGenerator) generateFullPackageTable(packages []*Extension, isZ
 
 // GenerateCatalogPage generates catalog list pages (_index.md and _index.zh.md)
 func (g *ExtensionGenerator) GenerateCatalogPage(locale, outputPath string) error {
-	stats, err := g.fetchCatalogStats()
-	if err != nil {
-		return fmt.Errorf("failed to fetch catalog stats: %w", err)
-	}
+	stats := g.Cache.catalogStats()
 
 	universeTotal, err := g.fetchUniverseTotal()
 	if err != nil {
@@ -474,10 +465,10 @@ func (g *ExtensionGenerator) generateCatalogContent(stats *CatalogStats, categor
 
 	if isZh {
 		b.WriteString("## 扩展包统计\n\n")
-		b.WriteString("※ 一个扩展软件包可能同时包含多个 PG 扩展，因此按软件包统计的数量会少于扩展数量。\n\n")
+		b.WriteString("独立包族按主扩展计数，不含随 PostgreSQL 交付的 contrib。一个包族可以包含多个扩展。\n\n")
 	} else {
 		b.WriteString("## Package Stat\n\n")
-		b.WriteString("※ One extension package may consist of multiple extension\n\n")
+		b.WriteString("Independent package families are counted by lead extension and exclude contrib. A family can contain several extensions.\n\n")
 	}
 
 	b.WriteString(g.generateStatsTable(stats.PackageStats, stats.PGVersions, isZh, false))
@@ -528,18 +519,19 @@ func (g *ListGenerator) GenerateCategoryList(locale, outputPath string) error {
 	isZh := locale == "zh"
 
 	ready := g.Cache.ReadyExtensions()
-	pkgMap := make(map[string]bool)
+	pkgCount := 0
 	for _, ext := range ready {
-		pkgMap[ext.Pkg] = true
+		if ext.Lead && !ext.Contrib {
+			pkgCount++
+		}
 	}
-	pkgCount := len(pkgMap)
 
 	var b strings.Builder
 
 	if isZh {
-		b.WriteString(fmt.Sprintf("---\ntitle: \"按分类\"\nweight: 100\npage_width: full\n---\n\n%d 个已打包 PostgreSQL 扩展（归属 %d 个包族）划分为 %d 个分类。\n\n", len(ready), pkgCount, len(g.Cache.Categories)))
+		b.WriteString(fmt.Sprintf("---\ntitle: \"按分类\"\nweight: 100\npage_width: full\n---\n\n%d 个已打包 PostgreSQL 扩展分为 %d 个分类，独立扩展包族共 %d 个（不含 contrib）。\n\n", len(ready), len(g.Cache.Categories), pkgCount))
 	} else {
-		b.WriteString(fmt.Sprintf("---\ntitle: \"By Category\"\nweight: 100\npage_width: full\n---\n\nThe %d packaged PostgreSQL extensions (in %d package families) are organized into %d categories.\n\n", len(ready), pkgCount, len(g.Cache.Categories)))
+		b.WriteString(fmt.Sprintf("---\ntitle: \"By Category\"\nweight: 100\npage_width: full\n---\n\nThe %d packaged PostgreSQL extensions span %d categories. There are %d independent package families, excluding contrib.\n\n", len(ready), len(g.Cache.Categories), pkgCount))
 	}
 
 	b.WriteString(`
@@ -904,76 +896,55 @@ func (g *ListGenerator) generateLicenseSection(license string, extensions []*Ext
 }
 
 //============================================================================
-// Database Query Methods
+// Catalog statistics shared by the static catalog and both Pigsty sites.
 //============================================================================
 
-func (g *ExtensionGenerator) fetchCatalogStats() (*CatalogStats, error) {
-	stats := &CatalogStats{}
-	ctx := context.Background()
-
-	pgVersions, err := g.getActivePGVersions(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get active PG versions: %w", err)
+func (row *StatsRow) add(contrib, pgdg, pigsty bool, majors []string) {
+	row.Total++
+	if contrib {
+		row.CONTRIB++
 	}
-	stats.PGVersions = pgVersions
-
-	pgColumnList := make([]string, 0)
-	for _, pg := range pgVersions {
-		pgColumnList = append(pgColumnList, fmt.Sprintf("pg%d", pg))
+	if pgdg {
+		row.PGDG++
 	}
-
-	query := fmt.Sprintf(`
-		SELECT id, title, total, pgdg, pigsty, contrib, miss, %s
-		FROM pgext.summary
-		ORDER BY id
-	`, strings.Join(pgColumnList, ", "))
-
-	rows, err := g.DB.Query(ctx, query)
-	if err != nil {
-		return nil, fmt.Errorf("failed to query summary: %w", err)
+	if pigsty {
+		row.PIGSTY++
 	}
-	defer rows.Close()
-
-	allRows := make([]StatsRow, 0, 6)
-
-	for rows.Next() {
-		row := StatsRow{PGCounts: make(map[int]int)}
-		scanDest := []interface{}{&row.ID, &row.Title, &row.Total, &row.PGDG, &row.PIGSTY, &row.CONTRIB, &row.MISS}
-
-		pgCounts := make([]int, len(pgVersions))
-		for i := range pgVersions {
-			scanDest = append(scanDest, &pgCounts[i])
-		}
-
-		if err := rows.Scan(scanDest...); err != nil {
-			return nil, fmt.Errorf("failed to scan summary row: %w", err)
-		}
-
-		for i, pg := range pgVersions {
-			row.PGCounts[pg] = pgCounts[i]
-		}
-		allRows = append(allRows, row)
+	for _, pg := range ParsePGVersions(majors) {
+		row.PGCounts[pg]++
 	}
-
-	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("error reading summary rows: %w", err)
-	}
-
-	if len(allRows) >= 6 {
-		stats.ExtensionStats = allRows[0:3]
-		stats.PackageStats = allRows[3:6]
-	} else {
-		return nil, fmt.Errorf("expected at least 6 rows from summary, got %d", len(allRows))
-	}
-
-	return stats, nil
 }
 
-func (g *ExtensionGenerator) getActivePGVersions(ctx context.Context) ([]int, error) {
-	if g.Cache != nil && len(g.Cache.PGVersions) > 0 {
-		return g.Cache.PGVersions, nil
+func (cache *ExtensionCache) catalogStats() *CatalogStats {
+	newRows := func() []StatsRow {
+		rows := make([]StatsRow, 3)
+		for i, title := range []string{"ALL", "EL", "Debian"} {
+			rows[i] = StatsRow{Title: title, PGCounts: make(map[int]int)}
+		}
+		return rows
 	}
-	return ActivePGVersions(ctx)
+	stats := &CatalogStats{ExtensionStats: newRows(), PackageStats: newRows(), PGVersions: cache.PGVersions}
+	add := func(rows []StatsRow, ext *Extension) {
+		rpm, deb := ext.RpmRepo.String, ext.DebRepo.String
+		rows[0].add(ext.Contrib, rpm == "PGDG" || deb == "PGDG", rpm == "PIGSTY" || deb == "PIGSTY", ext.PgVer)
+		if rpm != "" {
+			rows[1].add(ext.Contrib, rpm == "PGDG", rpm == "PIGSTY", ext.RpmPg)
+		} else {
+			rows[1].MISS++
+		}
+		if deb != "" {
+			rows[2].add(ext.Contrib, deb == "PGDG", deb == "PIGSTY", ext.DebPg)
+		} else {
+			rows[2].MISS++
+		}
+	}
+	for _, ext := range cache.ReadyExtensions() {
+		add(stats.ExtensionStats, ext)
+		if ext.Lead && !ext.Contrib {
+			add(stats.PackageStats, ext)
+		}
+	}
+	return stats
 }
 
 func (g *ExtensionGenerator) categoryItems(leadOnly bool) []CategoryExtensions {
@@ -981,7 +952,7 @@ func (g *ExtensionGenerator) categoryItems(leadOnly bool) []CategoryExtensions {
 	for _, cat := range g.Cache.Categories {
 		entry := CategoryExtensions{Category: cat.Name}
 		for _, e := range g.Cache.CateExtMap[strings.ToUpper(cat.Name)] {
-			if !e.IsReady() || (leadOnly && !e.Lead) {
+			if !e.IsReady() || (leadOnly && (!e.Lead || e.Contrib)) {
 				continue
 			}
 			pkg := e.Pkg

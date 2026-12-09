@@ -61,61 +61,14 @@ func (g *CCListGenerator) GenerateExtensionList(outputPath string) error {
 		l.t("在 Pigsty 扩展目录中收录的 PostgreSQL 扩展列表", "PostgreSQL extensions available in the Pigsty Extension Catalog"),
 	))
 
-	allExts := g.Cache.ReadyExtensions()
-	pgVersions := g.Cache.PGVersions
-
-	var extAll, extPGDG, extPigsty, extContrib int
-	extPGCount := make(map[int]int)
-	var pkgAll, pkgPGDG, pkgPigsty int
-	pkgPGCount := make(map[int]int)
-
-	for _, ext := range allExts {
-		repo := ""
-		if ext.Repo.Valid {
-			repo = ext.Repo.String
-		}
-		if repo != "" {
-			extAll++
-			switch repo {
-			case "PGDG":
-				extPGDG++
-			case "PIGSTY":
-				extPigsty++
-			case "CONTRIB":
-				extContrib++
-			case "MIXED":
-				extPGDG++
-				extPigsty++
-			}
-			for _, pg := range ParsePGVersions(ext.PgVer) {
-				extPGCount[pg]++
-			}
-		}
-
-		if !ext.Lead || ext.Contrib {
-			continue
-		}
-		if repo != "" && repo != "CONTRIB" {
-			pkgAll++
-			switch repo {
-			case "PGDG":
-				pkgPGDG++
-			case "PIGSTY":
-				pkgPigsty++
-			case "MIXED":
-				pkgPGDG++
-				pkgPigsty++
-			}
-			for _, pg := range ParsePGVersions(ext.PgVer) {
-				pkgPGCount[pg]++
-			}
-		}
-	}
+	stats := g.Cache.catalogStats()
+	ext, pkg := stats.ExtensionStats[0], stats.PackageStats[0]
+	pgVersions := stats.PGVersions
 
 	b.WriteString(fmt.Sprintf(l.t(
-		"在 Pigsty 扩展目录中共有 **%d** 个 PostgreSQL 扩展可用，共计 **%d** 个扩展包。\n\n",
-		"There are **%d** PostgreSQL extensions available in the Pigsty Extension Catalog, in **%d** packages.\n\n",
-	), extAll, pkgAll))
+		"在 Pigsty 扩展目录中共有 **%d** 个 PostgreSQL 扩展可用，独立扩展包族共 **%d** 个（不含 contrib）。\n\n",
+		"There are **%d** PostgreSQL extensions in the Pigsty packaged catalog and **%d** independent package families, excluding contrib.\n\n",
+	), ext.Total, pkg.Total))
 
 	b.WriteString(l.t("| **分类** | **All** | **PGDG** | **PIGSTY** | **CONTRIB** | |", "| **Type** | **All** | **PGDG** | **PIGSTY** | **CONTRIB** | |"))
 	for _, pg := range pgVersions {
@@ -127,15 +80,15 @@ func (g *CCListGenerator) GenerateExtensionList(outputPath string) error {
 	}
 	b.WriteString("\n")
 
-	b.WriteString(fmt.Sprintf("| [**EXT**](/ext/list) | %d | %d | %d | %d | |", extAll, extPGDG, extPigsty, extContrib))
+	b.WriteString(fmt.Sprintf("| [**EXT**](/ext/list) | %d | %d | %d | %d | |", ext.Total, ext.PGDG, ext.PIGSTY, ext.CONTRIB))
 	for _, pg := range pgVersions {
-		b.WriteString(fmt.Sprintf(" %d |", extPGCount[pg]))
+		b.WriteString(fmt.Sprintf(" %d |", ext.PGCounts[pg]))
 	}
 	b.WriteString("\n")
 
-	b.WriteString(fmt.Sprintf("| [**PKG**](/ext/repo) | %d | %d | %d | %d | |", pkgAll, pkgPGDG, pkgPigsty, 0))
+	b.WriteString(fmt.Sprintf("| [**PKG**](/ext/repo) | %d | %d | %d | %d | |", pkg.Total, pkg.PGDG, pkg.PIGSTY, 0))
 	for _, pg := range pgVersions {
-		b.WriteString(fmt.Sprintf(" %d |", pkgPGCount[pg]))
+		b.WriteString(fmt.Sprintf(" %d |", pkg.PGCounts[pg]))
 	}
 	b.WriteString("\n{.ext-table}\n\n")
 
@@ -451,16 +404,16 @@ func (g *CCListGenerator) GenerateRepoList(outputPath string) error {
 
 	b.WriteString("\n--------\n\n")
 	b.WriteString(fmt.Sprintf(l.t(
-		"## PIGSTY 仓库 {#pigsty}\n\nPigsty 扩展仓库在 PGDG 仓库的基础上，额外提供了 %d 个扩展。\n\n",
-		"## PIGSTY Repository {#pigsty}\n\nPigsty extension repo provides %d additional extensions on top of PGDG.\n\n",
+		"## PIGSTY 仓库 {#pigsty}\n\n目录中有 %d 个扩展以 Pigsty 为主要软件包来源。\n\n",
+		"## PIGSTY Repository {#pigsty}\n\nPigsty is the principal package supplier for %d extensions.\n\n",
 	), len(pigstyExts)))
 	writeRepoExtTable(&b, l, pigstyExts)
 
 	if len(mixedExts) > 0 {
 		b.WriteString("\n--------\n\n")
 		b.WriteString(fmt.Sprintf(l.t(
-			"## 两者皆有 {#mixed}\n\n有一些扩展在 PIGSTY 和 PGDG 仓库中同时提供（%d 个）。\n\n",
-			"## Both {#mixed}\n\nSome extensions are available in both PIGSTY and PGDG repositories (%d).\n\n",
+			"## 两者皆有 {#mixed}\n\n%d 个扩展的主要供应方按包格式区分，详见下表。\n\n",
+			"## Both {#mixed}\n\nThese %d extensions have different principal suppliers for RPM and DEB, as listed below.\n\n",
 		), len(mixedExts)))
 		writeRepoExtTable(&b, l, mixedExts)
 	}
@@ -594,68 +547,31 @@ func (g *CCListGenerator) generatePlatformList(outputPath string, cfg *platformL
 	allExts := g.Cache.ReadyExtensions()
 	pgVersions := g.Cache.PGVersions
 
-	var extAll, extPGDG, extPigsty, extContrib int
-	extPGCount := make(map[int]int)
-	var pkgAll, pkgPGDG, pkgPigsty int
-	pkgPGCount := make(map[int]int)
+	stats := g.Cache.catalogStats()
+	side := 1
+	if cfg.Name == "DEB" {
+		side = 2
+	}
+	ext, pkg := stats.ExtensionStats[side], stats.PackageStats[side]
 	var exclusive, otherMissing int
-
-	for _, ext := range allExts {
-		repo := cfg.GetRepo(ext)
-		hasRepo := repo.Valid && repo.String != ""
-		otherRepo := cfg.GetOtherRepo(ext)
-		hasOther := otherRepo.Valid && otherRepo.String != ""
-
-		if hasRepo || ext.Contrib {
-			extAll++
-			if !ext.Contrib {
-				switch repo.String {
-				case "PGDG":
-					extPGDG++
-				case "PIGSTY":
-					extPigsty++
-				}
-			} else {
-				extContrib++
-			}
-			pgs := cfg.GetPG(ext)
-			if ext.Contrib && len(pgs) == 0 {
-				pgs = ext.PgVer
-			}
-			for _, pg := range ParsePGVersions(pgs) {
-				extPGCount[pg]++
-			}
-		}
-
-		if !ext.Lead {
+	for _, entry := range allExts {
+		if !entry.Lead || entry.Contrib {
 			continue
 		}
-		if hasRepo {
-			pkgAll++
-			switch repo.String {
-			case "PGDG":
-				pkgPGDG++
-			case "PIGSTY":
-				pkgPigsty++
-			}
-			for _, pg := range ParsePGVersions(cfg.GetPG(ext)) {
-				pkgPGCount[pg]++
-			}
+		hasSide := cfg.GetRepo(entry).String != ""
+		hasOther := cfg.GetOtherRepo(entry).String != ""
+		if hasSide && !hasOther {
+			exclusive++
 		}
-		if !ext.Contrib {
-			if hasRepo && !hasOther {
-				exclusive++
-			}
-			if hasOther && !hasRepo {
-				otherMissing++
-			}
+		if hasOther && !hasSide {
+			otherMissing++
 		}
 	}
 
 	b.WriteString(fmt.Sprintf(l.t(
-		"在 **%d** 个已打包扩展总目录中，%s 系统当前覆盖 **%d** 个 PostgreSQL 扩展，共计 **%d** 个扩展包。\n\n",
-		"Across the **%d** packaged extensions catalog, %s systems currently cover **%d** PostgreSQL extensions in **%d** packages.\n\n",
-	), len(allExts), cfg.OSDesc, extAll, pkgAll))
+		"在 **%d** 个已打包扩展总目录中，%s 系统当前覆盖 **%d** 个 PostgreSQL 扩展，独立扩展包族共 **%d** 个（不含 contrib）。\n\n",
+		"Of the **%d** packaged extensions, %s covers **%d**. The **%d** independent package families exclude contrib.\n\n",
+	), len(allExts), cfg.OSDesc, ext.Total, pkg.Total))
 	b.WriteString(fmt.Sprintf(l.t(
 		"其中 **%d** 个扩展包是 %s 独有，**%d** 个 %s 扩展包缺少对应的 %s 包。\n\n",
 		"**%d** packages are %s exclusive, **%d** %s packages are missing corresponding %s packages.\n\n",
@@ -672,15 +588,15 @@ func (g *CCListGenerator) generatePlatformList(outputPath string, cfg *platformL
 	}
 	b.WriteString("\n")
 
-	b.WriteString(fmt.Sprintf("| [**EXT**](%s) | %d | %d | %d | %d | |", extLink, extAll, extPGDG, extPigsty, extContrib))
+	b.WriteString(fmt.Sprintf("| [**EXT**](%s) | %d | %d | %d | %d | |", extLink, ext.Total, ext.PGDG, ext.PIGSTY, ext.CONTRIB))
 	for _, pg := range pgVersions {
-		b.WriteString(fmt.Sprintf(" %d |", extPGCount[pg]))
+		b.WriteString(fmt.Sprintf(" %d |", ext.PGCounts[pg]))
 	}
 	b.WriteString("\n")
 
-	b.WriteString(fmt.Sprintf("| [**PKG**](/ext/repo) | %d | %d | %d | %d | |", pkgAll, pkgPGDG, pkgPigsty, 0))
+	b.WriteString(fmt.Sprintf("| [**PKG**](/ext/repo) | %d | %d | %d | %d | |", pkg.Total, pkg.PGDG, pkg.PIGSTY, 0))
 	for _, pg := range pgVersions {
-		b.WriteString(fmt.Sprintf(" %d |", pkgPGCount[pg]))
+		b.WriteString(fmt.Sprintf(" %d |", pkg.PGCounts[pg]))
 	}
 	b.WriteString("\n{.ext-table}\n\n")
 
@@ -758,75 +674,8 @@ func (g *CCListGenerator) GenerateOverviewPage(outputPath string) error {
 	l := g.locale()
 	var b strings.Builder
 
-	type rowStats struct {
-		All, PGDG, PIGSTY, CONTRIB int
-		PGCounts                   map[int]int
-	}
-	allRow := rowStats{PGCounts: make(map[int]int)}
-	elRow := rowStats{PGCounts: make(map[int]int)}
-	debRow := rowStats{PGCounts: make(map[int]int)}
-
-	pgContains := func(slice []string, ver int) bool {
-		s := fmt.Sprintf("%d", ver)
-		for _, v := range slice {
-			if v == s {
-				return true
-			}
-		}
-		return false
-	}
-
-	for _, ext := range g.Cache.ReadyExtensions() {
-		repo := ""
-		if ext.Repo.Valid {
-			repo = ext.Repo.String
-		}
-		allRow.All++
-		switch repo {
-		case "PGDG":
-			allRow.PGDG++
-		case "PIGSTY":
-			allRow.PIGSTY++
-		case "MIXED":
-			allRow.PGDG++
-			allRow.PIGSTY++
-		case "CONTRIB":
-			allRow.CONTRIB++
-		}
-		for _, pg := range g.Cache.PGVersions {
-			if pgContains(ext.PgVer, pg) {
-				allRow.PGCounts[pg]++
-			}
-		}
-
-		addSide := func(row *rowStats, sideRepo sql.NullString, sidePG []string) {
-			hasSide := sideRepo.Valid && sideRepo.String != ""
-			if !hasSide && !ext.Contrib {
-				return
-			}
-			row.All++
-			if hasSide {
-				switch sideRepo.String {
-				case "PGDG":
-					row.PGDG++
-				case "PIGSTY":
-					row.PIGSTY++
-				}
-			}
-			if ext.Contrib {
-				row.CONTRIB++
-			}
-			for _, pg := range g.Cache.PGVersions {
-				if (hasSide && pgContains(sidePG, pg)) || (ext.Contrib && pgContains(ext.PgVer, pg)) {
-					row.PGCounts[pg]++
-				}
-			}
-		}
-		addSide(&elRow, ext.RpmRepo, ext.RpmPg)
-		addSide(&debRow, ext.DebRepo, ext.DebPg)
-	}
-
-	totalExts := allRow.All
+	rows := g.Cache.catalogStats().ExtensionStats
+	totalExts := rows[0].Total
 
 	type cateInfo struct{ Name, Pkgs string }
 	var cateInfos []cateInfo
@@ -849,8 +698,8 @@ func (g *CCListGenerator) GenerateOverviewPage(outputPath string) error {
 		}
 	}
 
-	writeStatsRow := func(label string, r rowStats) {
-		b.WriteString(fmt.Sprintf("| **%s** | %d | %d | %d | %d | |", label, r.All, r.PGDG, r.PIGSTY, r.CONTRIB))
+	writeStatsRow := func(label string, r StatsRow) {
+		b.WriteString(fmt.Sprintf("| **%s** | %d | %d | %d | %d | |", label, r.Total, r.PGDG, r.PIGSTY, r.CONTRIB))
 		for _, pg := range g.Cache.PGVersions {
 			b.WriteString(fmt.Sprintf(" %d |", r.PGCounts[pg]))
 		}
@@ -940,14 +789,14 @@ Everything can be solved with PostgreSQL! Check out our blog post: [**PostgreSQL
 		b.WriteString(":------:|")
 	}
 	b.WriteString("\n")
-	writeStatsRow("ALL", allRow)
-	writeStatsRow("EL", elRow)
-	writeStatsRow("Debian", debRow)
+	for _, row := range rows {
+		writeStatsRow(row.Title, row)
+	}
 	b.WriteString("{.ext-table}\n\n")
 	b.WriteString(fmt.Sprintf(l.t(
-		"> **%d** 是已打包扩展总目录口径；EL、Debian/Ubuntu 及各 PostgreSQL 大版本行展示对应平台的实际覆盖数，因此可能少于 %d。\n>\n> 详见：[扩展列表](/ext/list)，[RPM 列表](/ext/rpm)，[DEB 列表](/ext/deb)，[归属仓库](/ext/repo)\n\n",
-		"> **%d** is the packaged catalog total; EL, Debian/Ubuntu, and per-major PostgreSQL rows show actual platform coverage and may be smaller than %d.\n>\n> See: [Extension List](/ext/list), [RPM List](/ext/rpm), [DEB List](/ext/deb), [Repository](/ext/repo)\n\n",
-	), totalExts, totalExts))
+		"> **%d** 是已打包扩展总目录口径。EL、Debian/Ubuntu 和各 PG 大版本按目录中的支持范围统计。ALL 行分别统计至少一种包格式由 PGDG 或 PIGSTY 主要供应的扩展，两列可以重叠。\n>\n> 详见：[扩展列表](/ext/list)，[RPM 列表](/ext/rpm)，[DEB 列表](/ext/deb)，[归属仓库](/ext/repo)\n\n",
+		"> **%d** is the packaged catalog total. The platform rows and PostgreSQL columns show catalogued support. The PGDG and PIGSTY columns in the ALL row count each supplier across both package formats and can overlap.\n>\n> See: [Extension List](/ext/list), [RPM List](/ext/rpm), [DEB List](/ext/deb), [Repository](/ext/repo)\n\n",
+	), totalExts))
 
 	b.WriteString(l.t("--------\n\n## 扩展分类\n\n\n| **分类** | **扩展包** |\n", "--------\n\n## Extension Categories\n\n\n| **Type** | **Package** |\n"))
 	b.WriteString("|:--|:--|\n")
