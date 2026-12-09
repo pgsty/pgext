@@ -69,3 +69,4 @@ bin/*
 !bin/test_rebuild_manifest.py
 
 _vendor/
+docs/
