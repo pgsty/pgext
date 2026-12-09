@@ -295,7 +295,7 @@ func TestRPMPreviewUsesCurrentSingleSourceSpec(t *testing.T) {
 	if got := e.sourceNames(j, []byte(spec)); !slices.Equal(got, []string{"pgrdf-0.6.44.tar.gz"}) {
 		t.Fatal(got)
 	}
-	if got := simpleRPMArchive([]byte(spec + "Source1: extra.tar.gz\n")); got != "" {
+	if got := previewRPMArchives([]byte(spec + "Source1: extra.tar.gz\n")); !slices.Equal(got, []string{"pgrdf-0.6.44.tar.gz", "extra.tar.gz"}) {
 		t.Fatal(got)
 	}
 }

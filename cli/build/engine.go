@@ -23,16 +23,21 @@ type Options struct {
 }
 
 type Job struct {
-	Package          string     `json:"package"`
-	Requested        []string   `json:"requested"`
-	PG               []int      `json:"pg,omitempty"`
-	Recipe           string     `json:"recipe,omitempty"`
-	RecipeSHA256     string     `json:"recipe_sha256,omitempty"`
-	RecipeTreeSHA256 string     `json:"recipe_tree_sha256,omitempty"`
-	Sources          []string   `json:"sources"`
-	Stages           []string   `json:"stages"`
-	Extension        *Extension `json:"-"`
-	standaloneBuild  bool       // the recipe builds PostgreSQL itself without an installed pg_config
+	Package          string            `json:"package"`
+	Requested        []string          `json:"requested"`
+	PG               []int             `json:"pg,omitempty"`
+	Recipe           string            `json:"recipe,omitempty"`
+	RecipeSHA256     string            `json:"recipe_sha256,omitempty"`
+	RecipeTreeSHA256 string            `json:"recipe_tree_sha256,omitempty"`
+	Sources          []string          `json:"sources"`
+	Stages           []string          `json:"stages"`
+	Extension        *Extension        `json:"-"`
+	Component        string            `json:"component,omitempty"`
+	InputsByPG       map[int][]string  `json:"inputs_by_pg,omitempty"`
+	RecipeInputs     map[string]File   `json:"recipe_inputs,omitempty"`
+	InputSHA256      map[string]string `json:"input_sha256,omitempty"`
+	controls         []string
+	standaloneBuild  bool // the recipe builds PostgreSQL itself without an installed pg_config
 }
 type Plan struct {
 	Action   string   `json:"action"`
@@ -168,15 +173,21 @@ func (e *Engine) Prepare(action string, names []string) (*Plan, error) {
 		if err != nil {
 			return nil, err
 		}
-		if previous := seen[j.Package]; previous != nil {
+		key := fmt.Sprintf("%s/%v", j.Package, j.PG)
+		if previous := seen[key]; previous != nil {
 			previous.Requested = append(previous.Requested, name)
+			previous.controls = unique(append(previous.controls, j.controls...))
 			continue
 		}
 		j.Stages = stages
 		if e.Platform.Family == "rpm" {
 			j.Recipe = filepath.Join(e.Options.SpecDir, "SPECS", j.Package+".spec")
 		} else {
-			j.Recipe = filepath.Join(e.Options.SpecDir, j.Package, "Makefile")
+			dir := j.Package
+			if j.Component != "" {
+				dir = "mimus"
+			}
+			j.Recipe = filepath.Join(e.Options.SpecDir, dir, "Makefile")
 		}
 		raw, err := os.ReadFile(j.Recipe)
 		if err != nil {
@@ -209,6 +220,9 @@ func (e *Engine) Prepare(action string, names []string) (*Plan, error) {
 			}
 		}
 		j.Sources = e.sourceNames(j, raw)
+		if err := e.recipeInputs(j, raw); err != nil {
+			return nil, fmt.Errorf("%s inputs: %w", name, err)
+		}
 		if action == "get" && len(j.Sources) == 0 && j.Recipe == "" {
 			return nil, fmt.Errorf("no source declared for %s", name)
 		}
@@ -217,7 +231,7 @@ func (e *Engine) Prepare(action string, names []string) (*Plan, error) {
 				return nil, fmt.Errorf("unsafe source filename %q", s)
 			}
 		}
-		seen[j.Package] = j
+		seen[key] = j
 		p.Jobs = append(p.Jobs, j)
 	}
 	return p, nil
@@ -244,6 +258,21 @@ func (e *Engine) resolveJob(name string) (*Job, error) {
 			j.Package = j.Extension.nativeRecipe(e.Platform.Family)
 		}
 	}
+	var pinned int
+	if base, major, ok := kernelAlias(name); ok {
+		j.Package, pinned = base, major
+	}
+	if name == "mimus" || name == "mimus-19" || strings.HasPrefix(name, "mimus-") {
+		j.Component = strings.TrimPrefix(strings.TrimPrefix(name, "mimus-"), "19-")
+		if name == "mimus" || name == "mimus-19" {
+			j.Component = "kernel"
+		}
+		if j.Component == "kernel" {
+			j.Package = "mimus"
+		} else {
+			j.Package = "mimus-" + j.Component
+		}
+	}
 	var supported []int
 	switch j.Package {
 	case openHaloPackage:
@@ -256,6 +285,12 @@ func (e *Engine) resolveJob(name string) (*Job, error) {
 		supported = []int{18, 19, 17, 16, 15}
 	case "polardb":
 		supported = []int{17}
+	case "babelfish":
+		supported = []int{17, 18, 19}
+	case "orioledb":
+		supported = []int{18, 17, 16}
+	case "ivorysql-contrib":
+		supported = []int{18}
 	case "pgtde":
 		supported = []int{18, 19}
 	case "libpgfeutils15", "libpgfeutils16", "libpgfeutils17", "libpgfeutils18":
@@ -269,11 +304,33 @@ func (e *Engine) resolveJob(name string) (*Job, error) {
 		if openHaloVersionedName.MatchString(j.Package) {
 			return nil, fmt.Errorf("unsupported OpenHalo target %q, use openhalo-19", j.Package)
 		}
-		return j, nil
+		if j.Component == "" {
+			return j, nil
+		}
+		supported = []int{19}
 	}
 	majors, err := ParsePG(e.Options.PG)
 	if err != nil {
 		return nil, err
+	}
+	if pinned != 0 {
+		if len(majors) > 0 && (len(majors) != 1 || majors[0] != pinned) {
+			return nil, fmt.Errorf("%s requires PG%d", name, pinned)
+		}
+		majors = []int{pinned}
+	}
+	member := e.Catalog.Extensions[name]
+	if member == nil {
+		member = e.Catalog.kernelAliases[name]
+	}
+	if member != nil && j.Package != openHaloPackage && name != j.Package && member.PG != nil {
+		supported = slices.DeleteFunc(slices.Clone(supported), func(pg int) bool { return !slices.Contains(member.PG, pg) })
+		if len(supported) == 0 {
+			return nil, fmt.Errorf("%s is unavailable in the supported kernel versions", name)
+		}
+	}
+	if member != nil && member.NeedDDL {
+		j.controls = []string{name}
 	}
 	if len(majors) == 0 {
 		majors = supported[:1] // the native recipe's default kernel
@@ -397,11 +454,12 @@ func (e *Engine) Run(ctx context.Context, p *Plan) (r *Result, runErr error) {
 				}
 			}
 			start := time.Now()
-			s := StageResult{Package: j.Package, Stage: stage, Log: filepath.Join(run, j.Package+"-"+stage+".log")}
-			log, logErr := os.Create(s.Log)
+			s := StageResult{Package: j.Package, Stage: stage}
+			log, logErr := os.CreateTemp(run, j.Package+"-"+stage+"-*.log")
 			if logErr != nil {
 				return r, logErr
 			}
+			s.Log = log.Name()
 			w := io.MultiWriter(e.Err, log)
 			fmt.Fprintf(w, "pgext %s %s: %s PG%v\n", p.Action, j.Package, stage, j.PG)
 			switch stage {

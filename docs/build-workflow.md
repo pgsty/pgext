@@ -198,6 +198,26 @@ On RPM and DEB builders, `pgext pkg openhalo-19` builds `openhalodb-19`.
 The names `openhalo`, `openhalodb`, `openhalo19`, and `aux_mysql` select the
 same recipe. An explicit `--pg` must select 19.
 
+Versioned kernel names pin the requested PostgreSQL major. For example,
+`pgext pkg babelfish-19` selects the PG19 Babelfish sources, while
+`pgext pkg orioledb-18` selects the PG18 patch set. A bundled extension
+name also checks that member's supported majors. The payload check looks for
+the private server executable and each requested member's control file.
+
+```bash
+pgext pkg pgtde --pg 18,19
+pgext pkg ivorysql-18-contrib
+pgext pkg mimus-19
+pgext pkg mimus-19-vector
+```
+
+Mimus components target the private PG19 SDK. The component recipe requires
+the matching kernel package revision. Percona selects the source manifest for
+the target major and OS, including the PG18 variant on EL8. Mimus uses the
+component entries from its source lock. Plans expose these checksums and any
+inputs supplied by the local recipe. Both download and build staging validate
+the locked inputs.
+
 Source-only `get` prepares all declared source variants without requiring
 PostgreSQL development tools to be installed first.
 DEB recipe inputs include auxiliary wheels, source descriptors, headers and
@@ -221,9 +241,8 @@ catalog's initial source list.
 `--mirror` reverses the preference and `--source-url` selects another base
 URL. Downloads are atomic, cached inputs are reused, and `--force` refreshes
 them. Supply `--checksums` to get/pkg/mak for a JSON object mapping every
-source filename to its SHA256. Missing or mismatched entries fail; without
-this option hashes are recorded for provenance, not checked against an
-independent trusted manifest. Exact source names and native package versions
+source filename to its SHA256. Missing or mismatched entries fail. Recipes that supply their own locks
+always enforce them. For other inputs, pgext records the observed digests. Exact source names and native package versions
 are retained independently of normalized catalog versions.
 
 DEB builds bind source tarball variables to the checked copies in the isolated

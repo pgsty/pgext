@@ -21,6 +21,7 @@ import (
 
 type Extension struct {
 	Name, Package, Lead, Source, RPM, DEB string
+	NeedDDL                               bool
 	PG                                    []int
 }
 
@@ -134,7 +135,7 @@ func parseCatalog(b []byte, kernelComponents bool) (*Catalog, error) {
 		if kernelComponents && (get("packaged") != "f" || !db.IsPolarDBBundle(get("kernel"), get("rpm_pkg"), get("deb_pkg"))) {
 			continue
 		}
-		e := &Extension{Name: get("name"), Package: get("pkg"), Lead: get("lead_ext"), Source: get(source), RPM: get("rpm_pkg"), DEB: get("deb_pkg")}
+		e := &Extension{NeedDDL: get("need_ddl") == "t", Name: get("name"), Package: get("pkg"), Lead: get("lead_ext"), Source: get(source), RPM: get("rpm_pkg"), DEB: get("deb_pkg")}
 		if !safeName(e.Name) || !safeName(e.Package) {
 			return nil, fmt.Errorf("row %d: invalid extension/package name", line)
 		}

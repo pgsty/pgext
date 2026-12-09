@@ -44,7 +44,12 @@ func (e *Engine) verify(ctx context.Context, j *Job, pg int, recipe, out string,
 	if len(paths) == 0 {
 		return nil, fmt.Errorf("build produced no packages")
 	}
-	expected, err := e.expectedPackages(ctx, pg, recipe)
+	var expected map[string]string
+	if j.Component != "" && e.Platform.Family == "deb" {
+		expected, err = e.mimusPackages(ctx, j, recipe)
+	} else {
+		expected, err = e.expectedPackages(ctx, pg, recipe)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -88,8 +93,16 @@ func (e *Engine) verify(ctx context.Context, j *Job, pg int, recipe, out string,
 			return nil, fmt.Errorf("duplicate binary package %s", a.Package)
 		}
 		version, ok := expected[a.Package]
-		if !ok && strings.HasSuffix(a.Package, "-dbgsym") {
-			version, ok = expected[strings.TrimSuffix(a.Package, "-dbgsym")]
+		if !ok && !e.Options.NoDebug {
+			// Some native tools list only the parent in the source metadata.
+			// Its generated symbol package must carry exactly the parent's EVR.
+			suffix := "-dbgsym"
+			if e.Platform.Family == "rpm" {
+				suffix = "-debuginfo"
+			}
+			if parent, symbol := strings.CutSuffix(a.Package, suffix); symbol {
+				version, ok = expected[parent]
+			}
 		}
 		if !ok {
 			return nil, fmt.Errorf("unexpected binary package %s", a.Package)
@@ -123,11 +136,15 @@ func (e *Engine) verify(ctx context.Context, j *Job, pg int, recipe, out string,
 	}
 	defer os.Remove(script)
 	args := []string{"bash", script, e.Platform.Family, out, strconv.FormatBool(e.Options.NoDebug)}
+	if prefix := j.kernelPrefix(pg); prefix != "" {
+		args = append(args, prefix)
+		args = append(args, j.controls...)
+	}
 	if err := e.Exec.Run(ctx, Command{Args: args}, w); err != nil {
 		return nil, err
 	}
 	// Check the existing RPM LLVM policy only when this recipe declares it.
-	if e.Platform.Family == "rpm" && pg > 0 && j.Extension != nil {
+	if e.Platform.Family == "rpm" && pg > 0 && j.Extension != nil && j.kernelPrefix(pg) == "" {
 		b, err := os.ReadFile(recipe)
 		if err != nil {
 			return nil, err
@@ -191,42 +208,10 @@ func (e *Engine) expectedPackages(ctx context.Context, pg int, recipe string) (m
 			expected[parts[0]] = parts[1]
 		}
 	} else {
-		var controls []string
-		// Native recipes place generated packaging in build/debian,
-		// build-18/build/debian, build/columnar/debian, or an isolated SRC_DIR.
-		unit := filepath.Dir(filepath.Dir(recipe))
-		err := filepath.WalkDir(unit, func(path string, d os.DirEntry, err error) error {
-			if err != nil {
-				return err
-			}
-			if d.IsDir() {
-				if d.Name() == "target" || d.Name() == ".git" || d.Name() == "SOURCES" {
-					return filepath.SkipDir
-				}
-				return nil
-			}
-			if d.Name() == "control" && filepath.Base(filepath.Dir(path)) == "debian" && path != filepath.Join(recipe, "debian", "control") {
-				if _, err := os.Stat(filepath.Join(filepath.Dir(path), "changelog")); err == nil {
-					controls = append(controls, path)
-				}
-			}
-			return nil
-		})
+		control, err := generatedDebControl(recipe, pg)
 		if err != nil {
 			return nil, err
 		}
-		if len(controls) == 0 {
-			if p := filepath.Join(recipe, "debian", "control"); fileExists(p) {
-				controls = append(controls, p)
-			}
-		}
-		if len(controls) == 0 {
-			return nil, fmt.Errorf("no generated Debian control in %s", recipe)
-		}
-		if len(controls) > 1 {
-			return nil, fmt.Errorf("ambiguous generated Debian controls: %v", controls)
-		}
-		control := controls[0]
 		version, err := e.Exec.Capture(ctx, Command{Args: []string{"dpkg-parsechangelog", "-l" + filepath.Join(filepath.Dir(control), "changelog"), "-SVersion"}})
 		if err != nil {
 			return nil, err
@@ -247,4 +232,111 @@ func (e *Engine) expectedPackages(ctx context.Context, pg int, recipe string) (m
 		return nil, fmt.Errorf("recipe declares no binary packages")
 	}
 	return expected, nil
+}
+
+func generatedDebControl(recipe string, pg int) (string, error) {
+	// Kernel source trees can contain unrelated packaging under contrib/.
+	// Use the same packaging directory as the native build command.
+	var dir string
+	switch filepath.Base(recipe) {
+	case "babelfish":
+		dir = "build/buildsrc"
+	case "polardb":
+		dir = "build-postgres/package"
+	case "pgtde":
+		dir = "build"
+		if pg != 18 {
+			dir = fmt.Sprintf("build-%d", pg)
+		}
+	case "pgedge", "ivorysql", "ivorysql-contrib", "orioledb", openHaloPackage:
+		dir = "build"
+	}
+	if dir != "" {
+		return filepath.Join(recipe, dir, "debian", "control"), nil
+	}
+	var controls []string
+	// Native recipes place generated packaging in build/debian,
+	// build-18/build/debian, build/columnar/debian, or an isolated SRC_DIR.
+	unit := filepath.Dir(filepath.Dir(recipe))
+	err := filepath.WalkDir(unit, func(path string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			if d.Name() == "target" || d.Name() == ".git" || d.Name() == "SOURCES" {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if d.Name() == "control" && filepath.Base(filepath.Dir(path)) == "debian" && path != filepath.Join(recipe, "debian", "control") {
+			if _, err := os.Stat(filepath.Join(filepath.Dir(path), "changelog")); err == nil {
+				controls = append(controls, path)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return "", err
+	}
+	if len(controls) == 0 {
+		if p := filepath.Join(recipe, "debian", "control"); fileExists(p) {
+			controls = append(controls, p)
+		}
+	}
+	if len(controls) == 0 {
+		return "", fmt.Errorf("no generated Debian control in %s", recipe)
+	}
+	if len(controls) > 1 {
+		return "", fmt.Errorf("ambiguous generated Debian controls: %v", controls)
+	}
+	return controls[0], nil
+}
+
+func (e *Engine) debKernelVersion(ctx context.Context, recipe string) (string, error) {
+	out, err := e.Exec.Capture(ctx, Command{Args: []string{"dpkg-parsechangelog", "-l" + filepath.Join(recipe, "debian", "changelog"), "-SVersion"}})
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(out) + "~" + e.Platform.Codename, nil
+}
+
+// The native Mimus builder removes its temporary generated Debian tree.
+func (e *Engine) mimusPackages(ctx context.Context, j *Job, recipe string) (map[string]string, error) {
+	version, err := e.debKernelVersion(ctx, recipe)
+	if err != nil {
+		return nil, err
+	}
+	control := filepath.Join(recipe, "debian", "control")
+	if j.Component != "kernel" {
+		data, err := os.ReadFile(filepath.Join(recipe, "components", "versions"))
+		if err != nil {
+			return nil, err
+		}
+		var componentVersion string
+		for _, line := range strings.Split(string(data), "\n") {
+			fields := strings.Fields(line)
+			if len(fields) == 3 && fields[0] == j.Component {
+				componentVersion = fields[1]
+				break
+			}
+		}
+		idx := strings.LastIndex(version, "-")
+		if idx < 0 || componentVersion == "" {
+			return nil, fmt.Errorf("missing Mimus revision or component version for %s", j.Component)
+		}
+		version = componentVersion + version[idx:]
+		control = filepath.Join(recipe, "components", j.Component+".control")
+	}
+	data, err := os.ReadFile(control)
+	if err != nil {
+		return nil, err
+	}
+	result := map[string]string{}
+	for _, m := range debControlPkgPattern.FindAllStringSubmatch(string(data), -1) {
+		result[m[1]] = version
+	}
+	if len(result) == 0 {
+		return nil, fmt.Errorf("no packages declared in %s", control)
+	}
+	return result, nil
 }

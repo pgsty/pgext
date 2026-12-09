@@ -147,10 +147,20 @@ func (e *Engine) dep(ctx context.Context, j *Job, w io.Writer) error {
 	if os.IsNotExist(err) {
 		b, err = os.ReadFile(filepath.Join(dir, "control"))
 	}
+	if j.Component != "" && j.Component != "kernel" {
+		b, err = os.ReadFile(filepath.Join(filepath.Dir(dir), "components", j.Component+".control"))
+	}
 	if err != nil {
 		return err
 	}
 	deps := buildDepends(string(b))
+	if strings.Contains(deps, "@KERNEL_VERSION@") {
+		v, err := e.debKernelVersion(ctx, filepath.Dir(dir))
+		if err != nil {
+			return err
+		}
+		deps = strings.ReplaceAll(deps, "@KERNEL_VERSION@", v)
+	}
 	if deps == "" {
 		return fmt.Errorf("no Build-Depends in %s", dir)
 	}
@@ -173,6 +183,7 @@ func (e *Engine) dep(ctx context.Context, j *Job, w io.Writer) error {
 	for _, pg := range pgs {
 		d := strings.ReplaceAll(deps, "PGVERSION", strconv.Itoa(pg))
 		d = strings.ReplaceAll(d, "$v", strconv.Itoa(pg))
+		d = strings.ReplaceAll(d, "@PG_MAJOR@", strconv.Itoa(pg))
 		// Let APT resolve version constraints, alternatives and architecture
 		// restrictions rather than stripping them into a lossy package list.
 		if err := e.Exec.Run(ctx, Command{Args: []string{"apt-get", "satisfy", "-y", "--no-install-recommends", d}, Root: true, Env: []string{"DEBIAN_FRONTEND=noninteractive"}}, w); err != nil {
@@ -326,7 +337,7 @@ func (e *Engine) makeRPM(ctx context.Context, j *Job, pg int, unit, out string, 
 		args = append(args, "--define", fmt.Sprintf("pgmajorversion %d", pg))
 	}
 	if e.Options.Jobs > 0 {
-		args = append(args, "--define", fmt.Sprintf("_smp_mflags -j%d", e.Options.Jobs))
+		args = append(args, "--define", fmt.Sprintf("_smp_mflags -j%d", e.Options.Jobs), "--define", fmt.Sprintf("_smp_build_ncpus %d", e.Options.Jobs))
 	}
 	if e.Options.NoDebug {
 		args = append(args, "--define", "debug_package %{nil}")
@@ -344,7 +355,7 @@ func (e *Engine) makeRPM(ctx context.Context, j *Job, pg int, unit, out string, 
 		if err != nil {
 			return spec, err
 		}
-		from := filepath.Join(e.Options.Root, "src", name)
+		from := e.inputPath(j, name)
 		if strings.HasPrefix(kind, "Patch") {
 			from = filepath.Join(root, "SPECS", "patches", name)
 		}
@@ -353,7 +364,7 @@ func (e *Engine) makeRPM(ctx context.Context, j *Job, pg int, unit, out string, 
 			return spec, err
 		}
 		if !strings.HasPrefix(kind, "Patch") {
-			if err := e.checkSource(staged); err != nil {
+			if err := e.checkJobSource(j, name, staged); err != nil {
 				return spec, err
 			}
 		}
@@ -377,13 +388,17 @@ func (e *Engine) makeDEB(ctx context.Context, j *Job, pg int, unit, out string, 
 	if err := os.MkdirAll(filepath.Join(root, "SOURCES"), 0755); err != nil {
 		return recipe, err
 	}
-	for _, name := range j.Sources {
-		from := filepath.Join(e.Options.Root, "src", name)
+	names := j.Sources
+	if selected, ok := j.InputsByPG[pg]; ok {
+		names = selected
+	}
+	for _, name := range names {
+		from := e.inputPath(j, name)
 		staged := filepath.Join(root, "SOURCES", name)
 		if err := copyFile(from, staged, 0644); err != nil {
 			return recipe, fmt.Errorf("stage source %s (run pgext get first): %w", name, err)
 		}
-		if err := e.checkSource(staged); err != nil {
+		if err := e.checkJobSource(j, name, staged); err != nil {
 			return recipe, err
 		}
 	}
@@ -423,6 +438,9 @@ func (e *Engine) makeDEB(ctx context.Context, j *Job, pg int, unit, out string, 
 		archive := strings.Replace(m[1], "SOURCE_", "", 1)
 		args = append(args, m[1]+"="+sourceDir+"/$("+archive+")")
 	}
+	if j.Component != "" {
+		args = append(args, "COMPONENT="+j.Component, "MIMUS_INPUT="+sourceDir)
+	}
 	if j.Package == "documentdb" {
 		for _, source := range documentDBSources {
 			env = append(env, source.env+"="+filepath.Join(sourceDir, source.name))
@@ -444,7 +462,7 @@ func (e *Engine) makeDEB(ctx context.Context, j *Job, pg int, unit, out string, 
 				return recipe, err
 			}
 		}
-		if makeHasTarget(text, "build"+v) {
+		if !j.standaloneBuild && makeHasTarget(text, "build"+v) {
 			if makeHasTarget(text, "pre") {
 				args = append(args, "pre")
 			}
@@ -519,6 +537,22 @@ func withoutRecipeInstalls(content string) string {
 		}
 	}
 	return strings.Join(lines, "\n")
+}
+
+func (e *Engine) inputPath(j *Job, name string) string {
+	if local, ok := j.RecipeInputs[name]; ok {
+		return local.Path
+	}
+	return filepath.Join(e.Options.Root, "src", name)
+}
+
+func (e *Engine) checkJobSource(j *Job, name, path string) error {
+	if j.InputSHA256[name] != "" || j.RecipeInputs[name].SHA256 != "" {
+		if err := j.verifyInput(name, path, ""); err != nil {
+			return err
+		}
+	}
+	return e.checkSource(path)
 }
 
 func (e *Engine) checkSource(path string) error {

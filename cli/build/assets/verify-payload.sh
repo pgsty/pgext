@@ -24,6 +24,25 @@ while IFS= read -r -d '' package; do
     fi
     roots[$name]=$root
 done < <(find "$output" -type f \( -name '*.rpm' -o -name '*.deb' -o -name '*.ddeb' \) -print0)
+if [[ $# -ge 4 ]]; then
+    prefix=$4
+    shift 4
+    kernel_root=
+    for root in "${roots[@]}"; do
+        if [[ -x "$root$prefix/bin/postgres" ]]; then kernel_root=$root; break; fi
+    done
+    [[ -n $kernel_root ]] || die "missing kernel executable under $prefix"
+    for ext in "$@"; do
+        control=
+        for root in "${roots[@]}"; do
+            [[ -d "$root$prefix" ]] || continue
+            control=$(find "$root$prefix" -path "*/extension/$ext.control" -type f -print -quit)
+            [[ -z $control ]] || break
+        done
+        [[ -n $control ]] || die "kernel lacks requested extension $ext"
+    done
+fi
+declare -A debug_files=() indexed=()
 for name in "${!roots[@]}"; do
     root=${roots[$name]}
     [[ -n $(find "$root" -type f -size +0c -print -quit) ]] || die "empty payload: $name"
@@ -53,14 +72,21 @@ for name in "${!roots[@]}"; do
         fi
         [[ ${#candidates[@]} -gt 0 ]] || die "missing debug package for $name"
         matched=false
-        while IFS= read -r -d '' debug; do
-            debug_id=$(readelf -n "$debug" 2>/dev/null | sed -n 's/.*Build ID:[[:space:]]*//p') || continue
-            [[ $debug_id == "$id" ]] || continue
+        for candidate in "${candidates[@]}"; do
+            if [[ -z ${indexed[$candidate]+x} ]]; then
+                while IFS= read -r -d '' debug; do
+                    debug_id=$(readelf -n "$debug" 2>/dev/null | sed -n 's/.*Build ID:[[:space:]]*//p') || continue
+                    [[ -z $debug_id ]] || debug_files["$candidate/$debug_id"]=$debug
+                done < <(find "$candidate" -type f -name '*.debug' -print0)
+                indexed[$candidate]=1
+            fi
+            debug=${debug_files["$candidate/$id"]:-}
+            [[ -n $debug ]] || continue
             sections=$(readelf -SW "$debug")
             [[ $sections == *'.debug_info'* ]] || die "debug package has no DWARF: $debug"
             matched=true
             break
-        done < <(find "${candidates[@]}" -type f -name '*.debug' -print0)
+        done
         [[ $matched == true ]] || die "no matching DWARF for $name Build ID $id"
     done < <(find "$root" -type f -size +0c -print0)
     if [[ $family == rpm && $native -gt 0 && $no_debug == false ]]; then

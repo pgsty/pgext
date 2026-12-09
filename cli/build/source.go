@@ -35,7 +35,7 @@ var (
 
 func (e *Engine) sourceNames(j *Job, recipe []byte) []string {
 	var sources []string
-	if j.Package == "pgedge" || j.Package == "ivorysql" {
+	if j.Package == "pgedge" || j.Package == "ivorysql" || j.Package == "babelfish" || j.Package == "orioledb" {
 		for _, pg := range j.PG {
 			sources = append(sources, SpecialSourceMapping[fmt.Sprintf("%s-%d", j.Package, pg)]...)
 		}
@@ -46,7 +46,7 @@ func (e *Engine) sourceNames(j *Job, recipe []byte) []string {
 	}
 	// These Debian recipes select component tuples in versions.mk or recursive
 	// make calls. A single literal archive is only part of the build input.
-	if j.Extension != nil && (j.Package == "pgtde" || j.Package == "babelfish") && j.Extension.Source != "" {
+	if j.Extension != nil && j.Package == "pgtde" && j.Extension.Source != "" {
 		return strings.Fields(j.Extension.Source)
 	}
 	// Literal recipe tarballs include per-major inputs, e.g. Citus PG15.
@@ -54,9 +54,7 @@ func (e *Engine) sourceNames(j *Job, recipe []byte) []string {
 		sources = recipeSources(string(recipe))
 	}
 	if e.Platform.Family == "rpm" {
-		if archive := simpleRPMArchive(recipe); archive != "" {
-			sources = []string{archive}
-		}
+		sources = previewRPMArchives(recipe)
 	}
 	if len(sources) == 0 && j.Extension != nil {
 		sources = strings.Fields(j.Extension.Source)
@@ -75,34 +73,53 @@ func (e *Engine) sourceNames(j *Job, recipe []byte) []string {
 	return unique(sources)
 }
 
-// Preview an unambiguous single-source spec on any host. Conditional and
-// multi-source specs keep their catalog bundle until get runs native rpmspec.
-func simpleRPMArchive(recipe []byte) string {
-	lines := rpmSourceLines.FindAllSubmatch(recipe, -1)
-	if len(lines) != 1 {
-		return ""
-	}
-	source := string(lines[0][1])
-	for _, macro := range []struct {
-		name string
-		line *regexp.Regexp
-	}{{"%{sname}", rpmSourceNameLine}, {"%{version}", rpmVersionLine}} {
-		if strings.Contains(source, macro.name) {
-			matches := macro.line.FindAllSubmatch(recipe, -1)
-			if len(matches) != 1 {
-				return ""
-			}
-			source = strings.ReplaceAll(source, macro.name, string(matches[0][1]))
+// A host without rpmspec can preview literal inputs and unambiguous macros.
+// Leave conditional sources to native expansion with the selected platform.
+func previewRPMArchives(recipe []byte) []string {
+	depth := 0
+	var names []string
+	for line := range strings.SplitSeq(string(recipe), "\n") {
+		line = strings.TrimSpace(line)
+		if strings.HasPrefix(line, "%if") {
+			depth++
+			continue
 		}
+		if strings.HasPrefix(line, "%endif") {
+			depth--
+			continue
+		}
+		match := rpmSourceLines.FindStringSubmatch(line)
+		if match == nil {
+			continue
+		}
+		if depth != 0 {
+			return nil
+		}
+		source := match[1]
+		for _, macro := range []struct {
+			name string
+			line *regexp.Regexp
+		}{
+			{"%{sname}", rpmSourceNameLine}, {"%{version}", rpmVersionLine},
+		} {
+			if strings.Contains(source, macro.name) {
+				matches := macro.line.FindAllSubmatch(recipe, -1)
+				if len(matches) != 1 {
+					return nil
+				}
+				source = strings.ReplaceAll(source, macro.name, string(matches[0][1]))
+			}
+		}
+		if strings.Contains(source, "%") {
+			return nil
+		}
+		name, err := rpmSourceName(source)
+		if err != nil {
+			return nil
+		}
+		names = append(names, name)
 	}
-	if strings.Contains(source, "%") {
-		return ""
-	}
-	name, err := rpmSourceName(source)
-	if err != nil {
-		return ""
-	}
-	return name
+	return unique(names)
 }
 
 // Expand simple recipe constants without executing Makefile shell functions.
@@ -273,7 +290,21 @@ func (e *Engine) get(ctx context.Context, j *Job, r *Result, w io.Writer) error 
 		if e.Options.Checksums != "" && sums[name] == "" {
 			return fmt.Errorf("checksum manifest lacks %s", name)
 		}
-		f, err := Download(ctx, e.sourceBases(), name, filepath.Join(e.Options.Root, "src", name), sums[name], e.Options.Force, w)
+		expected := sums[name]
+		if locked := j.InputSHA256[name]; locked != "" {
+			if expected != "" && expected != locked {
+				return fmt.Errorf("checksum manifest conflicts with recipe for %s", name)
+			}
+			expected = locked
+		}
+		if f, ok := j.RecipeInputs[name]; ok {
+			if err := j.verifyInput(name, f.Path, expected); err != nil {
+				return err
+			}
+			r.Sources = append(r.Sources, f)
+			continue
+		}
+		f, err := Download(ctx, e.sourceBases(), name, filepath.Join(e.Options.Root, "src", name), expected, e.Options.Force, w)
 		if err != nil {
 			return err
 		}
