@@ -154,7 +154,9 @@ pgext env spec --from /inputs/rpmbuild
 pgext env spec --from /inputs/debbuild
 ```
 
-Use `--spec-dir` for a different recipe root. `env spec` excludes source
+The default `pgext env spec` fetches the latest archive on each run. For an
+offline build, pass the saved archive or checkout with `--from`. Use
+`--spec-dir` for a different recipe root. `env spec` excludes source
 caches and old packages, updates recipes without deleting local files, and
 creates `SOURCES` and output links. Existing nonempty directories at those
 link locations are preserved and reported for migration.

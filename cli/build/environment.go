@@ -138,7 +138,7 @@ func (e *Engine) setupSpec(ctx context.Context, from string) error {
 		if e.Options.Mirror {
 			bases[0], bases[1] = bases[1], bases[0]
 		}
-		f, err := Download(ctx, bases, root+".tar.gz", filepath.Join(e.Options.Root, root+".tar.gz"), "", e.Options.Force, e.Err)
+		f, err := Download(ctx, bases, root+".tar.gz", filepath.Join(e.Options.Root, root+".tar.gz"), "", true, e.Err)
 		if err != nil {
 			return err
 		}
@@ -161,7 +161,7 @@ func (e *Engine) setupSpec(ctx context.Context, from string) error {
 		return err
 	}
 	// Updating recipes does not delete local files, sources, or artifacts.
-	if err := e.Exec.Run(ctx, Command{Args: []string{"rsync", "-a", "--exclude=SOURCES", "--exclude=RPMS", "--exclude=DEBS", "--exclude=BUILD", "--exclude=BUILDROOT", "--exclude=SRPMS", filepath.Join(stage, root) + "/", e.Options.SpecDir + "/"}}, e.Err); err != nil {
+	if err := e.Exec.Run(ctx, Command{Args: []string{"rsync", "-a", "--checksum", "--exclude=SOURCES", "--exclude=RPMS", "--exclude=DEBS", "--exclude=BUILD", "--exclude=BUILDROOT", "--exclude=SRPMS", filepath.Join(stage, root) + "/", e.Options.SpecDir + "/"}}, e.Err); err != nil {
 		return err
 	}
 	for link, target := range map[string]string{"SOURCES": "src", map[bool]string{true: "RPMS", false: "DEBS"}[e.Platform.Family == "rpm"]: "pkg"} {
