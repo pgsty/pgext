@@ -216,7 +216,7 @@ The user authorized recurring database propagation on 2026-09-21 and expanded it
 
 Use this workflow whenever the user asks to create, refresh, complete, or audit extension usage documentation under `stub/`.
 
-The versioned operational SOP is [docs/stub-documentation-sop.md](docs/stub-documentation-sop.md). It covers bilingual format review, the shared Markdown checks, and safe generation. The 2026-10-04 CI regression was caused by fixing only generated website pages while the invalid source stubs remained; subsequent `pgext gen io` copied the original errors back. All such repairs must reach the source files in `stub/` and, when in scope, `stub-zh/`.
+The versioned operational SOP is [docs/stub-documentation-sop.md](https://github.com/pgsty/pgext/blob/v1.9.1/docs/stub-documentation-sop.md). It covers bilingual format review, the shared Markdown checks, and safe generation. The 2026-10-04 CI regression was caused by fixing only generated website pages while the invalid source stubs remained; subsequent `pgext gen io` copied the original errors back. All such repairs must reach the source files in `stub/` and, when in scope, `stub-zh/`.
 
 ### Scope and Naming
 

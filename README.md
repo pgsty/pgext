@@ -142,7 +142,7 @@ it to prefer the China mirror, and `--checksums` for a filename-to-SHA256 source
 manifest. Building produces local artifacts; installation and publication are
 separate operations.
 
-See [the build workflow](docs/build-workflow.md) for Docker integration,
+See [the build workflow](https://github.com/pgsty/pgext/blob/v1.9.1/docs/build-workflow.md) for Docker integration,
 local recipes, source verification, outputs, and migration from PIG.
 
 ## Manage repositories
@@ -272,14 +272,14 @@ Edit the English and Chinese RPM/DEB release notes in `~/pgsty/pgext.cloud/conte
 PR and push checks run the changelog generator's unit tests. The weekly and manually dispatched drift check compares `db/changelog.csv` against the bilingual release notes on the site repository's default branch.
 
 For v1.9.0 installations, migrate the four PolarDB Universe IDs before replacing
-the catalog. See the [v1.9.1 release notes and upgrade procedure](docs/releases/v1.9.1.md).
+the catalog. See the [v1.9.1 release notes and upgrade procedure](https://github.com/pgsty/pgext/blob/v1.9.1/docs/releases/v1.9.1.md).
 
 For existing standalone catalogs with v1.8.0 data, see the [catalog ID upgrade](https://github.com/pgsty/pgext/blob/v1.9.0/docs/releases/catalog-id-upgrade.md) before synchronizing new snapshots.
 
 Catalog snapshots and schema definitions live in `db/`. English and Chinese
 usage sources live in `stub/` and `stub-zh/`, and are loaded separately into
 `pgext.doc` with `pgext doc load` (or its wrapper `bin/load-stub`). Follow the
-[stub documentation SOP](docs/stub-documentation-sop.md) for source review,
+[stub documentation SOP](https://github.com/pgsty/pgext/blob/v1.9.1/docs/stub-documentation-sop.md) for source review,
 validation, and loading.
 
 ## Related projects
