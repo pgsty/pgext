@@ -2,6 +2,10 @@
 
 Sources:
 
+- [README.md](https://api.pgxn.org/src/vector/vector-1.0.0/README.md)
+- [CHANGELOG.md](https://api.pgxn.org/src/vector/vector-1.0.0/CHANGELOG.md)
+- [vector.control](https://api.pgxn.org/src/vector/vector-1.0.0/vector.control)
+- [vector--0.8.7--1.0.0.sql](https://api.pgxn.org/src/vector/vector-1.0.0/sql/vector--0.8.7--1.0.0.sql)
 - [vector.control](https://github.com/pgvector/pgvector/blob/f37c13f68b57d2c3472b2214fbcff699d6d34876/vector.control)
 - [pgvector v0.8.7 README](https://github.com/pgvector/pgvector/blob/f37c13f68b57d2c3472b2214fbcff699d6d34876/README.md)
 - [pgvector v0.8.7 CHANGELOG](https://github.com/pgvector/pgvector/blob/f37c13f68b57d2c3472b2214fbcff699d6d34876/CHANGELOG.md)
@@ -9,7 +13,7 @@ Sources:
 
 `pgvector` provides vector similarity search inside PostgreSQL. The extension name is `vector`, while Pigsty packages it as `pgvector`. It supports exact search, approximate nearest-neighbor search with HNSW and IVFFlat indexes, and multiple vector representations for dense, half-precision, binary, and sparse embeddings.
 
-Version `0.8.7` is a focused correctness release. It retains the 0.8.x HNSW iterative-scan and maintenance improvements documented in the current README.
+Version `1.0.0` supports PostgreSQL 15 and newer. Keep the 0.8.x compatibility notes for older installations.
 
 ### Create and Query Vectors
 
@@ -165,3 +169,7 @@ HNSW indexes can be large and expensive to build. Use `maintenance_work_mem` for
 ### Version 0.8.7
 
 Version 0.8.7 additionally fixes an IVFFlat build buffer overflow and averaging an empty set. Install the new library/SQL files and run `ALTER EXTENSION vector UPDATE`. No index-format migration or mandatory index rebuild is documented for 0.8.7.
+
+### Upgrade to 1.0
+
+HNSW enables iterative scans by default. Test distance-filtered nearest-neighbor queries, especially those that combine a distance predicate with `LIMIT`. Use a materialized CTE with the distance filter outside, or set `hnsw.iterative_scan` to `off` where needed. IVFFlat now defaults to the square root of the number of lists for probes when `ivfflat.probes` is unset. Check `effective_io_concurrency` for asynchronous index I/O.

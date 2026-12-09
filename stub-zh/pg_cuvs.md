@@ -2,11 +2,15 @@
 
 来源：
 
+- [README.md](https://github.com/pg-cuvs/pg_cuvs/blob/20a80ed1ad7f18653fd35b912f233e85555e28d3/README.md)
+- [pg_cuvs.control](https://github.com/pg-cuvs/pg_cuvs/blob/20a80ed1ad7f18653fd35b912f233e85555e28d3/pg_cuvs.control)
+- [pg_cuvs--0.9.4--0.9.5.sql](https://github.com/pg-cuvs/pg_cuvs/blob/20a80ed1ad7f18653fd35b912f233e85555e28d3/sql/pg_cuvs--0.9.4--0.9.5.sql)
+- [v0.9.5 release](https://github.com/pg-cuvs/pg_cuvs/releases/tag/v0.9.5)
 - [README.md](https://github.com/pg-cuvs/pg_cuvs/blob/b5244bfac791ada4e94cf9bc9e83ac8450d59ae7/README.md)
 - [pg_cuvs.control](https://github.com/pg-cuvs/pg_cuvs/blob/b5244bfac791ada4e94cf9bc9e83ac8450d59ae7/pg_cuvs.control)
 - [CHANGELOG.md](https://github.com/pg-cuvs/pg_cuvs/blob/b5244bfac791ada4e94cf9bc9e83ac8450d59ae7/CHANGELOG.md)
 
-`pg_cuvs` 0.9.4 集成 NVIDIA cuVS GPU 向量检索与 GPU 辅助的 pgvector HNSW 构建。文档运行环境为 Linux/PostgreSQL16，需匹配的 GPU 守护进程、CUDA/cuVS 环境及 vector 扩展。应按实际负载验证显存需求与召回率。
+`pg_cuvs` 0.9.5 集成 NVIDIA cuVS GPU 向量检索与 GPU 辅助的 pgvector HNSW 构建。文档运行环境为 Linux/PostgreSQL16，需匹配的 GPU 守护进程、CUDA/cuVS 环境及 vector 扩展。应按实际负载验证显存需求与召回率。
 
 ### 启用与查询
 
@@ -38,3 +42,7 @@ ALTER EXTENSION pg_cuvs UPDATE TO '0.9.4';
 应用 SQL 升级前，安装匹配的两端二进制，并重启 PostgreSQL 与守护进程。创建页格式索引前应规划存储降级方案，并保留能读取页格式的二进制用于恢复。此版本为批量和过滤检索加入行级安全检查，按权限过滤统计信息，并要求索引所有者或超级用户才能重置熔断状态。
 
 规划之后守护进程失败会报错，不会将执行中的语句静默切换到 CPU。应回滚并检查重试计划。`enable_cuvs=off` 关闭 GPU 规划。显存分配及 SDK、设备行为依赖具体环境，单个 GPU 上的成功测试不能证明普遍兼容。
+
+### 升级至 0.9.5
+
+安装匹配的守护进程与扩展二进制，重启守护进程和 PostgreSQL 后执行 `ALTER EXTENSION pg_cuvs UPDATE TO '0.9.5'`。此补丁无需对已有索引执行 `REINDEX`。新版本加入 `pg_cuvs_build_ivfflat`，用于 GPU 训练的 IVF-Flat 构建。

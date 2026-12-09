@@ -2,6 +2,9 @@
 
 Sources:
 
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_pinecone/pg_pinecone-0.14.0/CHANGELOG.md)
+- [README.md](https://api.pgxn.org/src/pg_pinecone/pg_pinecone-0.14.0/README.md)
+- [pg_pinecone.control](https://api.pgxn.org/src/pg_pinecone/pg_pinecone-0.14.0/pg_pinecone/pg_pinecone.control)
 - [Official README](https://github.com/pinecone-io/pg_pinecone/blob/v0.13.0/README.md)
 - [Control file](https://github.com/pinecone-io/pg_pinecone/blob/v0.13.0/pg_pinecone/pg_pinecone.control)
 - [Changelog](https://github.com/pinecone-io/pg_pinecone/blob/v0.13.0/CHANGELOG.md)
@@ -9,7 +12,7 @@ Sources:
 - [Hosted embedding tutorial](https://github.com/pinecone-io/pg_pinecone/blob/v0.13.0/docs/tutorial-gemini-document-search.md)
 - [License](https://github.com/pinecone-io/pg_pinecone/blob/v0.13.0/LICENSE)
 
-`pg_pinecone` 0.13.0 brings Pinecone-compatible vector and full-text search engines into PostgreSQL. It requires `vector` and superuser installation, supports PostgreSQL 17 and 18, and offers local `pgvector` and `native` engines plus a `remote` Pinecone engine.
+`pg_pinecone` 0.14.0 brings Pinecone-compatible vector and full-text search engines into PostgreSQL. It requires `vector` and superuser installation, supports PostgreSQL 17 and 18, and offers local `pgvector` and `native` engines plus a `remote` Pinecone engine.
 
 ### Create a Native Index
 
@@ -60,3 +63,7 @@ SELECT * FROM pinecone.doctor(remote => false);
 `pinecone.doctor()` returns one row per check with `check_name`, `status`, `detail` and `hint`. It checks library/catalog versions, preload, dependencies, credential selection without exposing keys, worker/outbox state and failed partitions. Its default remote check performs an authenticated Pinecone request; `remote => false` avoids that request.
 
 Control-plane and data-plane URLs must use HTTPS, except loopback HTTP. Redirects are no longer followed. A key saved with a non-loopback HTTP URL stops working immediately after the new library is loaded, before SQL upgrade; remote calls fail and the outbox parks. Reconfigure it with `pinecone.set_api_key` using the HTTPS endpoint, then retry the affected table with `pinecone.outbox_retry`.
+
+### Changes in 0.14.0
+
+Native filtered queries use the exact path at a lower default selectivity threshold. `pinecone.mode_l_threshold` defaults to `0.01`, down from `0.03`. A renamed remote filter column keeps its original remote metadata key without `REINDEX`. The release does not change the catalog or on-disk format.

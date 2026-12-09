@@ -2,11 +2,15 @@
 
 Sources:
 
+- [README.md](https://api.pgxn.org/src/db2_fdw/db2_fdw-19.0.0/README.md)
+- [db2_fdw.control](https://api.pgxn.org/src/db2_fdw/db2_fdw-19.0.0/db2_fdw.control)
+- [db2_fdw.md](https://api.pgxn.org/src/db2_fdw/db2_fdw-19.0.0/doc/db2_fdw.md)
+- [19.0.0 release](https://github.com/pg-fdw/db2_fdw/releases/tag/19.0.0)
 - [18.2.0 README](https://github.com/pg-fdw/db2_fdw/blob/18.2.0/README.md)
 - [18.2.0 control file](https://github.com/pg-fdw/db2_fdw/blob/18.2.0/db2_fdw.control)
 - [18.2.0 SQL API](https://github.com/pg-fdw/db2_fdw/blob/18.2.0/sql/db2_fdw--18.2.0.sql)
 
-`db2_fdw` 18.2.0 queries and modifies IBM Db2 tables through PostgreSQL foreign tables. It pushes down supported filters and only the required columns. Upstream requires PostgreSQL 10.1 or later and an IBM Db2 client 11.1 or later with the same architecture as PostgreSQL. The server process must be able to load that client and access the configured database; installing this extension does not supply the external client or a Db2 server.
+`db2_fdw` 19.0.0 queries and modifies IBM Db2 tables through PostgreSQL foreign tables. It pushes down supported filters and only the required columns. The current source supports PostgreSQL 14–19 and an IBM Db2 client 11.1 or later with the same architecture as PostgreSQL. The server process must be able to load that client and access the configured database; installing this extension does not supply the external client or a Db2 server.
 
 ### Connect and Import Tables
 
@@ -50,3 +54,7 @@ SELECT db2_close_connections();
 ### Types and Maintenance
 
 Common mappings include character types to text/character, BLOB to bytea, integer types to PostgreSQL integer types, and DATE/TIMESTAMP/TIME to their corresponding types. The declared PostgreSQL type and width must accommodate the remote values; failed conversions surface at query time. The control version is 18.2.0 and is relocatable. Normal use requires no shared preload. Follow the versioned README for IBM client environment and connectivity requirements, and distinguish a package upgrade from validation against the actual external database.
+
+### Upgrade to 19.0.0
+
+The release adds PostgreSQL 19 support. The upstream line removed PostgreSQL 13 support in 18.3.0. Test imports with Db2 names that differ only in case and queries that relied on lossy floating-point conversions. The release includes fixes for large objects and cached connections.

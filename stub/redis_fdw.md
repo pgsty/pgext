@@ -1,7 +1,12 @@
-
-
-
 ## Usage
+
+Sources:
+
+- [README.md](https://api.pgxn.org/src/redis_fdw/redis_fdw-3.0.0/README.md)
+- [redis_fdw.control](https://api.pgxn.org/src/redis_fdw/redis_fdw-3.0.0/redis_fdw.control)
+- [redis_fdw--2.1.sql](https://api.pgxn.org/src/redis_fdw/redis_fdw-3.0.0/redis_fdw--2.1.sql)
+- [redis_fdw--2.0--2.1.sql](https://api.pgxn.org/src/redis_fdw/redis_fdw-3.0.0/redis_fdw--2.0--2.1.sql)
+- [v3.0.0 release](https://github.com/pg-redis-fdw/redis_fdw/releases/tag/v3.0.0)
 
 > [redis_fdw: Foreign data wrapper for querying a Redis server](https://github.com/pg-redis-fdw/redis_fdw)
 
@@ -80,3 +85,7 @@ DELETE FROM redis_singleton WHERE key = 'field1';
 Use only one of `tablekeyset` or `tablekeyprefix`. Do not combine them with `singleton_key`.
 
 Hash values are returned as alternating key-value pairs in a `text[]` array. Lists, sets, and sorted sets also return values as arrays.
+
+### Upgrade to 3.0.0
+
+The 3.0.0 distribution installs SQL version `2.1` and targets Redis 6 or later or Valkey. Refused value commands now raise errors. `tablekeyprefix` is literal, and the wrapper enforces each table type's column count. Check ACLs and prefix filters before switching the library and applying the SQL upgrade.

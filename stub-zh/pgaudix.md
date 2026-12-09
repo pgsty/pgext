@@ -2,6 +2,9 @@
 
 来源：
 
+- [README.md](https://github.com/sipesistemas/pgaudix/blob/cd6e44480822c0963a730b6357c13525dc476bf5/README.md)
+- [pgaudix.control](https://github.com/sipesistemas/pgaudix/blob/cd6e44480822c0963a730b6357c13525dc476bf5/pgaudix.control)
+- [pgaudix--1.1.0--1.2.0.sql](https://github.com/sipesistemas/pgaudix/blob/cd6e44480822c0963a730b6357c13525dc476bf5/pgaudix--1.1.0--1.2.0.sql)
 - [README.md](https://github.com/sipesistemas/pgaudix/blob/1c2d840c0485516ead1e900dd565a5f42ff3cc7d/README.md)
 - [pgaudix.control](https://github.com/sipesistemas/pgaudix/blob/1c2d840c0485516ead1e900dd565a5f42ff3cc7d/pgaudix.control)
 - [pgaudix--1.1.0.sql](https://github.com/sipesistemas/pgaudix/blob/1c2d840c0485516ead1e900dd565a5f42ff3cc7d/pgaudix--1.1.0.sql)
@@ -36,3 +39,7 @@ SELECT * FROM pgaudix.status();
 ### 1.1.0 的可选审计模式
 
 `pgaudix.enable(target, audit_schema)` 可把新审计表放入已创建的独立模式，调用者需要该模式的 CREATE 权限。省略此选项时，审计表仍与源表位于同一模式。已有注册保留随源表移动的原行为，显式选择的审计模式则在源表移动时保持固定。应独立于源表权限设置审计读取权并保护审计存储。
+
+### 1.2.0 的变化
+
+发行构建面向 PostgreSQL 18 和 19。从 1.1.0 升级后，原有注册继续记录所有更新。使用 `pgaudix.set_ignore_columns` 可跳过只修改指定列的更新。按需单独授权新的重载函数。恢复 1.2.0 导出的数据时需使用该版本或更新版本。

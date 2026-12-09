@@ -2,13 +2,13 @@
 
 Sources:
 
-- [README](https://github.com/bunko666-cloud/pg_nanotime/blob/9e1371a0645a381d915e3c485800392d9b78a49d/README.md)
-- [Control](https://github.com/bunko666-cloud/pg_nanotime/blob/9e1371a0645a381d915e3c485800392d9b78a49d/pg_nanotime.control)
-- [SQL objects](https://github.com/bunko666-cloud/pg_nanotime/blob/9e1371a0645a381d915e3c485800392d9b78a49d/sql/pg_nanotime--0.3.0.sql)
-- [Technical reference](https://github.com/bunko666-cloud/pg_nanotime/blob/9e1371a0645a381d915e3c485800392d9b78a49d/docs/TECHNICAL.md)
-- [Changelog](https://github.com/bunko666-cloud/pg_nanotime/blob/9e1371a0645a381d915e3c485800392d9b78a49d/CHANGELOG.md)
+- [README](https://github.com/bunko666-cloud/pg_nanotime/blob/v0.4.0/README.md)
+- [Control](https://github.com/bunko666-cloud/pg_nanotime/blob/v0.4.0/pg_nanotime.control)
+- [SQL objects](https://github.com/bunko666-cloud/pg_nanotime/blob/v0.4.0/sql/pg_nanotime--0.4.0.sql)
+- [Technical reference](https://github.com/bunko666-cloud/pg_nanotime/blob/v0.4.0/docs/TECHNICAL.md)
+- [Changelog](https://github.com/bunko666-cloud/pg_nanotime/blob/v0.4.0/CHANGELOG.md)
 
-`pg_nanotime` 0.3.0 provides nanosecond timestamp and interval types on PostgreSQL 17–18 for event timestamps, latency measurements and externally supplied nanosecond data. Nanosecond storage precision does not imply nanosecond clock accuracy.
+`pg_nanotime` 0.4.0 provides nanosecond timestamp and interval types on PostgreSQL 17–19 for event timestamps, latency measurements and externally supplied nanosecond data. Nanosecond storage precision does not imply nanosecond clock accuracy.
 
 ### Core Workflow
 
@@ -69,10 +69,10 @@ Preserve other libraries already in the setting. Ordinary types and clocks do no
 
 ### Upgrade and Migration
 
-Upstream marks 0.3.0 as a PGXN testing release. After replacing library and SQL files, update each database:
+Upstream marks 0.4.0 as a PGXN testing release. After replacing library and SQL files, update each database:
 
 ```sql
-ALTER EXTENSION pg_nanotime UPDATE TO '0.3.0';
+ALTER EXTENSION pg_nanotime UPDATE TO '0.4.0';
 ```
 
 The column-conversion helper `nanotime_migrate_column` defaults to the 16-byte type, even for a bigint source, and changes the column with ALTER TABLE, rebuilding its indexes. Review the conversion and locking cost before running it. TimescaleDB integration is optional; its integer-time and continuous-aggregate requirements are separate from merely storing nanosecond timestamps.
@@ -80,3 +80,5 @@ The column-conversion helper `nanotime_migrate_column` defaults to the 16-byte t
 ### 0.3.0 Range Types and Timescale Helper
 
 Version 0.3.0 adds `nanotstzrange` and `nanotsrange` with multirange, GiST and exclusion-constraint support. It also adds `nanotime_timescale_setup()` for the optional TimescaleDB integration and extends the technical helpers for range construction and extraction. Existing timestamp and interval objects keep their prior semantics. Replace matching library and SQL files before running `ALTER EXTENSION pg_nanotime UPDATE TO '0.3.0'`; review any range indexes and the optional TimescaleDB setup separately.
+
+Version 0.4.0 adds PostgreSQL 19 support. The update from 0.3.0 preserves SQL objects and stored nanosecond values.

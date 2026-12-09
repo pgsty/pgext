@@ -2,11 +2,15 @@
 
 来源：
 
+- [README.md](https://api.pgxn.org/src/db2_fdw/db2_fdw-19.0.0/README.md)
+- [db2_fdw.control](https://api.pgxn.org/src/db2_fdw/db2_fdw-19.0.0/db2_fdw.control)
+- [db2_fdw.md](https://api.pgxn.org/src/db2_fdw/db2_fdw-19.0.0/doc/db2_fdw.md)
+- [19.0.0 release](https://github.com/pg-fdw/db2_fdw/releases/tag/19.0.0)
 - [18.2.0 README](https://github.com/pg-fdw/db2_fdw/blob/18.2.0/README.md)
 - [18.2.0 control file](https://github.com/pg-fdw/db2_fdw/blob/18.2.0/db2_fdw.control)
 - [18.2.0 SQL API](https://github.com/pg-fdw/db2_fdw/blob/18.2.0/sql/db2_fdw--18.2.0.sql)
 
-`db2_fdw` 18.2.0 通过 PostgreSQL 外部表查询和修改 IBM Db2 表，能够下推支持的过滤条件以及所需列。上游要求 PostgreSQL 10.1 或更高版本，以及与 PostgreSQL 架构相同的 IBM Db2 客户端 11.1 或更高版本。服务进程必须能够加载该客户端并访问指定数据库；安装扩展并不会提供外部客户端或 Db2 服务。
+`db2_fdw` 19.0.0 通过 PostgreSQL 外部表查询和修改 IBM Db2 表，能够下推支持的过滤条件以及所需列。当前源码支持 PostgreSQL 14–19，以及与 PostgreSQL 架构相同的 IBM Db2 客户端 11.1 或更高版本。服务进程必须能够加载该客户端并访问指定数据库；安装扩展并不会提供外部客户端或 Db2 服务。
 
 ### 连接并导入表
 
@@ -50,3 +54,7 @@ SELECT db2_close_connections();
 ### 类型与维护
 
 常见映射包括字符类型到文本或字符类型、BLOB 到 bytea、整数类型到 PostgreSQL 整数类型，以及 DATE、TIMESTAMP、TIME 到对应类型。声明的 PostgreSQL 类型与宽度必须容纳远端值，转换错误会在查询时出现。控制版本为 18.2.0，允许重定位；普通使用无需共享预加载。IBM 客户端的环境和连接要求应以对应版本 README 为准，并区分软件包升级与对实际外部数据库的验证。
+
+### 升级至 19.0.0
+
+该版本增加 PostgreSQL 19 支持。上游自 18.3.0 起移除了 PostgreSQL 13 支持。请测试名称仅大小写不同的 Db2 对象导入，并检查依赖有损浮点转换的查询。这个版本也修复了大对象和缓存连接的问题。

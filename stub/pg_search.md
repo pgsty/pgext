@@ -2,6 +2,10 @@
 
 Sources:
 
+- [0.28.0.mdx](https://api.pgxn.org/src/pg_search/pg_search-0.28.0/docs/project/changelog/0.28.0.mdx)
+- [pg_search.control](https://api.pgxn.org/src/pg_search/pg_search-0.28.0/pg_search/pg_search.control)
+- [Cargo.toml](https://api.pgxn.org/src/pg_search/pg_search-0.28.0/pg_search/Cargo.toml)
+- [pg_search--0.27.1--0.28.0.sql](https://api.pgxn.org/src/pg_search/pg_search-0.28.0/pg_search/sql/pg_search--0.27.1--0.28.0.sql)
 - [Official source](https://www.paradedb.com/docs/project/changelog/0.27.1.md)
 - [Official source](https://api.pgxn.org/src/pg_search/pg_search-0.27.1/pg_search/pg_search.control)
 
@@ -41,7 +45,7 @@ Sources:
 - [Query vectors](https://github.com/paradedb/paradedb/blob/v0.25.11/docs/documentation/vector/querying.mdx)
 - [Hybrid-search overview](https://github.com/paradedb/paradedb/blob/v0.25.11/docs/documentation/hybrid/overview.mdx)
 
-`pg_search` 0.27.1 adds ParadeDB's full-text, structured, vector, and hybrid search index to PostgreSQL. Version 0.25 uses the `paradedb` index access method; the older `bm25` access-method name remains a compatibility alias. The extension requires `vector`, supports PostgreSQL 15-18 upstream, and must be loaded through `shared_preload_libraries`.
+`pg_search` 0.28.0 adds ParadeDB's full-text, structured, vector, and hybrid search index to PostgreSQL. Version 0.25 uses the `paradedb` index access method; the older `bm25` access-method name remains a compatibility alias. The extension must load through `shared_preload_libraries`. Version 0.28.0 supports building on PostgreSQL 15–19, with prebuilt availability tracked separately. Install `vector` for examples that use pgvector columns.
 
 ### Install and Build an Index
 
@@ -52,7 +56,8 @@ shared_preload_libraries = 'pg_search'
 Restart PostgreSQL, then create the extension and a table with a stable unique key:
 
 ```sql
-CREATE EXTENSION pg_search CASCADE;
+CREATE EXTENSION pg_search;
+CREATE EXTENSION IF NOT EXISTS vector;
 
 CREATE TABLE documents (
   id          bigint PRIMARY KEY,
@@ -128,7 +133,7 @@ LIMIT 20;
 - Versions 0.25.4 through 0.25.6 add `paradedb.vector_clusters`, partition-aware index builds, aggregate score joins, unified planner-warning controls, and bitmap-scan intersection. They also fix dropped bitmap-intersection children and sortable encoding for negative high-precision `numeric` values. Validate plans and ordering after the upgrade even when no explicit new index migration is documented.
 - Versions 0.25.7–0.25.10 extend partition-aware concurrent builds, lateral array unnest and join aggregates, and parallel aggregation. Version 0.25.10 restores parallel top-K planning and fixes HOT-redirect row loss, missing JSON-path values, and aggregate defaults whose types cannot preserve the requested value. Review result correctness and query plans after upgrading.
 - Version 0.25.11 fixes a backend crash when a search scan is cancelled or terminated and treats a null `STRING_AGG` delimiter as an empty separator.
-- `CREATE EXTENSION pg_search CASCADE` can install the required `vector` extension, but every server process still needs the preload configuration and restart first. Loading it only with `LOAD` or `session_preload_libraries` is insufficient.
+- Since 0.28.0, pgvector is optional. The example installs it explicitly for its column type. Restart PostgreSQL after setting `shared_preload_libraries`.
 - Query plans, tokenization, and ranking can change when an index is rebuilt with different field options. Test relevance and vector recall with production-shaped data before rollout.
 
 ### 0.26.0 Migration
@@ -190,3 +195,7 @@ New `pdb.expand` synonym rules apply at query time, and `pdb.explain_score` retu
 The standalone `paradedb.aggregate()` function is removed. Migrate dependent database objects to `pdb.agg()` in a SELECT over the indexed table, with the search predicate in WHERE, before upgrading.
 
 Replace old `paradedb.*_inlist_pushdown_max_*` settings with `paradedb.hash_join_filter_pushdown` (`auto`, `inlist`, `hash`, `off`), `paradedb.hash_join_inlist_max_distinct_values` and `paradedb.hash_join_inlist_max_size`. The patch fixes aggregate parameters, FILTER field mapping and cleanup after aborted parallel queries or cursors. Install matching files, restart through the normal preload procedure and update each SQL extension. The 0.27.0 vector-index rebuild and standby upgrade requirements still apply.
+
+### Upgrade to 0.28.0
+
+Version 0.28.0 adds `pdb.vector` and removes the hard dependency on `vector`. It builds on PostgreSQL 19. Validate proximity matches and rankings against representative queries. Nested proximity clauses keep their ranges, and values persisted in the new `pdb.query` proximity format do not parse on older releases. Retain the standby and index migration steps described below when crossing 0.27.0.

@@ -2,10 +2,14 @@
 
 Sources:
 
+- [README.md](https://api.pgxn.org/src/plpgsql_check/plpgsql_check-2.12.1/README.md)
+- [plpgsql_check.control](https://api.pgxn.org/src/plpgsql_check/plpgsql_check-2.12.1/plpgsql_check.control)
+- [plpgsql_check--2.12.sql](https://api.pgxn.org/src/plpgsql_check/plpgsql_check-2.12.1/plpgsql_check--2.12.sql)
+- [v2.12.1 release](https://github.com/okbob/plpgsql_check/releases/tag/v2.12.1)
 - [2.11.3 distribution](https://pgxn.org/dist/plpgsql_check/2.11.3/)
 
-- [Current version source](https://api.pgxn.org/src/plpgsql_check/plpgsql_check-2.11.3/README.md)
-- [Current version source](https://api.pgxn.org/src/plpgsql_check/plpgsql_check-2.11.3/plpgsql_check.control)
+- [2.11.3 source](https://api.pgxn.org/src/plpgsql_check/plpgsql_check-2.11.3/README.md)
+- [2.11.3 source](https://api.pgxn.org/src/plpgsql_check/plpgsql_check-2.11.3/plpgsql_check.control)
 - [Installation SQL](https://api.pgxn.org/src/plpgsql_check/plpgsql_check-2.11.3/plpgsql_check--2.11.sql)
 
 - [README.md](https://github.com/okbob/plpgsql_check/blob/9a5c0ec4babebd5eb8e0db104c54f7ddb43fcc07/README.md)
@@ -15,7 +19,7 @@ Sources:
 
 `plpgsql_check` is a PL/pgSQL checker, linter, profiler, tracer, and coverage tool. It analyzes PL/pgSQL function bodies with PostgreSQL's own parser and executor infrastructure, so many problems that would otherwise appear only at runtime can be found during development or CI.
 
-Upstream distribution 2.11.3 installs SQL extension version `2.11`. The README covers PostgreSQL 14–20, including development targets; this is not a binary-package availability claim.
+Upstream distribution 2.12.1 installs SQL extension version `2.12`. The README covers PostgreSQL 14–20, including development targets; this is not a binary-package availability claim.
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS plpgsql_check;
@@ -204,8 +208,12 @@ Distribution 2.10.16 keeps SQL extension version 2.10 and fixes access to compos
 
 ### 2.11.0 Upgrade
 
-Current distribution 2.11.3 uses SQL extension version `2.11`. It adds warnings for labels in pure expressions and security checks for assigned SEARCH_PATH values, and fixes false positives. This distribution supplies installation SQL but no `ALTER EXTENSION UPDATE` migration scripts. When moving from `2.10`, review dependent objects and rehearse extension recreation; do not assume an in-place update exists or blindly use `DROP ... CASCADE`. After replacing the library, reconnect sessions that loaded it; shared-preloaded instances require a restart.
+Distribution 2.11.3 used SQL extension version `2.11`. It adds warnings for labels in pure expressions and security checks for assigned SEARCH_PATH values, and fixes false positives. This distribution supplies installation SQL but no `ALTER EXTENSION UPDATE` migration scripts. When moving from `2.10`, review dependent objects and rehearse extension recreation; do not assume an in-place update exists or blindly use `DROP ... CASCADE`. After replacing the library, reconnect sessions that loaded it; shared-preloaded instances require a restart.
 
 ### Distribution 2.11.3
 
-Distribution2.11.3 fixes a possible crash while checking functions. The SQL extension remains `2.11`; install the matching library and reconnect affected sessions, restarting when it is shared-preloaded. There is no SQL upgrade to2.11.3 and no package-version change implied here.
+Distribution 2.11.3 fixes a possible crash while checking functions. The SQL extension remains `2.11`; install the matching library and reconnect affected sessions, restarting when it is shared-preloaded. There is no SQL upgrade to 2.11.3 and no package-version change implied here.
+
+### Distribution 2.12.1
+
+This release installs SQL version `2.12`, supports PostgreSQL 14–20 per upstream, and adds the tabular branch profiler `plpgsql_profiler_function_branches_tb`. The distribution ships the installation script for SQL 2.12 only. When moving from SQL 2.11, review dependent objects and test extension recreation on a copy.

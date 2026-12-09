@@ -2,13 +2,17 @@
 
 来源：
 
+- [README.md](https://github.com/luxms/pgnats/blob/7606a7c2c5142a3e78cc54fe146eae5ce75e038e/README.md)
+- [pgnats.control](https://github.com/luxms/pgnats/blob/7606a7c2c5142a3e78cc54fe146eae5ce75e038e/pgnats.control)
+- [Cargo.toml](https://github.com/luxms/pgnats/blob/7606a7c2c5142a3e78cc54fe146eae5ce75e038e/Cargo.toml)
+- [v2.2.0 release](https://github.com/luxms/pgnats/releases/tag/v2.2.0)
 - [README.md](https://github.com/luxms/pgnats/blob/v2.1.0/README.md)
 - [pgnats.control](https://github.com/luxms/pgnats/blob/v2.1.0/pgnats.control)
 - [Cargo.toml](https://github.com/luxms/pgnats/blob/v2.1.0/Cargo.toml)
 - [sql/pgnats--2.0.0--2.1.0.sql](https://github.com/luxms/pgnats/blob/v2.1.0/sql/pgnats--2.0.0--2.1.0.sql)
 - [docs/security/rust-in-peace-review.md](https://github.com/luxms/pgnats/blob/v2.1.0/docs/security/rust-in-peace-review.md)
 
-`pgnats` 2.1.0 将 PostgreSQL 连接到 NATS 发布/请求消息、JetStream、键值与对象存储。它支持 PostgreSQL 15–18；PostgreSQL 14 需要旧版。订阅与存储 API 取决于启用的构建特性。
+`pgnats` 2.2.0 将 PostgreSQL 连接到 NATS 发布/请求消息、JetStream、键值与对象存储。它支持 PostgreSQL 15–18；PostgreSQL 14 需要旧版。订阅与存储 API 取决于启用的构建特性。
 
 ### 启用消息功能
 
@@ -58,3 +62,7 @@ ALTER EXTENSION pgnats UPDATE TO '2.1.0';
 ```
 
 应保留随附构建配置中的依赖缓解措施，并在升级后验证应用角色授权、回调所有权与消息投递。更早的安装必须具备完整升级链。
+
+### 升级至 2.2.0
+
+2.2.0 修复了订阅死锁。订阅邮箱容量受限，过载时可能返回 SQLSTATE `53400`。通过 `pgnats.request_timeout_max_ms` 配置请求等待上限。先更新共享库，再重启并执行匹配的 SQL 更新。

@@ -2,11 +2,15 @@
 
 Sources:
 
+- [README.md](https://github.com/pg-cuvs/pg_cuvs/blob/20a80ed1ad7f18653fd35b912f233e85555e28d3/README.md)
+- [pg_cuvs.control](https://github.com/pg-cuvs/pg_cuvs/blob/20a80ed1ad7f18653fd35b912f233e85555e28d3/pg_cuvs.control)
+- [pg_cuvs--0.9.4--0.9.5.sql](https://github.com/pg-cuvs/pg_cuvs/blob/20a80ed1ad7f18653fd35b912f233e85555e28d3/sql/pg_cuvs--0.9.4--0.9.5.sql)
+- [v0.9.5 release](https://github.com/pg-cuvs/pg_cuvs/releases/tag/v0.9.5)
 - [README.md](https://github.com/pg-cuvs/pg_cuvs/blob/b5244bfac791ada4e94cf9bc9e83ac8450d59ae7/README.md)
 - [pg_cuvs.control](https://github.com/pg-cuvs/pg_cuvs/blob/b5244bfac791ada4e94cf9bc9e83ac8450d59ae7/pg_cuvs.control)
 - [CHANGELOG.md](https://github.com/pg-cuvs/pg_cuvs/blob/b5244bfac791ada4e94cf9bc9e83ac8450d59ae7/CHANGELOG.md)
 
-`pg_cuvs` 0.9.4 integrates NVIDIA cuVS GPU vector search and GPU-assisted pgvector HNSW construction. The documented runtime is Linux/PostgreSQL16 with a matching GPU daemon, CUDA/cuVS stack and vector extension. Validate device memory and recall for the actual workload.
+`pg_cuvs` 0.9.5 integrates NVIDIA cuVS GPU vector search and GPU-assisted pgvector HNSW construction. The documented runtime is Linux/PostgreSQL16 with a matching GPU daemon, CUDA/cuVS stack and vector extension. Validate device memory and recall for the actual workload.
 
 ### Enable and Query
 
@@ -38,3 +42,7 @@ ALTER EXTENSION pg_cuvs UPDATE TO '0.9.4';
 Install both matching binaries and restart PostgreSQL and the daemon before applying the SQL upgrade. Plan storage downgrades before creating page-format indexes, and retain a page-capable binary for recovery. The release includes row-level-security enforcement for batch/filtered search, filters statistics by privileges and requires index ownership or superuser privilege for circuit reset.
 
 Daemon failure after planning raises an error rather than silently changing an executing statement to CPU. Roll back and inspect the retry plan. `enable_cuvs=off` disables GPU planning. GPU allocation and SDK/device behavior remain environment-specific; successful tests on one GPU do not establish universal compatibility.
+
+### Upgrade to 0.9.5
+
+Install matching server and extension binaries, restart the daemon and PostgreSQL, then run `ALTER EXTENSION pg_cuvs UPDATE TO '0.9.5'`. Existing indexes do not need `REINDEX` for this patch. The release adds `pg_cuvs_build_ivfflat` for GPU-trained IVF-Flat builds.

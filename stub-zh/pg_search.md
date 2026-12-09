@@ -2,6 +2,10 @@
 
 来源：
 
+- [0.28.0.mdx](https://api.pgxn.org/src/pg_search/pg_search-0.28.0/docs/project/changelog/0.28.0.mdx)
+- [pg_search.control](https://api.pgxn.org/src/pg_search/pg_search-0.28.0/pg_search/pg_search.control)
+- [Cargo.toml](https://api.pgxn.org/src/pg_search/pg_search-0.28.0/pg_search/Cargo.toml)
+- [pg_search--0.27.1--0.28.0.sql](https://api.pgxn.org/src/pg_search/pg_search-0.28.0/pg_search/sql/pg_search--0.27.1--0.28.0.sql)
 - [Official source](https://www.paradedb.com/docs/project/changelog/0.27.1.md)
 - [Official source](https://api.pgxn.org/src/pg_search/pg_search-0.27.1/pg_search/pg_search.control)
 
@@ -41,7 +45,7 @@
 - [查询向量](https://github.com/paradedb/paradedb/blob/v0.25.11/docs/documentation/vector/querying.mdx)
 - [混合搜索概述](https://github.com/paradedb/paradedb/blob/v0.25.11/docs/documentation/hybrid/overview.mdx)
 
-`pg_search` 0.27.1 为 PostgreSQL 增加 ParadeDB 的全文、结构化、向量和混合搜索索引。版本 0.25 使用 `paradedb` 索引访问方法；旧的 `bm25` 访问方法名称仍保留为兼容别名。该扩展依赖 `vector`，上游支持 PostgreSQL 15-18，且必须通过 `shared_preload_libraries` 加载。
+`pg_search` 0.28.0 为 PostgreSQL 增加 ParadeDB 的全文、结构化、向量和混合搜索索引。版本 0.25 使用 `paradedb` 索引访问方法；旧的 `bm25` 访问方法名称仍保留为兼容别名。该扩展必须通过 `shared_preload_libraries` 加载。0.28.0 支持在 PostgreSQL 15–19 上构建，预构建包的可用性另行记录。使用 pgvector 类型的示例需要安装 `vector`。
 
 ### 安装并构建索引
 
@@ -52,7 +56,8 @@ shared_preload_libraries = 'pg_search'
 重启 PostgreSQL，然后创建扩展以及一张拥有稳定唯一键的表：
 
 ```sql
-CREATE EXTENSION pg_search CASCADE;
+CREATE EXTENSION pg_search;
+CREATE EXTENSION IF NOT EXISTS vector;
 
 CREATE TABLE documents (
   id          bigint PRIMARY KEY,
@@ -128,7 +133,7 @@ LIMIT 20;
 - 0.25.4 至 0.25.6 新增 `paradedb.vector_clusters`、分区感知索引构建、聚合分数连接、统一规划器告警控制与位图扫描交集；同时修复被丢弃的位图交集子节点，以及负高精度 `numeric` 值的可排序编码。即便没有记录新的显式索引迁移，升级后也应验证计划与排序。
 - 0.25.7–0.25.10 扩展了感知分区的并发构建、数组横向展开、连接聚合及并行聚合能力。0.25.10 恢复了并行 top-K 规划，并修复 HOT 重定向导致的丢行、缺失 JSON 路径值以及无法准确表示默认值的聚合类型问题。升级后应检查结果正确性与查询计划。
 - 0.25.11 修复取消或终止搜索扫描时的后端崩溃，并将 `STRING_AGG` 的空分隔符按空字符串处理。
-- `CREATE EXTENSION pg_search CASCADE` 可以安装所需的 `vector` 扩展，但仍须先为所有服务器进程配置预加载并重启。仅通过 `LOAD` 或 `session_preload_libraries` 加载并不充分。
+- 0.28.0 已移除对 `vector` 的强制依赖。上例单独安装 pgvector 以使用其列类型。设置 `shared_preload_libraries` 后须重启 PostgreSQL。
 - 使用不同字段选项重建索引后，查询计划、分词和排名都可能变化。在上线前，请使用符合生产形态的数据测试相关性与向量召回率。
 
 ### 0.26.0 迁移
@@ -190,3 +195,7 @@ Join Scan 现在支持在 `INNER` 和 `SEMI`（`IN` / `EXISTS`）连接中对向
 独立的 `paradedb.aggregate()` 函数已移除。升级前，应将依赖它的数据库对象迁移为在索引表的 SELECT 中调用 `pdb.agg()`，并将搜索谓词置于 WHERE。
 
 旧的 `paradedb.*_inlist_pushdown_max_*` 设置改为 `paradedb.hash_join_filter_pushdown`（`auto`、`inlist`、`hash`、`off`）、`paradedb.hash_join_inlist_max_distinct_values` 和 `paradedb.hash_join_inlist_max_size`。本补丁修复聚合参数、FILTER 字段映射以及并行查询或游标中止后的资源清理问题。安装匹配文件，按预加载维护流程重启并升级各数据库的 SQL 扩展。0.27.0 的向量索引重建和备库升级要求仍然适用。
+
+### 升级至 0.28.0
+
+0.28.0 新增 `pdb.vector`，并取消对 `vector` 的硬依赖。该版本可在 PostgreSQL 19 上构建。用代表性查询检查邻近匹配及排序。嵌套邻近子句保留各自的范围，以新版 `pdb.query` 邻近格式持久化的值无法在旧版本解析。跨越 0.27.0 升级时仍需执行本文记录的备库和索引迁移步骤。

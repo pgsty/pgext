@@ -2,12 +2,12 @@
 
 来源：
 
-- [Cartridge documentation](https://github.com/rdkit/rdkit/blob/Release_2026_03_6/Docs/Book/Cartridge.md)
-- [Control](https://github.com/rdkit/rdkit/blob/Release_2026_03_6/Code/PgSQL/rdkit/rdkit.control)
-- [SQL template](https://github.com/rdkit/rdkit/blob/Release_2026_03_6/Code/PgSQL/rdkit/rdkit.sql.in)
-- [Upgrade script](https://github.com/rdkit/rdkit/blob/Release_2026_03_6/Code/PgSQL/rdkit/update_sql/rdkit--4.7.0--4.8.0.sql.in)
+- [Cartridge documentation](https://github.com/rdkit/rdkit/blob/Release_2026_09_3/Docs/Book/Cartridge.md)
+- [Control](https://github.com/rdkit/rdkit/blob/Release_2026_09_3/Code/PgSQL/rdkit/rdkit.control)
+- [SQL template](https://github.com/rdkit/rdkit/blob/Release_2026_09_3/Code/PgSQL/rdkit/rdkit.sql.in)
+- [Upgrade script](https://github.com/rdkit/rdkit/blob/Release_2026_09_3/Code/PgSQL/rdkit/update_sql/rdkit--4.7.0--4.8.0.sql.in)
 
-`rdkit` 提供分子类型、子结构搜索、指纹和化学描述符。本文依据 RDKit 2026.03.6 随附的 PostgreSQL cartridge。
+`rdkit` 提供分子类型、子结构搜索、指纹和化学描述符。本文依据 RDKit 2026.09.3 随附的 PostgreSQL cartridge。
 
 ### 创建扩展
 
@@ -55,4 +55,4 @@ cartridge docs 还公开了校验与描述符辅助函数，例如：
 
 ### 版本与升级边界
 
-RDKit 工具包发行版 2026.03.6 内含的 SQL 扩展版本是 `4.8.0`，两者使用不同的版本号。上游 `4.7.0` 到 `4.8.0` 的 SQL 模板修改函数代价，但其中 `fmcs_smiles` 语句的行注释吞掉了代价子句和终止符。不要假定未经修补的 `ALTER EXTENSION rdkit UPDATE` 路径可用；应检查实际安装的升级脚本，并先在恢复出的副本上测试。打包补丁与上游源码需要区分。
+RDKit 2026.09.3 内含的 SQL 扩展版本为 `4.8.0`。从 SQL 4.7.0 升级时，上游脚本会调整函数代价，包括 `fmcs_smiles` 的 `COST 100`。

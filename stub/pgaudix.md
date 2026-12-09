@@ -2,6 +2,9 @@
 
 Sources:
 
+- [README.md](https://github.com/sipesistemas/pgaudix/blob/cd6e44480822c0963a730b6357c13525dc476bf5/README.md)
+- [pgaudix.control](https://github.com/sipesistemas/pgaudix/blob/cd6e44480822c0963a730b6357c13525dc476bf5/pgaudix.control)
+- [pgaudix--1.1.0--1.2.0.sql](https://github.com/sipesistemas/pgaudix/blob/cd6e44480822c0963a730b6357c13525dc476bf5/pgaudix--1.1.0--1.2.0.sql)
 - [README.md](https://github.com/sipesistemas/pgaudix/blob/1c2d840c0485516ead1e900dd565a5f42ff3cc7d/README.md)
 - [pgaudix.control](https://github.com/sipesistemas/pgaudix/blob/1c2d840c0485516ead1e900dd565a5f42ff3cc7d/pgaudix.control)
 - [pgaudix--1.1.0.sql](https://github.com/sipesistemas/pgaudix/blob/1c2d840c0485516ead1e900dd565a5f42ff3cc7d/pgaudix--1.1.0.sql)
@@ -36,3 +39,7 @@ The release includes a 1.0.0-to-1.1.0 SQL upgrade, but no verified direct path f
 ### Optional Audit Schema in 1.1.0
 
 `pgaudix.enable(target, audit_schema)` can place a new audit table in a separate, already-created schema; the caller needs CREATE there. Omitting the option keeps the audit table beside its source. Existing registrations retain the original source-following behavior; an explicitly chosen schema remains pinned when the source moves. Grant read access and protect audit storage independently of source-table permissions.
+
+### Changes in 1.2.0
+
+Release builds target PostgreSQL 18 and 19. Existing registrations keep recording all updates after the 1.1.0 upgrade. Use `pgaudix.set_ignore_columns` to skip updates that only change selected columns. Grant the new overloads explicitly if required. A dump from 1.2.0 needs at least that release on restore.

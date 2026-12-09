@@ -2,29 +2,21 @@
 
 Sources:
 
-- [Official control file](https://github.com/earth-metabolome-initiative/emi-monorepo/blob/9167c187f6a6f91f629187e3c3768c54f4eb0703/web/web_common/molecular_formulas/molecular_formulas.control)
-- [Official Molecular Formula README](https://github.com/earth-metabolome-initiative/emi-monorepo/blob/9167c187f6a6f91f629187e3c3768c54f4eb0703/web/web_common/molecular_formulas/README.md)
-- [Generated PostgreSQL 17 extension SQL](https://github.com/earth-metabolome-initiative/emi-monorepo/blob/9167c187f6a6f91f629187e3c3768c54f4eb0703/web/web_common/molecular_formulas/extension/usr/share/postgresql/17/extension/molecular_formulas--0.1.0.sql)
+- [README.md](https://github.com/earth-metabolome-initiative/molecular-formulas/blob/d46bf005bebcb56c6fe3280691f6184ad4aaec56/README.md)
+- [molecular_formulas.control](https://github.com/earth-metabolome-initiative/molecular-formulas/blob/d46bf005bebcb56c6fe3280691f6184ad4aaec56/extensions/postgres/molecular_formulas.control)
+- [Cargo.toml](https://github.com/earth-metabolome-initiative/molecular-formulas/blob/d46bf005bebcb56c6fe3280691f6184ad4aaec56/extensions/postgres/Cargo.toml)
+- [lib.rs](https://github.com/earth-metabolome-initiative/molecular-formulas/blob/d46bf005bebcb56c6fe3280691f6184ad4aaec56/extensions/postgres/src/lib.rs)
+- [LICENSE](https://github.com/earth-metabolome-initiative/molecular-formulas/blob/d46bf005bebcb56c6fe3280691f6184ad4aaec56/LICENSE)
+- [Earlier EMI artifact](https://github.com/earth-metabolome-initiative/emi-monorepo/blob/9167c187f6a6f91f629187e3c3768c54f4eb0703/web/web_common/molecular_formulas/README.md)
 
-`molecular_formulas` packages a Rust parser and utility library for molecular formulas as a PGRX extension artifact. In the reviewed 0.1.0 artifact, the generated extension SQL exposes no user-facing SQL parser, type, or function.
+`molecular_formulas` 0.4.0 exposes formula validation and element/isotope search keys on PostgreSQL 15–19.
 
-### Core Workflow
+### Validate Formula Text
 
 ```sql
 CREATE EXTENSION molecular_formulas;
-
-SELECT extversion
-FROM pg_extension
-WHERE extname = 'molecular_formulas';
+CREATE TABLE samples (formula text NOT NULL CHECK (must_be_molecular_formula(formula)));
+SELECT mf_presence('H2O');
 ```
 
-This registers the extension only. Rust objects such as `MolecularFormula`, `Ion`, `Atom`, and `Token` are library APIs and are not PostgreSQL objects in the pinned generated SQL.
-
-### Current SQL Surface
-
-- No SQL type, function, operator, view, or configuration parameter is declared in the reviewed generated SQL.
-- The README describes the Rust parser as work in progress and lists molecular-orbital validation as future work; do not infer chemical-validity guarantees from parsing alone.
-
-### Operational Notes
-
-Version 0.1.0 is non-relocatable. Its control file sets `superuser = true` and `trusted = false`, so a superuser must create it; it declares no prerequisite extension or preload requirement. Reinspect generated SQL and release notes before an upgrade because the SQL boundary may change independently of the Rust crate API.
+Install the matching library and create the extension as a superuser. `must_be_molecular_formula` rejects malformed text. `mf_presence` returns integer search keys suitable for a GIN expression index. The older monorepo artifact has no documented upgrade path to the standalone build.

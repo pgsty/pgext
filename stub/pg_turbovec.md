@@ -2,6 +2,9 @@
 
 Sources:
 
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.17.1/CHANGELOG.md)
+- [pg_turbovec.control](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.17.1/pg_turbovec.control)
+- [Cargo.toml](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.17.1/Cargo.toml)
 - [2.17.0 filtering](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.17.0/docs/FILTERING.md)
 
 
@@ -15,7 +18,7 @@ Sources:
 - [Control file](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.16.0/pg_turbovec.control)
 - [Filtering guide](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.16.0/docs/FILTERING.md)
 
-`pg_turbovec` 2.17.0 provides the `turbovec.vector` type and compact vector indexes with candidate reranking against the original heap vectors. Flat search scans quantized codes; IVF additionally searches selected cells. Both are approximate unless the candidate set contains every true neighbour. **Upgrading any 1.x index to 2.x requires rebuilding it.**
+`pg_turbovec` 2.17.1 provides the `turbovec.vector` type and compact vector indexes with candidate reranking against the original heap vectors. Flat search scans quantized codes; IVF additionally searches selected cells. Both are approximate unless the candidate set contains every true neighbour. **Upgrading any 1.x index to 2.x requires rebuilding it.**
 
 ### Create and Query Vectors
 
@@ -152,3 +155,7 @@ Version 2.16.4 fixes missing index rows after savepoint rollback, stale index re
 A new index may place one ordinary filter column after the vector column. Equality filters can use a valid, nonpartial, nonexpression B-tree on that column with matching collation/operator family. The value is not stored in the vector index. Up to `turbovec.filter_exact_max` matches (default 1024), every match is scored and exactly reranked; larger sets mask the approximate search. Without a suitable B-tree, or beyond `turbovec.filter_max_matches` (default 1000000), the scan post-filters and may return fewer rows. `turbovec.last_filter_mode()` reports the chosen route. Supported filters include integer, text, UUID, boolean and date types; this is equality support, not a general predicate index.
 
 IVF training now responds promptly to cancellation. This release adds SQL objects but keeps format 8 and does not require routine REINDEX. Install matching files, replace old-library sessions and run `ALTER EXTENSION pg_turbovec UPDATE TO '2.17.0'`. Earlier mandatory repairs and the 1.x rebuild remain applicable.
+
+### Upgrade to 2.17.1
+
+This patch fixes commit-time index writes when DDL follows an insert in the same transaction. It also fixes PostgreSQL 19 `REPACK (CONCURRENTLY)` under concurrent writes. The index format and SQL surface are unchanged from 2.17.0. The patch does not require `REINDEX`.

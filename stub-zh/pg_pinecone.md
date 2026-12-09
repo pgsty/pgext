@@ -2,6 +2,9 @@
 
 来源：
 
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_pinecone/pg_pinecone-0.14.0/CHANGELOG.md)
+- [README.md](https://api.pgxn.org/src/pg_pinecone/pg_pinecone-0.14.0/README.md)
+- [pg_pinecone.control](https://api.pgxn.org/src/pg_pinecone/pg_pinecone-0.14.0/pg_pinecone/pg_pinecone.control)
 - [Official README](https://github.com/pinecone-io/pg_pinecone/blob/v0.13.0/README.md)
 - [Control file](https://github.com/pinecone-io/pg_pinecone/blob/v0.13.0/pg_pinecone/pg_pinecone.control)
 - [Changelog](https://github.com/pinecone-io/pg_pinecone/blob/v0.13.0/CHANGELOG.md)
@@ -9,7 +12,7 @@
 - [Hosted embedding tutorial](https://github.com/pinecone-io/pg_pinecone/blob/v0.13.0/docs/tutorial-gemini-document-search.md)
 - [License](https://github.com/pinecone-io/pg_pinecone/blob/v0.13.0/LICENSE)
 
-`pg_pinecone` 0.13.0 将 Pinecone 兼容的向量和全文搜索引擎带入 PostgreSQL。它依赖 `vector`，需要超级用户安装，支持 PostgreSQL 17 和 18，并提供本地 `pgvector`、`native` 以及 `remote` 远程 Pinecone 引擎。
+`pg_pinecone` 0.14.0 将 Pinecone 兼容的向量和全文搜索引擎带入 PostgreSQL。它依赖 `vector`，需要超级用户安装，支持 PostgreSQL 17 和 18，并提供本地 `pgvector`、`native` 以及 `remote` 远程 Pinecone 引擎。
 
 ### 创建 Native 索引
 
@@ -60,3 +63,7 @@ SELECT * FROM pinecone.doctor(remote => false);
 `pinecone.doctor()` 为每项检查返回一行，包含 `check_name`、`status`、`detail` 和 `hint`。检查范围包括库与目录版本、预加载、依赖、凭据选择（不显示密钥）、worker/outbox 状态及失败分区。默认远程检查会向 Pinecone 发送一次带认证的请求；`remote => false` 可避免该请求。
 
 控制平面与数据平面 URL 必须使用 HTTPS，仅回环地址允许 HTTP，且客户端不再跟随重定向。采用非回环 HTTP URL 保存的密钥在加载新库后立即失效，不必等到 SQL 升级；远程调用失败，outbox 暂停。应通过 `pinecone.set_api_key` 改用 HTTPS 端点，再用 `pinecone.outbox_retry` 重试受影响的表。
+
+### 0.14.0 的变化
+
+原生过滤查询改用较低的精确扫描默认选择率阈值。`pinecone.mode_l_threshold` 从 `0.03` 降为 `0.01`。远程过滤列重命名后继续使用原有的远程元数据键，无需 `REINDEX`。这一版本未更改目录或磁盘格式。

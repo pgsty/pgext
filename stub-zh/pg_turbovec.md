@@ -2,6 +2,9 @@
 
 来源：
 
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.17.1/CHANGELOG.md)
+- [pg_turbovec.control](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.17.1/pg_turbovec.control)
+- [Cargo.toml](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.17.1/Cargo.toml)
 - [2.17.0 filtering](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.17.0/docs/FILTERING.md)
 
 
@@ -15,7 +18,7 @@
 - [控制文件](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.16.0/pg_turbovec.control)
 - [过滤指南](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.16.0/docs/FILTERING.md)
 
-`pg_turbovec` 2.17.0 提供 `turbovec.vector` 类型和紧凑向量索引，并用堆中的原始向量对候选项重新排序。平坦搜索扫描量化编码，IVF 则进一步只搜索选定的单元；除非候选集覆盖所有真实近邻，两者都属于近似搜索。**任何 1.x 索引升级到 2.x 都必须重建。**
+`pg_turbovec` 2.17.1 提供 `turbovec.vector` 类型和紧凑向量索引，并用堆中的原始向量对候选项重新排序。平坦搜索扫描量化编码，IVF 则进一步只搜索选定的单元；除非候选集覆盖所有真实近邻，两者都属于近似搜索。**任何 1.x 索引升级到 2.x 都必须重建。**
 
 ### 创建和查询向量
 
@@ -152,3 +155,7 @@ WHERE a.amname = 'turbovec';
 新索引可在向量列后添加一个普通过滤列。等值过滤可使用该列上有效、非部分、非表达式且排序规则与操作符族匹配的 B-tree。过滤值不存入向量索引。匹配数不超过 `turbovec.filter_exact_max`（默认 1024）时，会对所有匹配项计算距离并精确重排；更大的集合用于限制近似搜索。没有合适的 B-tree，或超过 `turbovec.filter_max_matches`（默认 1000000）时，扫描改为后过滤，可能返回较少行。`turbovec.last_filter_mode()` 显示实际路径。支持整数、文本、UUID、布尔和日期过滤；这是等值支持，不是通用谓词索引。
 
 IVF 训练现在能及时响应取消。本版新增 SQL 对象，保留格式 8，无需常规 REINDEX。安装匹配文件、替换已加载旧库的会话，再执行 `ALTER EXTENSION pg_turbovec UPDATE TO '2.17.0'`。此前的必要修复与 1.x 索引重建要求仍适用。
+
+### 升级至 2.17.1
+
+这一补丁修复同一事务中先插入后执行 DDL 时的提交期索引写入，也修复了 PostgreSQL 19 在并发写入时的 `REPACK (CONCURRENTLY)`。索引格式与 SQL 接口和 2.17.0 相同。这个补丁无需 `REINDEX`。

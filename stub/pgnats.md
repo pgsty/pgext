@@ -2,13 +2,17 @@
 
 Sources:
 
+- [README.md](https://github.com/luxms/pgnats/blob/7606a7c2c5142a3e78cc54fe146eae5ce75e038e/README.md)
+- [pgnats.control](https://github.com/luxms/pgnats/blob/7606a7c2c5142a3e78cc54fe146eae5ce75e038e/pgnats.control)
+- [Cargo.toml](https://github.com/luxms/pgnats/blob/7606a7c2c5142a3e78cc54fe146eae5ce75e038e/Cargo.toml)
+- [v2.2.0 release](https://github.com/luxms/pgnats/releases/tag/v2.2.0)
 - [README.md](https://github.com/luxms/pgnats/blob/v2.1.0/README.md)
 - [pgnats.control](https://github.com/luxms/pgnats/blob/v2.1.0/pgnats.control)
 - [Cargo.toml](https://github.com/luxms/pgnats/blob/v2.1.0/Cargo.toml)
 - [sql/pgnats--2.0.0--2.1.0.sql](https://github.com/luxms/pgnats/blob/v2.1.0/sql/pgnats--2.0.0--2.1.0.sql)
 - [docs/security/rust-in-peace-review.md](https://github.com/luxms/pgnats/blob/v2.1.0/docs/security/rust-in-peace-review.md)
 
-`pgnats` 2.1.0 connects PostgreSQL to NATS publish/request messaging, JetStream, key-value and object storage. It supports PostgreSQL 15–18; PostgreSQL 14 needs an older release. Subscription and storage APIs depend on the enabled build features.
+`pgnats` 2.2.0 connects PostgreSQL to NATS publish/request messaging, JetStream, key-value and object storage. It supports PostgreSQL 15–18; PostgreSQL 14 needs an older release. Subscription and storage APIs depend on the enabled build features.
 
 ### Enable Messaging
 
@@ -58,3 +62,7 @@ ALTER EXTENSION pgnats UPDATE TO '2.1.0';
 ```
 
 Keep the supplied build configuration for its dependency mitigation, and verify application-role grants, callback ownership and message delivery after upgrading. Older installations must have the complete upgrade chain available.
+
+### Upgrade to 2.2.0
+
+Version 2.2.0 fixes subscription deadlocks. Subscription mailboxes are bounded, and overload can report SQLSTATE `53400`. Tune `pgnats.request_timeout_max_ms` for request waits. Update the shared library before restarting and applying the matching SQL update.
