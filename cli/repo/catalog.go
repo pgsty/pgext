@@ -11,7 +11,7 @@ import (
 
 	"pgext/db"
 
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // Platform and helpers delegate to pgext/db as the single platform source of truth.

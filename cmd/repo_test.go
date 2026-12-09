@@ -47,6 +47,17 @@ func TestRepoCommandsNeedNoDatabase(t *testing.T) {
 	}
 }
 
+func TestRepoInfoKeepsAPTSourceOnOneLine(t *testing.T) {
+	out, err := runRepoTest("info", "pigsty-pgsql", "--platform", "u24.arm64")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const source = "default: https://repo.pigsty.io/apt/pgsql/${distro_codename} ${distro_codename} main"
+	if !strings.Contains(out, source+"\n") {
+		t.Errorf("expected a single-line APT source in repo info:\n%s", out)
+	}
+}
+
 func TestRepoCLIStagingRoundTrip(t *testing.T) {
 	root := t.TempDir()
 	base := []string{"--platform", "u24.arm64", "--root", root, "--json"}

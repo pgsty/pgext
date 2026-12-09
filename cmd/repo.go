@@ -10,7 +10,7 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 )
 
 var repoCmd = newRepoCommand()
@@ -194,9 +194,12 @@ These commands work without a metadata database; only summary needs one.`,
 				return nil
 			}
 			if action == "info" {
-				enc := yaml.NewEncoder(cmd.OutOrStdout())
-				defer enc.Close()
-				return enc.Encode(selected)
+				data, err := yaml.Marshal(selected)
+				if err != nil {
+					return err
+				}
+				_, err = cmd.OutOrStdout().Write(data)
+				return err
 			}
 			w := tabwriter.NewWriter(cmd.OutOrStdout(), 0, 4, 2, ' ', 0)
 			fmt.Fprintln(w, "NAME\tMODULE\tTYPE\tRELEASES\tARCH\tDESCRIPTION")

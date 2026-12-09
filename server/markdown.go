@@ -5,19 +5,20 @@ package server
 
 import (
 	"bytes"
+	"io"
 	"regexp"
 	"strconv"
 	"strings"
 	"unicode"
 
-	"github.com/yuin/goldmark"
-	"github.com/yuin/goldmark/ast"
-	"github.com/yuin/goldmark/extension"
-	east "github.com/yuin/goldmark/extension/ast"
-	"github.com/yuin/goldmark/parser"
-	"github.com/yuin/goldmark/renderer"
-	"github.com/yuin/goldmark/text"
-	"github.com/yuin/goldmark/util"
+	"github.com/yuin/goldmark/v2/ast"
+	"github.com/yuin/goldmark/v2/extension"
+	east "github.com/yuin/goldmark/v2/extension/ast"
+	"github.com/yuin/goldmark/v2/parser"
+	"github.com/yuin/goldmark/v2/renderer"
+	"github.com/yuin/goldmark/v2/renderer/html"
+	"github.com/yuin/goldmark/v2/text"
+	"github.com/yuin/goldmark/v2/util"
 	"golang.org/x/text/unicode/norm"
 )
 
@@ -35,18 +36,28 @@ import (
      - raw HTML is shown as text, never passed through.
    ---------------------------------------------------------------- */
 
-var usageRenderers = map[string]goldmark.Markdown{"en": newUsageMarkdown("en"), "zh": newUsageMarkdown("zh")}
+var usageParser = parser.New(
+	parser.WithExtensions(extension.NewGFMParser()),
+	parser.WithAutoHeadingID(),
+	parser.WithASTTransformers(util.Prioritized[parser.ASTTransformer](usageTransformer{}, 100)),
+)
 
-func newUsageMarkdown(lang string) goldmark.Markdown {
-	return goldmark.New(
-		goldmark.WithExtensions(extension.GFM),
-		goldmark.WithParserOptions(
-			parser.WithAutoHeadingID(),
-			parser.WithASTTransformers(util.Prioritized(usageTransformer{}, 100)),
-		),
-		goldmark.WithRendererOptions(
-			renderer.WithNodeRenderers(util.Prioritized(&usageRenderer{lang: lang}, 100)),
-		),
+var usageRenderers = map[string]html.Renderer{"en": newUsageRenderer("en"), "zh": newUsageRenderer("zh")}
+
+func newUsageRenderer(lang string) html.Renderer {
+	r := &usageRenderer{lang: lang}
+	return html.New(
+		html.WithExtensions(extension.NewGFMHTMLRenderer()),
+		html.WithNodeRenderers(map[ast.NodeKind]html.NodeRenderer{
+			ast.KindCodeBlock:  html.NodeRendererFunc(r.renderCodeBlock),
+			ast.KindBlockquote: html.NodeRendererFunc(r.renderBlockquote),
+			ast.KindLink:       html.NodeRendererFunc(r.renderLink),
+			ast.KindAutoLink:   html.NodeRendererFunc(r.renderAutoLink),
+			ast.KindImage:      html.NodeRendererFunc(r.renderImage),
+			ast.KindRawHTML:    html.NodeRendererFunc(r.renderRawHTML),
+			ast.KindHTMLBlock:  html.NodeRendererFunc(r.renderHTMLBlock),
+			east.KindTable:     html.NodeRendererFunc(r.renderTable),
+		}),
 	)
 }
 
@@ -63,8 +74,10 @@ func renderUsage(source, lang string) string {
 		md = usageRenderers["en"]
 	}
 	var buf bytes.Buffer
-	ctx := parser.NewContext(parser.WithIDs(&docIDs{used: map[string]int{}}))
-	if err := md.Convert([]byte(src), &buf, parser.WithContext(ctx)); err != nil {
+	ctx := parser.NewContext(parser.WithIDGenerator(&docIDs{used: map[string]int{}}))
+	data := []byte(src)
+	doc := usageParser.Parse(data, parser.WithContext(ctx))
+	if err := md.Render(&buf, data, doc); err != nil {
 		return `<pre>` + esc(source) + `</pre>`
 	}
 	return buf.String()
@@ -104,8 +117,6 @@ func (d *docIDs) Generate(value []byte, _ ast.NodeKind) []byte {
 	return []byte("doc-" + base)
 }
 
-func (d *docIDs) Put(value []byte) {}
-
 /* ---------------- AST: heading levels & alerts ---------------- */
 
 var alertRe = regexp.MustCompile(`(?i)^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*`)
@@ -140,23 +151,23 @@ func (usageTransformer) Transform(doc *ast.Document, reader text.Reader, _ parse
 		return ast.WalkContinue, nil
 	})
 	for _, bq := range quotes {
-		markAlert(bq, src)
+		markAlert(bq, src, reader.Decoder())
 	}
 }
 
 // markAlert turns "> [!KIND] text" into an alert: the marker is cut from the
 // first paragraph (dropping the paragraph if nothing else remains on it).
-func markAlert(bq *ast.Blockquote, src []byte) {
+func markAlert(bq *ast.Blockquote, src []byte, decoder text.Decoder) {
 	para, ok := bq.FirstChild().(*ast.Paragraph)
-	if !ok || para.Lines().Len() == 0 {
+	if !ok || len(para.Source()) == 0 {
 		return
 	}
-	first := para.Lines().At(0)
-	m := alertRe.FindSubmatchIndex(first.Value(src))
+	first := para.Source()[0]
+	m := alertRe.FindSubmatchIndex(first.Bytes(src))
 	if m == nil {
 		return
 	}
-	kind := strings.ToUpper(string(first.Value(src)[m[2]:m[3]]))
+	kind := strings.ToUpper(string(first.Bytes(src)[m[2]:m[3]]))
 	cut := first.Start + m[1]
 	for child := para.FirstChild(); child != nil; {
 		next := child.NextSibling()
@@ -164,139 +175,120 @@ func markAlert(bq *ast.Blockquote, src []byte) {
 		if !isText {
 			break
 		}
-		if t.Segment.Stop <= cut {
-			para.RemoveChild(para, child)
+		span := t.Value.Index()
+		if span.Stop <= cut {
+			para.RemoveChild(child)
 			child = next
 			continue
 		}
-		if t.Segment.Start < cut {
-			t.Segment = t.Segment.WithStart(cut)
+		if span.Start < cut {
+			span.Start = cut
+			t.Value = text.NewSingleLineValueFromIndex(span, decoder)
 		}
 		break
 	}
 	if para.ChildCount() == 0 {
-		bq.RemoveChild(bq, para)
+		bq.RemoveChild(para)
 	}
-	bq.SetAttributeString(alertAttr, []byte(kind))
+	bq.SetAttribute(alertAttr, text.NewMultiLineValueFromString(kind, text.IdentityDecoder))
 }
 
 /* ---------------- renderer overrides ---------------- */
 
 type usageRenderer struct{ lang string }
 
-func (r *usageRenderer) RegisterFuncs(reg renderer.NodeRendererFuncRegisterer) {
-	reg.Register(ast.KindFencedCodeBlock, r.renderCodeBlock)
-	reg.Register(ast.KindCodeBlock, r.renderCodeBlock)
-	reg.Register(ast.KindBlockquote, r.renderBlockquote)
-	reg.Register(ast.KindLink, r.renderLink)
-	reg.Register(ast.KindAutoLink, r.renderAutoLink)
-	reg.Register(ast.KindImage, r.renderImage)
-	reg.Register(ast.KindRawHTML, r.renderRawHTML)
-	reg.Register(ast.KindHTMLBlock, r.renderHTMLBlock)
-	reg.Register(east.KindTable, r.renderTable)
-}
-
-func (r *usageRenderer) renderCodeBlock(w util.BufWriter, src []byte, n ast.Node, entering bool) (ast.WalkStatus, error) {
+func (r *usageRenderer) renderCodeBlock(w io.Writer, src []byte, n ast.Node, entering bool, _ renderer.Context) (ast.WalkStatus, error) {
 	if !entering {
 		return ast.WalkContinue, nil
 	}
 	language := "text"
-	if fenced, ok := n.(*ast.FencedCodeBlock); ok {
-		if l := fenced.Language(src); len(l) > 0 {
-			language = strings.ToLower(string(l))
-		}
+	block := n.(*ast.CodeBlock)
+	if name, ok := block.Language(src); ok {
+		language = strings.ToLower(name)
 	}
-	var code strings.Builder
-	lines := n.Lines()
-	for i := 0; i < lines.Len(); i++ {
-		seg := lines.At(i)
-		code.Write(seg.Value(src))
-	}
-	raw := strings.TrimSuffix(code.String(), "\n")
-	w.WriteString(`<div class="md-code"><div class="md-codebar"><span>` + esc(language) + `</span><button data-copy="` + esc(raw) + `">copy</button></div>` +
-		`<pre><code class="language-` + esc(language) + `">` + highlightCode(raw, language) + `</code></pre></div>` + "\n")
+	raw := strings.TrimSuffix(block.Value.Str(src), "\n")
+	io.WriteString(w, `<div class="md-code"><div class="md-codebar"><span>`+esc(language)+`</span><button data-copy="`+esc(raw)+`">copy</button></div>`+
+		`<pre><code class="language-`+esc(language)+`">`+highlightCode(raw, language)+`</code></pre></div>`+"\n")
 	return ast.WalkSkipChildren, nil
 }
 
-func (r *usageRenderer) renderBlockquote(w util.BufWriter, _ []byte, n ast.Node, entering bool) (ast.WalkStatus, error) {
-	kind, isAlert := n.AttributeString(alertAttr)
+func (r *usageRenderer) renderBlockquote(w io.Writer, src []byte, n ast.Node, entering bool, _ renderer.Context) (ast.WalkStatus, error) {
+	kind, isAlert := n.Attribute(alertAttr)
 	if !isAlert {
 		if entering {
-			w.WriteString("<blockquote>\n")
+			io.WriteString(w, "<blockquote>\n")
 		} else {
-			w.WriteString("</blockquote>\n")
+			io.WriteString(w, "</blockquote>\n")
 		}
 		return ast.WalkContinue, nil
 	}
 	if !entering {
-		w.WriteString("</div>\n")
+		io.WriteString(w, "</div>\n")
 		return ast.WalkContinue, nil
 	}
-	code := string(kind.([]byte))
+	code := kind.Value(src)
 	meta := alertMeta[code]
 	title := meta[0]
 	if r.lang == "zh" {
 		title = meta[1]
 	}
-	w.WriteString(`<div class="md-alert md-alert-` + strings.ToLower(code) + `"><p class="md-alert-title"><span>` + meta[2] + `</span>` + title + "</p>\n")
+	io.WriteString(w, `<div class="md-alert md-alert-`+strings.ToLower(code)+`"><p class="md-alert-title"><span>`+meta[2]+`</span>`+title+"</p>\n")
 	return ast.WalkContinue, nil
 }
 
 // openLink writes the opening tag of a safe link; an unsafe URL renders the
 // label as plain text.
-func openLink(w util.BufWriter, dest string) bool {
+func openLink(w io.Writer, dest string) bool {
 	u := mdSafeURL(dest)
 	if u == "" {
 		return false
 	}
-	w.WriteString(`<a href="` + esc(u) + `"`)
+	io.WriteString(w, `<a href="`+esc(u)+`"`)
 	if strings.HasPrefix(strings.ToLower(u), "http://") || strings.HasPrefix(strings.ToLower(u), "https://") {
-		w.WriteString(` target="_blank" rel="noopener"`)
+		io.WriteString(w, ` target="_blank" rel="noopener"`)
 	}
-	w.WriteString(">")
+	io.WriteString(w, ">")
 	return true
 }
 
-func (r *usageRenderer) renderLink(w util.BufWriter, _ []byte, n ast.Node, entering bool) (ast.WalkStatus, error) {
+func (r *usageRenderer) renderLink(w io.Writer, src []byte, n ast.Node, entering bool, _ renderer.Context) (ast.WalkStatus, error) {
 	link := n.(*ast.Link)
-	safe := mdSafeURL(string(link.Destination)) != ""
+	dest := link.Destination.Value(src)
+	safe := mdSafeURL(dest) != ""
 	if entering && safe {
-		openLink(w, string(link.Destination))
+		openLink(w, dest)
 	} else if !entering && safe {
-		w.WriteString("</a>")
+		io.WriteString(w, "</a>")
 	}
 	return ast.WalkContinue, nil
 }
 
-func (r *usageRenderer) renderAutoLink(w util.BufWriter, src []byte, n ast.Node, entering bool) (ast.WalkStatus, error) {
+func (r *usageRenderer) renderAutoLink(w io.Writer, src []byte, n ast.Node, entering bool, _ renderer.Context) (ast.WalkStatus, error) {
 	if !entering {
 		return ast.WalkContinue, nil
 	}
 	link := n.(*ast.AutoLink)
-	label := string(link.Label(src))
-	dest := string(link.URL(src))
-	if link.AutoLinkType == ast.AutoLinkEmail && !strings.HasPrefix(strings.ToLower(dest), "mailto:") {
-		dest = "mailto:" + dest
-	}
+	label := link.Label.Value(src)
+	dest := link.Destination.Value(src)
 	if openLink(w, dest) {
-		w.WriteString(esc(label) + "</a>")
+		io.WriteString(w, esc(label)+"</a>")
 	} else {
-		w.WriteString(esc(label))
+		io.WriteString(w, esc(label))
 	}
 	return ast.WalkSkipChildren, nil
 }
 
-func (r *usageRenderer) renderImage(w util.BufWriter, src []byte, n ast.Node, entering bool) (ast.WalkStatus, error) {
+func (r *usageRenderer) renderImage(w io.Writer, src []byte, n ast.Node, entering bool, _ renderer.Context) (ast.WalkStatus, error) {
 	if !entering {
 		return ast.WalkContinue, nil
 	}
 	img := n.(*ast.Image)
 	alt := plainNodeText(img, src)
-	u := mdSafeURL(string(img.Destination))
+	u := mdSafeURL(img.Destination.Value(src))
 	if u != "" && (strings.HasPrefix(strings.ToLower(u), "http://") || strings.HasPrefix(strings.ToLower(u), "https://")) {
-		w.WriteString(`<img src="` + esc(u) + `" alt="` + esc(alt) + `" loading="lazy">`)
+		io.WriteString(w, `<img src="`+esc(u)+`" alt="`+esc(alt)+`" loading="lazy">`)
 	} else {
-		w.WriteString(esc(alt))
+		io.WriteString(w, esc(alt))
 	}
 	return ast.WalkSkipChildren, nil
 }
@@ -305,50 +297,42 @@ func (r *usageRenderer) renderImage(w util.BufWriter, src []byte, n ast.Node, en
 func plainNodeText(n ast.Node, src []byte) string {
 	var b strings.Builder
 	_ = ast.Walk(n, func(c ast.Node, entering bool) (ast.WalkStatus, error) {
-		if t, ok := c.(*ast.Text); ok && entering {
-			b.Write(t.Segment.Value(src))
+		if entering {
+			switch node := c.(type) {
+			case *ast.Text:
+				b.WriteString(node.Value.Str(src))
+			case *ast.CodeSpan:
+				b.WriteString(node.Value.Str(src))
+			}
 		}
 		return ast.WalkContinue, nil
 	})
 	return b.String()
 }
 
-func (r *usageRenderer) renderRawHTML(w util.BufWriter, src []byte, n ast.Node, entering bool) (ast.WalkStatus, error) {
+func (r *usageRenderer) renderRawHTML(w io.Writer, src []byte, n ast.Node, entering bool, _ renderer.Context) (ast.WalkStatus, error) {
 	if entering {
-		segs := n.(*ast.RawHTML).Segments
-		for i := 0; i < segs.Len(); i++ {
-			seg := segs.At(i)
-			w.WriteString(esc(string(seg.Value(src))))
-		}
+		io.WriteString(w, esc(n.(*ast.RawHTML).Value.Str(src)))
 	}
 	return ast.WalkSkipChildren, nil
 }
 
-func (r *usageRenderer) renderHTMLBlock(w util.BufWriter, src []byte, n ast.Node, entering bool) (ast.WalkStatus, error) {
+func (r *usageRenderer) renderHTMLBlock(w io.Writer, src []byte, n ast.Node, entering bool, _ renderer.Context) (ast.WalkStatus, error) {
 	if !entering {
 		return ast.WalkContinue, nil
 	}
 	block := n.(*ast.HTMLBlock)
-	var b strings.Builder
-	lines := block.Lines()
-	for i := 0; i < lines.Len(); i++ {
-		seg := lines.At(i)
-		b.Write(seg.Value(src))
-	}
-	if block.HasClosure() {
-		b.Write(block.ClosureLine.Value(src))
-	}
-	w.WriteString("<p>" + esc(strings.TrimSpace(b.String())) + "</p>\n")
+	io.WriteString(w, "<p>"+esc(strings.TrimSpace(block.Value.Str(src)))+"</p>\n")
 	return ast.WalkSkipChildren, nil
 }
 
 // renderTable wraps the GFM table so wide tables scroll inside .md-table;
 // rows and cells keep the extension's own renderer.
-func (r *usageRenderer) renderTable(w util.BufWriter, _ []byte, _ ast.Node, entering bool) (ast.WalkStatus, error) {
+func (r *usageRenderer) renderTable(w io.Writer, _ []byte, _ ast.Node, entering bool, _ renderer.Context) (ast.WalkStatus, error) {
 	if entering {
-		w.WriteString("<div class=\"md-table\"><table>\n")
+		io.WriteString(w, "<div class=\"md-table\"><table>\n")
 	} else {
-		w.WriteString("</table></div>\n")
+		io.WriteString(w, "</table></div>\n")
 	}
 	return ast.WalkContinue, nil
 }
