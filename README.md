@@ -23,13 +23,13 @@ and integrations that still use it.
 
 ## The catalog today
 
-Local catalog snapshot for **2026-12-08**.
+Catalog snapshot for **2026-12-09**. See the [PGEXT 1.9.2 release notes](releases/v1.9.2.md).
 
 | Layer | Current scope |
 | --- | --- |
-| Extension directory | **2,914** entries, including packaged, source, and provider-specific extensions |
+| Extension directory | **2,930** entries, including packaged, source, and provider-specific extensions |
 | Packaged directory entries | **632** marked `packaged`, including PostgreSQL contrib and retained entries |
-| Package matrix | **462** distinct package families across **36,960** recorded target slots (33,707 available, 0 missing, 3,253 not applicable) |
+| Package matrix | **462** distinct package families across **36,960** recorded target slots (33,723 available, 0 missing, 3,237 not applicable) |
 | Categories | **16**, covering spatial data, vectors, search, analytics, operations, security, and more |
 | PostgreSQL targets | **15, 16, 17, 18, 19** |
 | Linux targets | **16** OS/architecture combinations: EL 8/9/10, Debian 12/13, Ubuntu 22.04/24.04/26.04; `x86_64` and `aarch64` |
@@ -42,8 +42,8 @@ Stable PGDG 19 APT and YUM (EL9/EL10) repositories are enabled by default.
 
 The broad directory lives in [`pgext.universe`](db/universe.csv); the packaged
 baseline lives in [`pgext.extension`](db/extension.csv). The latter has
-632 available records, grouped under 525 package names, including PostgreSQL
-contrib modules. These are separate counts: the homepage
+632 records. Of these, 73 are PostgreSQL contrib modules. The remaining
+extensions belong to 462 independent package families. The homepage
 uses Universe's `packaged` flag, while its package and slot totals come from
 the active `pgext.pkg` matrix. A package can provide several extensions;
 matrix slots include missing and unsupported combinations, not just successful

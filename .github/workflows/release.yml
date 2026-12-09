@@ -42,7 +42,9 @@ jobs:
             exit 1
           fi
           echo "Releasing ${TAG}"
-          if [ -f "docs/releases/${TAG}.md" ]; then
+          if [ -f "releases/${TAG}.md" ]; then
+            echo "notes=--release-notes=releases/${TAG}.md" >> "${GITHUB_OUTPUT}"
+          elif [ -f "docs/releases/${TAG}.md" ]; then
             echo "notes=--release-notes=docs/releases/${TAG}.md" >> "${GITHUB_OUTPUT}"
           fi
 

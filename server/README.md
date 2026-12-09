@@ -18,21 +18,21 @@ pgext serve --site-url https://staging.example  # canonical/hreflang/sitemap 使
 
 ## 首页数字口径
 
-以下数字取自本地 `data` 库 **2026-12-08** 的快照。各实例的实时计数可通过 `GET /api/v1/meta` 查看。
+以下是 **2026-12-09** 发布目录和包矩阵的快照。各实例的实时计数可通过 `GET /api/v1/meta` 查看。
 
 | 指标 | 当前值 | 计算口径 |
 | --- | ---: | --- |
-| 收录在册扩展 | 2,914 | `pgext.universe` 条目数 |
+| 收录在册扩展 | 2,930 | `pgext.universe` 条目数 |
 | 已打包扩展 | 632 | Universe 中 `packaged = true` 的条目，包含 contrib 与保留条目 |
 | 矩阵软件包 | 462 | `pgext.pkg` 中处于活跃 PG/OS 目标的 `DISTINCT pkg` |
 | Linux 目标 | 16 | `pgext.active_os` 条目；8 个系统版本 × 2 种架构（EL8 覆盖 PG 15–18） |
 | PG 大版本 | 5 | `pgext.active_pg` 条目；PG 15–19 |
 | 矩阵槽位 | 36,960 | `pgext.pkg` 中处于活跃 PG/OS 目标的记录数，包含 `AVAIL`、`MISS`、`N/A` |
 
-其中 33,707 个槽位为 `AVAIL`，0 个为 `MISS`，3,253 个为 `N/A`。
+其中 33,723 个槽位为 `AVAIL`，0 个为 `MISS`，3,237 个为 `N/A`。
 软件包族与扩展不是一一对应，contrib 随 PostgreSQL 交付，也不等于矩阵中的独立扩展包。
 首页和筛选器按 `pgext.universe.packaged` 计数，扩展名与 `pgext.extension` 的已打包目录一致。
-上述快照的 632 个扩展按 `pkg` 归并为 525 个包族。随 `polardb-17` 交付的 15 个组件在
+632 个扩展包含 73 个 contrib 模块，其余扩展归属 462 个独立包族。随 `polardb-17` 交付的 15 个组件在
 Universe 中保留内核包来源和双语文档，标记为 `packaged = false`。扩展详情展示对应架构的
 `polardb-17` 安装命令和实际制品。仅源码筛选排除这 15 个组件。
 
