@@ -400,7 +400,7 @@ func TestNodePackagesDefaultRenderedAsThreeAlignedGroups(t *testing.T) {
 			rendered: renderRPMTemplateForTest(t, "el9.x86_64", "el9"),
 			want: []string{
 				"bash,python3,sudo,acl,ca-certificates,openssl,curl,wget,lz4,zstd,unzip,bzip2,gzip,tar,tzdata,chrony,openssh-server,util-linux,rsync,psmisc,logrotate",
-				"pv,jq,git,make,patch,lsof,less,ncdu,htop,iotop,socat,net-tools,telnet,ipvsadm,tuned,numactl,nvme-cli,sysstat,keepalived,etcd,haproxy,vector,pig,uv",
+				"pv,jq,git,make,patch,lsof,less,ncdu,htop,iotop,socat,net-tools,telnet,ipvsadm,tuned,numactl,nvme-cli,sysstat,keepalived,etcd,haproxy,vector,pig,uv,wg",
 				"zlib,readline,xz,glibc-langpack-en,cronie,openssh-clients,node-exporter,bind-utils,iproute,iputils,nmap-ncat,procps-ng,vim-minimal,yum,audit,grubby,chkconfig",
 			},
 		},
@@ -409,7 +409,7 @@ func TestNodePackagesDefaultRenderedAsThreeAlignedGroups(t *testing.T) {
 			rendered: renderDEBTemplateForTest(t, "u24.x86_64", "u24"),
 			want: []string{
 				"bash,python3,sudo,acl,ca-certificates,openssl,curl,wget,lz4,zstd,unzip,bzip2,gzip,tar,tzdata,chrony,openssh-server,util-linux,rsync,psmisc,logrotate",
-				"pv,jq,git,make,patch,lsof,less,ncdu,htop,iotop,socat,net-tools,telnet,ipvsadm,tuned,numactl,nvme-cli,sysstat,keepalived,etcd,haproxy,vector,pig,uv",
+				"pv,jq,git,make,patch,lsof,less,ncdu,htop,iotop,socat,net-tools,telnet,ipvsadm,tuned,numactl,nvme-cli,sysstat,keepalived,etcd,haproxy,vector,pig,uv,wg",
 				"zlib1g,libreadline-dev,xz-utils,locales,cron,openssh-client,node-exporter,bind9-dnsutils,iproute2,iputils-ping,netcat-openbsd,procps,vim-tiny",
 			},
 		},
@@ -689,7 +689,7 @@ func TestDefaultOfflinePackagesUseSiloAndExcludeFerretDB(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			infraPackages := aliases[0]
-			for _, pkg := range []string{"redis", "valkey", "silo", "mcli"} {
+			for _, pkg := range []string{"redis", "valkey", "silo", "mcli", "lego"} {
 				if !containsToken(infraPackages, pkg) {
 					t.Fatalf("infra-package missing %q: %q", pkg, infraPackages)
 				}
@@ -699,7 +699,7 @@ func TestDefaultOfflinePackagesUseSiloAndExcludeFerretDB(t *testing.T) {
 			}
 
 			extraModules := aliases[2]
-			for _, pkg := range []string{"ferretdb", "ferretdb2"} {
+			for _, pkg := range []string{"ferretdb", "ferretdb2", "lego"} {
 				if containsToken(extraModules, pkg) {
 					t.Fatalf("extra-modules still contains %q: %q", pkg, extraModules)
 				}
@@ -752,7 +752,7 @@ func TestDefaultDownloadGroupsExcludeOptInPackages(t *testing.T) {
 			}
 
 			extraModules := renderedPackageAliasValue(rendered, "extra-modules")
-			for _, excluded := range []string{"duckdb", "juicefs", "vray"} {
+			for _, excluded := range []string{"barn", "duckdb", "juicefs", "vray"} {
 				if containsToken(extraModules, excluded) {
 					t.Fatalf("extra-modules still contains %q: %q", excluded, extraModules)
 				}
