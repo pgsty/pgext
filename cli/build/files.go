@@ -176,8 +176,11 @@ func recipeTreeHash(root string) (string, error) {
 	return hex.EncodeToString(h.Sum(nil)), err
 }
 
-// rpmRecipeFiles lists the spec and its literal top-level SPECS/ inputs.
-// Paths under patches/ are covered by the shared patch directory.
+var patchReference = regexp.MustCompile(`(?:^\s*Patch[0-9]*\s*:\s*|%\{_specdir\}/patches/)([^\s"';|&<>]+)`)
+var patchMacro = regexp.MustCompile(`%\{[^}]+\}`)
+
+// rpmRecipeFiles includes conditional patches. Substitute unambiguous recipe
+// constants first, then match local variants of target-dependent macros.
 func rpmRecipeFiles(recipePath string) ([]string, error) {
 	content, err := os.ReadFile(recipePath)
 	if err != nil {
@@ -185,9 +188,43 @@ func rpmRecipeFiles(recipePath string) ([]string, error) {
 	}
 	spec := filepath.Base(recipePath)
 	var auxiliary []string
+	constants := map[string]string{}
+	for _, m := range literalRPMGlobal.FindAllSubmatch(content, -1) {
+		key, value := string(m[1]), string(m[2])
+		if old, exists := constants[key]; exists && old != value {
+			value = ""
+		}
+		constants[key] = value
+	}
+	if versions := rpmVersionLine.FindAllSubmatch(content, -1); len(versions) == 1 {
+		constants["version"] = string(versions[0][1])
+	}
+	dir := filepath.Dir(recipePath)
 	for line := range strings.SplitSeq(string(content), "\n") {
 		if strings.HasPrefix(strings.TrimSpace(line), "#") {
 			continue
+		}
+		for _, m := range patchReference.FindAllStringSubmatch(line, -1) {
+			name := filepath.Base(m[1])
+			pattern := patchMacro.ReplaceAllStringFunc(name, func(m string) string {
+				if value := constants[m[2:len(m)-1]]; value != "" {
+					return value
+				}
+				return "*"
+			})
+			if !safeName(strings.ReplaceAll(pattern, "*", "x")) {
+				return nil, fmt.Errorf("unsupported RPM patch path: %s", name)
+			}
+			matches, err := filepath.Glob(filepath.Join(dir, "patches", pattern))
+			if err != nil {
+				return nil, err
+			}
+			if len(matches) == 0 {
+				return nil, fmt.Errorf("%s references missing patch %s", spec, name)
+			}
+			for _, path := range matches {
+				auxiliary = append(auxiliary, filepath.Join("patches", filepath.Base(path)))
+			}
 		}
 		for _, match := range specDirFilePattern.FindAllStringSubmatch(line, -1) {
 			if match[1] != spec && match[1] != "patches" {
@@ -217,10 +254,6 @@ func copyRPMRecipe(specsDir, pkg, dstSpecsDir string) error {
 		if err := copyFile(path, filepath.Join(dstSpecsDir, name), info.Mode().Perm()); err != nil {
 			return err
 		}
-	}
-	patchDir := filepath.Join(specsDir, "patches")
-	if pi, err := os.Stat(patchDir); err == nil && pi.IsDir() {
-		return copyRecipe(patchDir, filepath.Join(dstSpecsDir, "patches"))
 	}
 	return nil
 }
@@ -258,14 +291,6 @@ func recipeTreeHashFor(family, recipePath string) (string, error) {
 			return "", err
 		}
 		fmt.Fprintf(h, "%s\x00%d\x00%s\x00", name, info.Mode(), f.SHA256)
-	}
-	patchDir := filepath.Join(dir, "patches")
-	if pi, err := os.Stat(patchDir); err == nil && pi.IsDir() {
-		ph, err := recipeTreeHash(patchDir)
-		if err != nil {
-			return "", err
-		}
-		fmt.Fprintf(h, "patches\x00%s\x00", ph)
 	}
 	return hex.EncodeToString(h.Sum(nil)), nil
 }

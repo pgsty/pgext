@@ -87,6 +87,35 @@ func TestMimusComponentInputsAndABI(t *testing.T) {
 	}
 }
 
+func TestRPMHashOnlyReferencedPatches(t *testing.T) {
+	root := t.TempDir()
+	spec := filepath.Join(root, "demo.spec")
+	put(t, spec, "%global sname demo\nVersion: 1\nPatch0: %{sname}-%{version}.patch\n")
+	patch := filepath.Join(root, "patches", "demo-1.patch")
+	put(t, patch, "original")
+	hash := func() string {
+		t.Helper()
+		h, err := recipeTreeHashFor("rpm", spec)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return h
+	}
+	first := hash()
+	put(t, filepath.Join(root, "patches", "unrelated-1.patch"), "extra")
+	if hash() != first {
+		t.Fatal("unrelated patch changed hash")
+	}
+	put(t, patch, "changed")
+	if hash() == first {
+		t.Fatal("changed patch missing from hash")
+	}
+	put(t, spec, "Patch0: missing.patch\n")
+	if _, err := rpmRecipeFiles(spec); err == nil {
+		t.Fatal("accepted missing RPM patch")
+	}
+}
+
 func TestKernelMemberMajorAndMergedControls(t *testing.T) {
 	e := testEngine(t)
 	c, err := ParseCatalog([]byte("name,pkg,lead_ext,source,pg_ver,need_ddl\nplisql,ivorysql,plisql,x.tgz,\"{19,18,15}\",t\nivorysql_ora,ivorysql,plisql,x.tgz,\"{19,18}\",t\n"))
