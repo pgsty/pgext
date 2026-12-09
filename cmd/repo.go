@@ -27,7 +27,7 @@ type repoCommonFlags struct {
 
 func (rf *repoCommonFlags) bind(f *pflag.FlagSet) {
 	f.StringVar(&rf.platform, "platform", "", "target OS.ARCH for listing, preview or staging (default: detected Linux)")
-	f.StringVar(&rf.version, "os-version", "", "full OS version, e.g. 9.6 or 10.1")
+	f.StringVar(&rf.version, "os-version", "", "full OS version, e.g. 9.9 or 10.3")
 	f.StringVar(&rf.catalogPath, "catalog", "", "Pigsty YAML with repo_upstream or repo_upstream_default (default: embedded confgen catalog)")
 	f.StringVar(&rf.root, "root", "/", "existing staging root; never runs the host package manager")
 	f.StringVar(&rf.opts.Region, "region", "default", "mirror region; missing mirrors fall back to default")

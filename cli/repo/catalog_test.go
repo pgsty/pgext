@@ -121,9 +121,9 @@ func TestRenderEverySupportedCoordinate(t *testing.T) {
 			t.Run(code+"."+arch, func(t *testing.T) {
 				version := ""
 				if code == "el9" {
-					version = "9.6"
+					version = "9.9"
 				} else if code == "el10" {
-					version = "10.1"
+					version = "10.3"
 				}
 				p := testPlatform(t, code+"."+arch, version)
 				selected, err := Select(catalog, nil, p)

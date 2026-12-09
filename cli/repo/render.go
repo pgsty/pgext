@@ -32,7 +32,7 @@ func Render(r Repository, p Platform, opts RenderOptions) (string, error) {
 		parts := strings.Split(p.Version, ".")
 		if p.Major() >= 10 {
 			if len(parts) < 2 {
-				return "", fmt.Errorf("%s needs the full EL minor version; use --os-version (e.g. 10.1)", r.Name)
+				return "", fmt.Errorf("%s needs the full EL minor version; use --os-version (e.g. 10.3)", r.Name)
 			}
 			version = p.Version
 		} else if p.Major() == 9 && len(parts) > 1 {

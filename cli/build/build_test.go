@@ -325,10 +325,10 @@ func TestAllSupportedToolPlans(t *testing.T) {
 				t.Fatal(err)
 			}
 			if code == "el9" {
-				p.Version = "9.8"
+				p.Version = "9.9"
 			}
 			if code == "el10" {
-				p.Version = "10.2"
+				p.Version = "10.3"
 			}
 			e := testEngine(t)
 			e.Platform = p

@@ -26,7 +26,7 @@ func TestRepoCommandsNeedNoDatabase(t *testing.T) {
 		{}, {"list", "all", "--json"},
 		{"list", "pgdg", "--platform", "el9.arm64", "--json"},
 		{"info", "pigsty", "--platform", "u24.arm64"},
-		{"show", "pgdg", "--platform", "el9.arm64", "--os-version", "9.6", "--mirror"},
+		{"show", "pgdg", "--platform", "el9.arm64", "--os-version", "9.9", "--mirror"},
 		{"add", "pgdg,pigsty", "--platform", "u24.arm64", "--dry-run", "--root", t.TempDir(), "--json"},
 		{"status", "--platform", "u24.arm64", "--root", t.TempDir(), "--json"},
 	} {
