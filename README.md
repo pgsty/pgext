@@ -23,11 +23,11 @@ and integrations that still use it.
 
 ## The catalog today
 
-Catalog snapshot for **2026-12-09**. See the [PGEXT 1.9.2 release notes](releases/v1.9.2.md).
+Catalog snapshot for **2026-12-11**. [PGEXT 1.10.0 release notes and upgrade instructions](releases/v1.10.0.md).
 
 | Layer | Current scope |
 | --- | --- |
-| Extension directory | **2,930** entries, including packaged, source, and provider-specific extensions |
+| Extension directory | **2,938** entries, including packaged, source, and provider-specific extensions |
 | Packaged directory entries | **632** marked `packaged`, including PostgreSQL contrib and retained entries |
 | Package matrix | **462** distinct package families across **36,960** recorded target slots (33,723 available, 0 missing, 3,237 not applicable) |
 | Categories | **16**, covering spatial data, vectors, search, analytics, operations, security, and more |
@@ -79,9 +79,10 @@ package, from the [releases](https://github.com/pgsty/pgext/releases), and put
 `pgext` on your `PATH`. To build from source, use Go 1.27.5:
 
 ```bash
-git clone https://github.com/pgsty/pgext.git
+git clone --branch v1.10.0 --depth 1 https://github.com/pgsty/pgext.git
 cd pgext
-go build -o pgext .
+make build
+./pgext --version
 ```
 
 For a source build, use `./pgext` in the examples below.
@@ -178,19 +179,27 @@ for another host, specify its actual minor release, for example
 With PostgreSQL running, create a database and initialize the catalog using
 a role that can create the `pgext` schema. Initialization loads the catalog
 shipped with the binary, downloads repository indexes, and builds the package
-matrix.
+matrix. The English and Chinese usage guides ship in the source checkout.
+Run the following commands from the root of the matching checkout (for this
+release, `v1.10.0`), or point `PGEXT_SOURCE_DIR` at that directory.
 
 ```bash
 createdb data
 export PGURL='postgres:///data'
 
 pgext init
+pgext doc load --dry-run
+pgext doc load
 pgext serve
 ```
 
-Open [http://localhost:8432](http://localhost:8432). `PGURL` selects the database;
-`pgext serve --db` overrides it. For example, to use an existing database on
-the local `/tmp` socket and listen on port 8080:
+Open [http://localhost:8432](http://localhost:8432). With the server running,
+`curl -f 'http://localhost:8432/api/v1/ext/pg_ngt/doc?lang=en'` returns the
+English usage guide. For an existing v1.9.2 database, follow the
+[standalone upgrade procedure](releases/v1.10.0.md#upgrade-a-standalone-v192-database).
+
+`PGURL` selects the database. To override it and listen on port 8080, use
+`pgext serve --db` with the connection string of the existing database.
 
 ```bash
 pgext serve --db 'postgresql://postgres@%2Ftmp:5432/data' --listen :8080
@@ -212,7 +221,7 @@ pgext scan                    # scan local repository metadata
 pgext parse                   # parse cached metadata and rebuild the matrix
 pgext recap                   # rebuild package availability from parsed data
 
-pgext info <name>             # show extension metadata (alias: ext)
+pgext info <name>             # show packaged extension metadata (alias: ext)
 pgext matrix <name>           # show a package availability matrix
 pgext bin <name> -p 18 -o el9  # show binary packages and download URLs
 
@@ -240,6 +249,9 @@ publishes the parsed package tables and availability matrix atomically.
 Use `pgext matrix` for package availability and `pgext pkg` for the build
 pipeline. See the [1.8 upgrade notes](https://github.com/pgsty/pgext/blob/v1.8.0/docs/releases/v1.8.0.md) for repository
 migration, the API field changes, and optional cleanup of the legacy SQL view.
+
+`pgext info` queries the 632 packaged entries. The web catalog and
+`GET /api/v1/ext/{name}` cover all 2,938 entries, including `pg_ngt`.
 
 ## Development
 

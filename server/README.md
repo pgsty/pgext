@@ -11,18 +11,21 @@ pgext serve --site-url https://staging.example  # canonical/hreflang/sitemap 使
 ```
 
 连接串优先级：`--db` > 全局 `-d/--database` > 环境变量 `PGURL` > `postgres:///data`。
-前提：目标库已有完整 `pgext` schema 与目录数据（`pgext init`）。
+首次启动前用 `pgext init` 初始化目录和包矩阵。在与二进制版本相同的源码目录内，依次运行
+`pgext doc load --dry-run` 和 `pgext doc load`，将中英文用法写入同一个数据库。
+启动后可用 `GET /api/v1/ext/pg_ngt/doc?lang=zh` 验证中文正文。
+已有 v1.9.2 数据库的实例请按[升级步骤](../releases/v1.10.0.md#upgrade-a-standalone-v192-database)更新。
 
 首页统计来自当前数据库快照；可用 `GET /api/v1/meta` 查看计数，
 `GET /api/v1/bootstrap` 为前端提供同一组数据。
 
 ## 首页数字口径
 
-以下是 **2026-12-09** 发布目录和包矩阵的快照。各实例的实时计数可通过 `GET /api/v1/meta` 查看。
+以下是 **2026-12-11** 发布目录和包矩阵的快照。各实例的实时计数可通过 `GET /api/v1/meta` 查看。
 
 | 指标 | 当前值 | 计算口径 |
 | --- | ---: | --- |
-| 收录在册扩展 | 2,930 | `pgext.universe` 条目数 |
+| 收录在册扩展 | 2,938 | `pgext.universe` 条目数 |
 | 已打包扩展 | 632 | Universe 中 `packaged = true` 的条目，包含 contrib 与保留条目 |
 | 矩阵软件包 | 462 | `pgext.pkg` 中处于活跃 PG/OS 目标的 `DISTINCT pkg` |
 | Linux 目标 | 16 | `pgext.active_os` 条目；8 个系统版本 × 2 种架构（EL8 覆盖 PG 15–18） |
