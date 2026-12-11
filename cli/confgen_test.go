@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"pgext/cli/repo"
+	"pgext/db"
 )
 
 func TestPackagePatternUsesExtensionTemplates(t *testing.T) {
@@ -1062,11 +1063,9 @@ func renderDEBTemplateForTest(t *testing.T, osName, osCode string) string {
 
 func renderConfigTemplateForTest(t *testing.T, osName, osCode string) string {
 	t.Helper()
-	g := &PigstyConfigGenerator{
-		osName:    osName,
-		osCode:    osCode,
-		arch:      "x86_64",
-		constants: GetConfigConstants(),
+	g := NewPigstyConfigGenerator(nil, osName, false)
+	if g.osCode != osCode {
+		t.Fatalf("platform %s has OS code %s, want %s", osName, g.osCode, osCode)
 	}
 	data := g.buildTemplateData(map[string]*ExtensionData{}, nil, map[int]map[string]*CategoryPkgList{}, nil)
 	rendered, err := g.renderConfig(data)
@@ -1396,21 +1395,38 @@ func TestRenderedTemplatesIncludePolarDBPackageMap(t *testing.T) {
 	}
 }
 
-func TestRenderedOpenHaloPackageAliases(t *testing.T) {
-	for _, code := range []string{"el8", "el9", "u24"} {
-		render := renderRPMTemplateForTest
-		if code == "u24" {
-			render = renderDEBTemplateForTest
+func TestRenderedPG19OnlyKernelPackageAliases(t *testing.T) {
+	suffixes := strings.Fields("pgtde mysql babelfish spock documentdb postgis anon vchord vector wal2json cron lolor snowflake pgaudit pg-stat-monitor set-user credcheck")
+	for _, platform := range db.SupportedOSPlatforms() {
+		code, _, _ := strings.Cut(platform, ".")
+		sep := ","
+		if !strings.HasPrefix(code, "el") {
+			sep = " "
 		}
-		conf := strings.Join(strings.Fields(render(t, code+".x86_64", code)), " ")
+		conf := strings.Join(strings.Fields(renderConfigTemplateForTest(t, platform, code)), " ")
 		for _, alias := range []string{"openhalo", "openhalodb", "openhalo-19", "openhalo19"} {
 			if strings.Contains(conf, alias+`: "openhalodb-19"`) != (code != "el8") {
-				t.Errorf("%s has incorrect availability for %s", code, alias)
+				t.Errorf("%s has incorrect availability for %s", platform, alias)
 			}
 		}
 		if strings.Contains(conf, "mysql: '/usr/halo-19'") != (code != "el8") ||
 			strings.Contains(conf, "openhalodb-$v") || strings.Contains(conf, "/usr/halo-$v") {
-			t.Errorf("%s has incorrect OpenHalo package or prefix", code)
+			t.Errorf("%s has incorrect OpenHalo package or prefix", platform)
+		}
+		if code == "el8" {
+			if strings.Contains(conf, "mimus") {
+				t.Errorf("%s advertises Mimus packages", platform)
+			}
+			continue
+		}
+		for _, want := range []string{
+			"mimus: '/usr/mimus-19'",
+			`mimus: "mimus-19` + sep + `mimus-19-contrib"`,
+			`mimus-extra: "mimus-19-` + strings.Join(suffixes, sep+"mimus-19-") + `"`,
+		} {
+			if !strings.Contains(conf, want) {
+				t.Errorf("%s missing %s", platform, want)
+			}
 		}
 	}
 }
