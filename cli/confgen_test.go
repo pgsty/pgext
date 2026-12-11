@@ -1404,14 +1404,19 @@ func TestRenderedPG19OnlyKernelPackageAliases(t *testing.T) {
 			sep = " "
 		}
 		conf := strings.Join(strings.Fields(renderConfigTemplateForTest(t, platform, code)), " ")
-		for _, alias := range []string{"openhalo", "openhalodb", "openhalo-19", "openhalo19"} {
+		for _, alias := range []string{"openhalo", "openhalodb"} {
+			if strings.Contains(conf, alias+`: "openhalodb-$v"`) != (code != "el8") {
+				t.Errorf("%s has incorrect availability for %s", platform, alias)
+			}
+		}
+		for _, alias := range []string{"openhalo-19", "openhalo19"} {
 			if strings.Contains(conf, alias+`: "openhalodb-19"`) != (code != "el8") {
 				t.Errorf("%s has incorrect availability for %s", platform, alias)
 			}
 		}
-		if strings.Contains(conf, "mysql: '/usr/halo-19'") != (code != "el8") ||
-			strings.Contains(conf, "openhalodb-$v") || strings.Contains(conf, "/usr/halo-$v") {
-			t.Errorf("%s has incorrect OpenHalo package or prefix", platform)
+		if strings.Contains(conf, "mysql: '/usr/halo-$v'") != (code != "el8") ||
+			strings.Contains(conf, "/usr/halo-19") {
+			t.Errorf("%s has incorrect OpenHalo prefix", platform)
 		}
 		if code == "el8" {
 			if strings.Contains(conf, "mimus") {
@@ -1420,13 +1425,16 @@ func TestRenderedPG19OnlyKernelPackageAliases(t *testing.T) {
 			continue
 		}
 		for _, want := range []string{
-			"mimus: '/usr/mimus-19'",
-			`mimus: "mimus-19` + sep + `mimus-19-contrib"`,
-			`mimus-extra: "mimus-19-` + strings.Join(suffixes, sep+"mimus-19-") + `"`,
+			"mimus: '/usr/mimus-$v'",
+			`mimus: "mimus-$v` + sep + `mimus-$v-contrib"`,
+			`mimus-extra: "mimus-$v-` + strings.Join(suffixes, sep+"mimus-$v-") + `"`,
 		} {
 			if !strings.Contains(conf, want) {
 				t.Errorf("%s missing %s", platform, want)
 			}
+		}
+		if strings.Contains(conf, "/usr/mimus-19") || strings.Contains(conf, "mimus-19") {
+			t.Errorf("%s still pins Mimus aliases to 19", platform)
 		}
 	}
 }

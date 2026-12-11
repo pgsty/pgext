@@ -632,10 +632,10 @@ type PackageMapping struct {
 // GetConfigConstants returns all constant package definitions.
 func GetConfigConstants() *ConfigConstants {
 	const (
-		mimusExtensions = "mimus-19-pgtde mimus-19-mysql mimus-19-babelfish mimus-19-spock " +
-			"mimus-19-documentdb mimus-19-postgis mimus-19-anon mimus-19-vchord " +
-			"mimus-19-vector mimus-19-wal2json mimus-19-cron mimus-19-lolor " +
-			"mimus-19-snowflake mimus-19-pgaudit mimus-19-pg-stat-monitor mimus-19-set-user mimus-19-credcheck"
+		mimusExtensions = "mimus-$v-pgtde mimus-$v-mysql mimus-$v-babelfish mimus-$v-spock " +
+			"mimus-$v-documentdb mimus-$v-postgis mimus-$v-anon mimus-$v-vchord " +
+			"mimus-$v-vector mimus-$v-wal2json mimus-$v-cron mimus-$v-lolor " +
+			"mimus-$v-snowflake mimus-$v-pgaudit mimus-$v-pg-stat-monitor mimus-$v-set-user mimus-$v-credcheck"
 		ivorySQL     = "ivorysql-$v{{ ' ivorysql-18-contrib' if pg_version | default(18) | int == 18 else '' }}"
 		commonInfra  = "nginx dnsmasq etcd haproxy vip-manager node-exporter keepalived-exporter pg-exporter pgbackrest-exporter redis-exporter redis valkey silo mcli sow pig lego"
 		commonAddons = "grafana grafana-plugins grafana-victoriametrics-ds grafana-victorialogs-ds victoria-metrics victoria-logs victoria-traces vlogscli vmutils vector alertmanager"
@@ -707,8 +707,8 @@ func GetConfigConstants() *ConfigConstants {
 		PGSQLExoticMap: []PackageMapping{
 			{"agensgraph", "agensgraph-$v", "agensgraph-$v"},
 			{"polardb", "polardb-$v", "polardb-$v"},
-			{"openhalo", "openhalodb-19", "openhalodb-19"},
-			{"openhalodb", "openhalodb-19", "openhalodb-19"},
+			{"openhalo", "openhalodb-$v", "openhalodb-$v"},
+			{"openhalodb", "openhalodb-$v", "openhalodb-$v"},
 			{"openhalo-19", "openhalodb-19", "openhalodb-19"},
 			{"openhalo19", "openhalodb-19", "openhalodb-19"},
 			{"ivorysql", ivorySQL, ivorySQL},
@@ -720,7 +720,7 @@ func GetConfigConstants() *ConfigConstants {
 			{"supabase", "pg_tle_$v,pgvector_$v,pg_cron_$v,pgsodium_$v,pg_graphql_$v,pg_jsonschema_$v,wrappers_$v,vault_$v,pgjwt_$v,pgsql_http_$v,pg_net_$v,supautils_$v,index_advisor_$v,safeupdate_$v,pg_plan_filter_$v", "postgresql-$v-pg-tle,postgresql-$v-pg-graphql,postgresql-$v-pg-jsonschema,postgresql-$v-wrappers,postgresql-$v-pgvector,postgresql-$v-cron,postgresql-$v-pgsodium,postgresql-$v-vault,postgresql-$v-pgjwt,postgresql-$v-http,postgresql-$v-pg-net,postgresql-$v-supautils,postgresql-$v-index-advisor,postgresql-$v-pg-safeupdate,postgresql-$v-pg-plan-filter"},
 			{"cloudberry", "cloudberry cloudberry-backup cloudberry-pxf", "cloudberry cloudberry-backup cloudberry-pxf"},
 			{"pgtde", "pgtde-$v,pgtde-$v-contrib", "pgtde-$v pgtde-$v-contrib"},
-			{"mimus", "mimus-19,mimus-19-contrib", "mimus-19 mimus-19-contrib"},
+			{"mimus", "mimus-$v,mimus-$v-contrib", "mimus-$v mimus-$v-contrib"},
 			{"mimus-extra", strings.ReplaceAll(mimusExtensions, " ", ","), mimusExtensions},
 		},
 		DistroAdhocPkg: map[string]string{
@@ -776,8 +776,8 @@ pg_home_map:
   mssql:  '/usr/babelfish-$v/'
   agens:  '/usr/agens-$v'
   ivory:  '/usr/ivory-$v'{{ if supportsKernelAlias "openhalo" }}
-  mysql:  '/usr/halo-19'{{ end }}{{ if supportsKernelAlias "mimus" }}
-  mimus:  '/usr/mimus-19'{{ end }}
+  mysql:  '/usr/halo-$v'{{ end }}{{ if supportsKernelAlias "mimus" }}
+  mimus:  '/usr/mimus-$v'{{ end }}
   pgtde:  '/usr/pgtde-$v'
   polar:  '/usr/polar-$v'
   oriole: '/usr/oriole-$v'
