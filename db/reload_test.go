@@ -12,7 +12,7 @@ func TestPGNFHideExemptsTimescaleDB(t *testing.T) {
 	}
 	reloadSQL := string(reload)
 
-	if !strings.Contains(reloadSQL, "position('pgnf' in id) > 0 AS hide") {
+	if !strings.Contains(reloadSQL, "position('pgnf' in r.id) > 0 AS hide") {
 		t.Fatal("package recap no longer derives the default hide flag from PGDG non-free repositories")
 	}
 	if !strings.Contains(reloadSQL, "sub.hide AND p.pkg <> 'timescaledb'") {

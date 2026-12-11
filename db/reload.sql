@@ -34,10 +34,24 @@ UPDATE pgext.pkg SET count = (SELECT COUNT(*) FROM pgext.bin b WHERE b.pg = pkg.
 -- 'step 4/5: update pgext.pkg org and version ...';
 -- PGDG non-free packages are hidden by default, but TimescaleDB remains in the
 -- default extension groups even when its newest RPM comes from PGNF.
+-- Multiple repositories can carry the same version and revision. Prefer the
+-- catalog supplier for that format when raw package versions compare equal.
+ANALYZE pgext.pkg;
+WITH selected AS (
+    SELECT DISTINCT ON (s.pg, s.os, s.pkg)
+           s.pg, s.os, s.pkg, r.org, b.version, position('pgnf' in r.id) > 0 AS hide
+    FROM pgext.pkg AS s
+    JOIN pgext.extension e ON e.name = s.ext
+    JOIN pgext.bin b ON (b.pg, b.os, b.name) = (s.pg, s.os, s.name)
+    JOIN pgext.repository r ON r.id = b.repo
+    ORDER BY s.pg, s.os, s.pkg, b.ver::pgext.version USING OPERATOR (pgext.>) NULLS LAST,
+             (upper(r.org) = CASE r.type WHEN 'rpm' THEN e.rpm_repo WHEN 'deb' THEN e.deb_repo END) DESC NULLS LAST,
+             hide, r.id COLLATE "C", b.version COLLATE "C"
+)
 UPDATE pgext.pkg AS p SET org = sub.org, version = sub.version,
     hide = (sub.hide AND p.pkg <> 'timescaledb')
-FROM (SELECT DISTINCT ON (pg,os,name) pg,os,name,org,ver,version,hide FROM pgext.bin b,LATERAL (SELECT org, position('pgnf' in id) > 0 AS hide FROM pgext.repository r WHERE r.id = b.repo) ORDER BY pg,os,name,ver::pgext.version USING OPERATOR (pgext.>)) sub
-WHERE p.pg = sub.pg AND p.os = sub.os AND p.name = sub.name;
+FROM selected AS sub
+WHERE (p.pg, p.os, p.pkg) = (sub.pg, sub.os, sub.pkg);
 
 -- 'step 5/5: update pgext.pkg state ...';
 UPDATE pgext.pkg SET state = 'AVAIL' WHERE count > 0;

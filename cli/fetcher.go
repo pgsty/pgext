@@ -8,7 +8,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"os"
 	"strings"
@@ -374,7 +373,7 @@ func (f *Fetcher) fetchDEB(ctx context.Context, repo *RepoMetadata) *FetchResult
 		return &FetchResult{Repository: repo, Updated: false}
 	}
 
-	data, err := io.ReadAll(io.LimitReader(resp.Body, MaxFileSize))
+	data, err := readMetadata(resp.Body, MaxFileSize)
 	if err != nil {
 		return &FetchResult{Repository: repo, Error: fmt.Errorf("read response: %w", err)}
 	}

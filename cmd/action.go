@@ -331,6 +331,7 @@ Available tables:
 - repository: Package repositories
 - extension: Packaged extension catalog
 - universe: Complete extension ecosystem (superset of extension)
+- changelog: RPM and DEB package release history
 
 The CSV files are embedded in the binary and loaded using PostgreSQL COPY.
 

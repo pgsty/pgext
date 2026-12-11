@@ -553,6 +553,38 @@ func TestStandaloneRecapBuildsAfterCatalogLockIntegration(t *testing.T) {
 	assertPkgVersion(t, ctx, fixture, "2.0.0")
 }
 
+func TestRecapMirroredPackageSupplierIntegration(t *testing.T) {
+	setupDisposableIntegrationDB(t)
+	ctx := context.Background()
+	// Multicorn's principal RPM supplier is PGDG, and its DEB supplier is Pigsty.
+	// PG17 also exercises a newer build from the other RPM repository.
+	if _, err := ExecContext(ctx, `
+		INSERT INTO pgext.bin (pg, os, name, repo, ver, version) VALUES
+		(18, 'el9.x86_64', 'multicorn2_18', 'el9.x86_64.pigsty', '3.2-1', '3.2'),
+		(18, 'el9.x86_64', 'multicorn2_18', 'el9.x86_64.pgdg18', '3.2-1', '3.2'),
+		(18, 'u24.x86_64', 'postgresql-18-multicorn', 'u24.x86_64.pgdg', '3.2-1', '3.2'),
+		(18, 'u24.x86_64', 'postgresql-18-multicorn', 'u24.x86_64.pigsty', '3.2-1', '3.2'),
+		(17, 'el9.x86_64', 'multicorn2_17', 'el9.x86_64.pgdg17', '3.2-1', '3.2'),
+		(17, 'el9.x86_64', 'multicorn2_17', 'el9.x86_64.pigsty', '3.2-2', '3.2')`); err != nil {
+		t.Fatal(err)
+	}
+	if err := RecapMatrixContext(ctx); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		pg   int
+		os   string
+		want string
+	}{{18, "el9.x86_64", "pgdg"}, {18, "u24.x86_64", "pigsty"}, {17, "el9.x86_64", "pigsty"}} {
+		var org string
+		if err := QueryRowContext(ctx, `SELECT org FROM pgext.pkg
+			WHERE pg = $1 AND os = $2 AND pkg = 'multicorn' AND state = 'AVAIL' AND count = 2`,
+			tc.pg, tc.os).Scan(&org); err != nil || org != tc.want {
+			t.Errorf("PG%d %s supplier = %q, want %q (err %v)", tc.pg, tc.os, org, tc.want, err)
+		}
+	}
+}
+
 type recapFixture struct {
 	pg          int
 	os          string

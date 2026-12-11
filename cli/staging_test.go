@@ -48,6 +48,8 @@ func TestStagedReloadSQLPreservesPkgAlias(t *testing.T) {
 TRUNCATE pgext.pkg;
 INSERT INTO pgext.pkg (pg) SELECT 17;
 UPDATE pgext.pkg SET count = (SELECT count(*) FROM pgext.bin b WHERE b.pg = pkg.pg);
+ANALYZE pgext.pkg;
+SELECT s.ext FROM pgext.pkg AS s;
 UPDATE pgext.status SET recap_time = now();`
 
 	got, err := stagedReloadSQL(source, `"pgext"."stage_pkg"`, `"pgext"."stage_bin"`)
@@ -59,6 +61,8 @@ UPDATE pgext.status SET recap_time = now();`
 		`INSERT INTO "pgext"."stage_pkg"`,
 		`UPDATE "pgext"."stage_pkg" AS pkg SET`,
 		`FROM "pgext"."stage_bin" b`,
+		`ANALYZE "pgext"."stage_pkg"`,
+		`FROM "pgext"."stage_pkg" AS s`,
 		`b.pg = pkg.pg`,
 	} {
 		if !strings.Contains(got, want) {
