@@ -1,4 +1,35 @@
 ds,pkg,old_ver,new_ver,note_en,note_zh
+2026-12-11,arrow,25.0.1,26.0.1,Apache Arrow and Arrow Compute runtime and development packages (ABI 2600),Apache Arrow 和 Arrow Compute 运行库及开发包（ABI 2600）
+2026-12-11,edtf_postgres,2.0.1,2.0.4,Upstream omits the 2.0.1 → 2.0.4 SQL upgrade script,上游缺少 2.0.1 → 2.0.4 的 SQL 升级脚本
+2026-12-11,groonga,16.1.8-1,16.1.8-2,Linked `libgroonga` to Arrow and Arrow Compute 26.0.1. Rebuilt the MeCab tokenizer,libgroonga` 链接 Arrow 和 Arrow Compute 26.0.1，重建 MeCab 分词器
+2026-12-11,groonga-bin,,16.0.5-1,Upstream Groonga CLI for Debian 12,Debian 12 的 Groonga 官方命令行工具
+2026-12-11,groonga-token-filter-stem,,16.0.5-1,Upstream Groonga stemming filter for Debian 12,Debian 12 的 Groonga 官方词干过滤器
+2026-12-11,ivorysql-18-contrib,5.6-4,5.6-5,"Bundled PGroonga 4.1.1 and PostGIS raster security fixes. EL8 5.6-3 → 5.6-4; Bundled PGroonga 4.1.1 and PostGIS raster security fixes; RPM 5.6-5, DEB 5.6-4",内置 PGroonga 升至 4.1.1，修复 PostGIS 栅格安全问题（EL8 为 5.6-3 → 5.6-4）；内置 PGroonga 升至 4.1.1，修复 PostGIS 栅格安全问题；RPM 5.6-5，DEB 5.6-4
+2026-12-11,mimus-19-anon,,3.4.0-1,PostgreSQL Anonymizer,PostgreSQL 数据脱敏
+2026-12-11,mimus-19-babelfish,,7.0.0-1,T-SQL and the TDS protocol,T-SQL 与 TDS 协议
+2026-12-11,mimus-19-credcheck,,6.0-1,Credential policy checks,凭据策略检查
+2026-12-11,mimus-19-cron,,1.6.8-1,In-database job scheduling,数据库内作业调度
+2026-12-11,mimus-19-documentdb,,1.2-1,DocumentDB document engine,DocumentDB 文档引擎
+2026-12-11,mimus-19-lolor,,1.2.3-1,Logical replication of large objects,大对象逻辑复制
+2026-12-11,mimus-19-mysql,,1.0-1,MySQL wire protocol,MySQL 协议
+2026-12-11,mimus-19-pg-stat-monitor,,2.4.1-1,Statement statistics,SQL 语句统计
+2026-12-11,mimus-19-pgaudit,,19.0-1,Audit logging,审计日志
+2026-12-11,mimus-19-pgtde,,2.3.0-1,Transparent data encryption,透明数据加密
+2026-12-11,mimus-19-postgis,,3.7.0-1,PostGIS geometry and topology,PostGIS 几何与拓扑
+2026-12-11,mimus-19-set-user,,4.3.0-1,Audited role switching,带审计的角色切换
+2026-12-11,mimus-19-snowflake,,2.6.1-1,Snowflake ID generation,Snowflake ID 生成
+2026-12-11,mimus-19-spock,,5.0.15-1,Spock logical replication,Spock 逻辑复制
+2026-12-11,mimus-19-vchord,,1.5.0-1,VectorChord vector indexes,VectorChord 向量索引
+2026-12-11,mimus-19-wal2json,,2.7-1,JSON output for logical decoding,逻辑解码 JSON 输出
+2026-12-11,mobilitydb,1.3.3-1,1.3.3-2,Added the MIT notice for bundled PostGIS geohash code; Documented the CC BY-SA 3.0 manual license and updated bundled code notices,补入内置 PostGIS geohash 代码的 MIT 许可声明；补记手册的 CC BY-SA 3.0 许可，更新内置代码的许可声明
+2026-12-11,pg_cardano,1.2.3,1.3.0,Added a Cardano transaction decoder,新增 Cardano 交易解码器
+2026-12-11,pgclone,4.9.0,4.10.0,"PG15–18 on EL8 only; Added the PostgreSQL JIT package version constraint; RPM 4.10.0, DEB 4.10.0-2",仅 EL8 的 PG15–18；补入 PostgreSQL JIT 包的版本约束；RPM 4.10.0，DEB 4.10.0-2
+2026-12-11,pgnodemx,2.0.1-1,2.0.1-2,Added the PostgreSQL license to PG19 packages on EL9/10,EL9/10 的 PG19 包补入 PostgreSQL 许可证
+2026-12-11,pgroonga,4.1.0,4.1.1,Groonga 16.1.8 / Arrow 26 on PG15–19 (EL8 through PG18); Groonga 16.1.8 / Arrow 26 (Groonga 16.0.5 / Arrow 24 on Debian 12),PG15–19 使用 Groonga 16.1.8 / Arrow 26（EL8 至 PG18）；Groonga 16.1.8 / Arrow 26，Debian 12 使用 Groonga 16.0.5 / Arrow 24
+2026-12-11,pgtde-18,18.7-3,18.7-4,Rebuilt the Percona server with contrib. EL8 18.6-2 → 18.6-3; Rebuilt the Percona server with contrib,Percona 内核随 contrib 重建，EL8 为 18.6-2 → 18.6-3；Percona 内核随 contrib 重建
+2026-12-11,pgtde-18-contrib,18.7-3,18.7-4,Bundled PostGIS raster fixes for CVE-2026-144604 and CVE-2026-144605. EL8 18.6-2 → 18.6-3; Bundled PostGIS raster fixes for CVE-2026-144604 and CVE-2026-144605,修复内置 PostGIS 栅格漏洞 CVE-2026-144604 和 CVE-2026-144605，EL8 为 18.6-2 → 18.6-3；修复内置 PostGIS 栅格漏洞 CVE-2026-144604 和 CVE-2026-144605
+2026-12-11,pgtde-19,19.0-3,19.0-4,Rebuilt the Percona server with contrib (EL9/10); Rebuilt the Percona server with contrib,Percona 内核随 contrib 重建（EL9/10）；Percona 内核随 contrib 重建
+2026-12-11,pgtde-19-contrib,19.0-3,19.0-4,Bundled PostGIS raster fixes for CVE-2026-144604 and CVE-2026-144605 (EL9/10); Bundled PostGIS raster fixes for CVE-2026-144604 and CVE-2026-144605,修复内置 PostGIS 栅格漏洞 CVE-2026-144604 和 CVE-2026-144605（EL9/10）；修复内置 PostGIS 栅格漏洞 CVE-2026-144604 和 CVE-2026-144605
 2026-12-09,babelfish-17,5.7.0-1,5.7.0-2,"PG17.11, EL9/10; PG17.11",PG17.11，EL9/10；PG17.11
 2026-12-09,babelfish-18,6.2.0-2,6.2.0-3,"PG18.6, EL9/10; PG18.6",PG18.6，EL9/10；PG18.6
 2026-12-09,babelfish-19,,7.0.0~alpha1-1,"PG19.0, PGSTY alpha port, EL9/10; PG19.0, PGSTY alpha port",PG19.0，PGSTY 移植预览版，EL9/10；PG19.0，PGSTY 移植预览版
