@@ -1,146 +1,47 @@
-
-
-
 ## 用法
 
-> [PostGIS Raster：PostGIS 的栅格数据支持](https://github.com/postgis/postgis)
+来源：
 
-PostGIS Raster 为 PostGIS 扩展了栅格（网格）数据支持，可直接在 PostgreSQL 中存储栅格数据。它支持在 SQL 中进行栅格分析、栅格/矢量交互和地图代数运算。
+- [PostGIS 3.7 栅格函数](https://postgis.net/docs/manual-3.7/RT_reference.html)
+- [PostGIS 3.7.0 控制文件](https://github.com/postgis/postgis/blob/3.7.0/extensions/postgis_raster/postgis_raster.control.in)
+- [栅格导入与存储](https://postgis.net/docs/manual-3.7/using_raster_dataman.html)
+- [上游栅格重分类修复](https://github.com/postgis/postgis/commit/ab5b0255a487b5859db3ce94636f46446158b379)
+- [上游栅格字符串处理修复](https://github.com/postgis/postgis/commit/54ee375b4d06d713d9524e9493a30f36eeac091d)
 
-- [栅格参考手册](https://postgis.net/docs/RT_reference.html)
+`postgis_raster` 增加 `raster` 类型，用 SQL 处理栅格数据。它依赖 `postgis`，通过 GDAL 读写栅格文件。
 
-### 安装
+### 导入 GeoTIFF
+
+先以管理员身份连接目标数据库，启用两个扩展。下面的文件已经使用 EPSG:4326 坐标系。
 
 ```sql
+CREATE EXTENSION postgis;
 CREATE EXTENSION postgis_raster;
+SELECT PostGIS_GDAL_Version();
 ```
-
---------
-
-## 加载栅格数据
-
-`raster2pgsql` 命令行工具可将栅格文件（GeoTIFF 等）导入 PostgreSQL：
 
 ```bash
-# 将 GeoTIFF 以 100x100 瓦片导入，创建空间索引，使用 COPY
-raster2pgsql -s 4326 -t 100x100 -I -C -M elevation.tif public.dem | psql mydb
-
-# 追加到已有表
-raster2pgsql -s 4326 -t 100x100 -a more_data.tif public.dem | psql mydb
+raster2pgsql -s 4326 -t 100x100 -I -C -M elevation.tif public.dem | psql -X -v ON_ERROR_STOP=1 -d mydb
 ```
 
-关键参数：
-- `-s <srid>` -- 设置 SRID
-- `-t <width>x<height>` -- 将栅格切分为瓦片
-- `-I` -- 创建 GiST 空间索引
-- `-C` -- 应用栅格约束
-- `-M` -- 加载后执行 vacuum analyze
+`raster2pgsql` 将 SQL 写到标准输出。此命令按 100×100 像素分块建表，创建空间索引和栅格约束，再分析表。SRID 参数为输入坐标设置标识。若源文件使用其他坐标系，应先重投影。
 
---------
-
-## 查询栅格数据
-
-### 栅格元数据
+### 读取像元与统计量
 
 ```sql
--- 获取栅格尺寸和像素大小
-SELECT rid,
-    ST_Width(rast) AS width,
-    ST_Height(rast) AS height,
-    ST_ScaleX(rast) AS pixel_size_x,
-    ST_ScaleY(rast) AS pixel_size_y,
-    ST_NumBands(rast) AS bands,
-    ST_SRID(rast) AS srid
-FROM dem LIMIT 5;
+SELECT rid, ST_Width(rast), ST_Height(rast), ST_NumBands(rast), ST_SRID(rast)
+FROM public.dem ORDER BY rid LIMIT 5;
+
+WITH sample AS (SELECT ST_SetSRID(ST_MakePoint(-73.985, 40.748), 4326) AS geom)
+SELECT d.rid, ST_Value(d.rast, 1, s.geom) AS elevation
+FROM public.dem AS d CROSS JOIN sample AS s
+WHERE ST_Intersects(d.rast, s.geom);
+
+SELECT rid, (ST_SummaryStats(rast, 1, true)).* FROM public.dem ORDER BY rid LIMIT 1;
 ```
 
-### 像素值
+采样点与栅格须使用同一 SRID。示例中的统计查询跳过 NoData 值，汇总一个分块。跨分块统计可用 `ST_SummaryStatsAgg`。`ST_Clip` 按几何边界裁剪栅格，`ST_MapAlgebra` 计算新的像元值，`ST_AsGDALRaster` 通过已启用的 GDAL 驱动导出。
 
-```sql
--- 获取指定点的值
-SELECT ST_Value(rast, ST_SetSRID(ST_MakePoint(-73.985, 40.748), 4326)) AS elevation
-FROM dem
-WHERE ST_Intersects(rast, ST_SetSRID(ST_MakePoint(-73.985, 40.748), 4326));
+### 维护
 
--- 获取列/行位置的值（波段 1）
-SELECT ST_Value(rast, 1, 10, 20) FROM dem WHERE rid = 1;
-```
-
-### 波段统计
-
-```sql
-SELECT (ST_SummaryStats(rast)).*
-FROM dem WHERE rid = 1;
--- 返回：count、sum、mean、stddev、min、max
-```
-
---------
-
-## 栅格处理
-
-### 按矢量几何裁剪栅格
-
-```sql
--- 将栅格裁剪到多边形边界
-SELECT ST_Clip(rast, geom) AS clipped_rast
-FROM dem, boundaries
-WHERE ST_Intersects(rast, geom);
-```
-
-### 地图代数
-
-逐像素运算：
-
-```sql
--- 单栅格地图代数：高程分类
-SELECT ST_MapAlgebra(rast, 1, NULL,
-    'CASE WHEN [rast] > 100 THEN 1 WHEN [rast] > 50 THEN 2 ELSE 3 END') AS classified
-FROM dem;
-
--- 双栅格地图代数：两个 DEM 的差值
-SELECT ST_MapAlgebra(a.rast, 1, b.rast, 1, '[rast1] - [rast2]') AS diff
-FROM dem_old a, dem_new b
-WHERE ST_Intersects(a.rast, b.rast);
-```
-
-### 栅格/矢量交互
-
-```sql
--- 将栅格像素转换为矢量点
-SELECT (ST_PixelAsPoints(rast)).*
-FROM dem WHERE rid = 1;
-
--- 将栅格转换为多边形（每个唯一值一个）
-SELECT (ST_DumpAsPolygons(rast)).*
-FROM dem WHERE rid = 1;
-
--- 栅格与矢量相交并获取值
-SELECT p.name, ST_Value(d.rast, p.geom) AS elevation
-FROM dem d, points p
-WHERE ST_Intersects(d.rast, p.geom);
-```
-
-### 重采样与重投影
-
-```sql
--- 重采样为不同的像素大小
-SELECT ST_Rescale(rast, 0.001, -0.001) FROM dem;
-
--- 重投影到不同的 SRID
-SELECT ST_Transform(rast, 3857) FROM dem;
-```
-
---------
-
-## 导出栅格
-
-```sql
--- 导出为 GeoTIFF（二进制）
-SELECT ST_AsTIFF(rast) FROM dem WHERE rid = 1;
-
--- 导出为 PNG
-SELECT ST_AsPNG(rast) FROM dem WHERE rid = 1;
-
--- 导出为 JPEG
-SELECT ST_AsJPEG(rast) FROM dem WHERE rid = 1;
-```
+使用 3.7.0 系列时，应确认已安装的栅格库包含上游针对 CVE-2026-144604 和 CVE-2026-144605 的修复。发行版可以在 SQL 版本仍为 3.7.0 时回补这两项修复。安排升级时请核对供应方的软件包修订号或安全公告。

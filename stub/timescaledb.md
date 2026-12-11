@@ -2,6 +2,8 @@
 
 Sources:
 
+- [Official release source](https://github.com/timescale/timescaledb/releases/tag/2.32.3)
+
 - [2.32.1 historical release](https://github.com/timescale/timescaledb/releases/tag/2.32.1)
 
 
@@ -163,3 +165,7 @@ SELECT extversion FROM pg_extension WHERE extname = 'timescaledb';
 Version 2.32.2 fixes snapshot races, scheduler bookkeeping, trigger-related chunk creation and vectorized aggregation crashes. `create_hypertable` now requires table ownership. Background jobs owned by a superuser are blocked when the database owner is not a superuser; review job/database ownership after upgrading. Chunk constraint operators no longer depend on the caller's search path.
 
 Use matching binaries, the existing preload/restart procedure and a fresh psql session, then run `ALTER EXTENSION timescaledb UPDATE TO '2.32.2'`. PostgreSQL 16–18 support and the older minor-version migration warnings above still apply.
+
+### 2.32.3 Maintenance
+
+This release adds ownership checks before locking objects during drop, truncate, chunk and continuous-aggregate operations, alongside query and columnar-storage fixes. Review maintenance-role permissions and test affected operations after upgrading. Histogram aggregates reject invalid bucket counts.

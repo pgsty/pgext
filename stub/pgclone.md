@@ -2,6 +2,7 @@
 
 Sources:
 
+- [Pigsty Debian 12 package for PostgreSQL 18](https://repo.pigsty.io/apt/pgsql/bookworm/pool/main/p/pgclone/postgresql-18-pgclone_4.10.0-2PGSTY~bookworm_amd64.deb)
 - [README.md](https://api.pgxn.org/src/pgclone/pgclone-4.10.0/README.md)
 - [pgclone.control](https://api.pgxn.org/src/pgclone/pgclone-4.10.0/pgclone.control)
 - [CHANGELOG.md](https://api.pgxn.org/src/pgclone/pgclone-4.10.0/CHANGELOG.md)
@@ -167,3 +168,5 @@ Synchronous schema and database clones accept `on_error: continue`. Each failed 
 ### PostgreSQL 19 in 4.10.0
 
 Version 4.10.0 adds PostgreSQL 19 to the supported and CI-tested range of PostgreSQL 14–19, including the cross-database test jobs. This release fixes the server-header change without changing SQL behavior. Install matching files, restart PostgreSQL and run `ALTER EXTENSION pgclone UPDATE TO '4.10.0';`.
+
+The Pigsty 4.10.0-2 Debian 12 package for PostgreSQL 18 declares `Breaks: postgresql-18-jit-llvm (<< 19)`. If APT reports that conflict, review the server and JIT package versions in the proposed transaction. The package revision keeps SQL version 4.10.0.

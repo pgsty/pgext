@@ -25,10 +25,15 @@ CREATE TABLE sensors (
   geog geography(Point, 4326)
 );
 
-SELECT ST_SetSRID(ST_MakePoint(-73.985, 40.748), 4326);
-SELECT ST_Intersects(a.geom, b.geom) FROM a, b;
-SELECT ST_DWithin(a.geom, b.geom, 100);
-SELECT ST_Distance(a.geog, b.geog);
+INSERT INTO sensors (geom, geog)
+SELECT p, p::geography
+FROM (VALUES (ST_SetSRID(ST_MakePoint(-73.985, 40.748), 4326)),
+             (ST_SetSRID(ST_MakePoint(-73.986, 40.748), 4326))) AS points(p);
+
+SELECT ST_Intersects(a.geom, b.geom) AS intersects,
+       ST_DWithin(a.geog, b.geog, 100) AS within_100_m,
+       ST_Distance(a.geog, b.geog) AS distance_m
+FROM sensors AS a JOIN sensors AS b ON a.id < b.id;
 SELECT ST_Transform(geom, 3857) FROM sensors;
 ```
 

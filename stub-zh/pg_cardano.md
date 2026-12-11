@@ -2,17 +2,14 @@
 
 来源：
 
-- [1.2.3 Release](https://github.com/cardano-community/pg_cardano/releases/tag/v1.2.3)
-- [Control](https://github.com/cardano-community/pg_cardano/blob/v1.2.3/pg_cardano.control)
-- [Upgrade SQL](https://github.com/cardano-community/pg_cardano/blob/v1.2.3/sql/pg_cardano--1.2.2--1.2.3.sql)
-- [1.2.2 release](https://github.com/cardano-community/pg_cardano/releases/tag/V1.2.2)
-- [README.md](https://github.com/cardano-community/pg_cardano/blob/8cec35778d439baaf6cc285d782db9b70dbf030d/README.md)
-- [Cargo.toml](https://github.com/cardano-community/pg_cardano/blob/8cec35778d439baaf6cc285d782db9b70dbf030d/Cargo.toml)
-- [pg_cardano.control](https://github.com/cardano-community/pg_cardano/blob/8cec35778d439baaf6cc285d782db9b70dbf030d/pg_cardano.control)
-- [LICENSE](https://github.com/cardano-community/pg_cardano/blob/8cec35778d439baaf6cc285d782db9b70dbf030d/LICENSE)
-- [pg_cardano--1.2.1--1.2.2.sql](https://github.com/cardano-community/pg_cardano/blob/8cec35778d439baaf6cc285d782db9b70dbf030d/sql/pg_cardano--1.2.1--1.2.2.sql)
+- [1.3.0 发布说明](https://github.com/cardano-community/pg_cardano/releases/tag/v1.3.0)
+- [1.3.0 交易解码接口](https://github.com/cardano-community/pg_cardano/blob/v1.3.0/README.md)
+- [1.3.0 控制文件](https://github.com/cardano-community/pg_cardano/blob/v1.3.0/pg_cardano.control)
+- [从 1.2.3 升至 1.3.0 的 SQL](https://github.com/cardano-community/pg_cardano/blob/v1.3.0/sql/pg_cardano--1.2.3--1.3.0.sql)
+- [1.2.3 发布说明](https://github.com/cardano-community/pg_cardano/releases/tag/v1.2.3)
+- [1.2.2 发布说明](https://github.com/cardano-community/pg_cardano/releases/tag/V1.2.2)
 
-`pg_cardano` 1.2.3 来自 cardano-community 仓库，提供面向 Cardano 的二进制与密码学函数。本次发布记录了 PostgreSQL 15–19 与 pgrx 0.20.1 支持。
+`pg_cardano` 1.3.0 来自 cardano-community 仓库，提供面向 Cardano 的二进制与密码学函数。本次发布记录了 PostgreSQL 15–19 与 pgrx 0.20.1 支持。
 
 ### 核心用法
 
@@ -48,3 +45,13 @@ ALTER EXTENSION pg_cardano UPDATE TO '1.2.2';
 ### 1.2.3 注册验证
 
 CIP-88 池注册和签名载荷的映射现在要求整数键，仍接受未知的整数键。安装匹配的文件后，从 1.2.2 执行 `ALTER EXTENSION pg_cardano UPDATE TO '1.2.3'`。
+
+### 1.3.0 的交易解码器
+
+`cardano.tx_decode(bytea [, boolean])` 解码 Byron 至 Dijkstra 各受支持时代的交易 CBOR；`cardano.tx_output(bytea,integer [, boolean])` 解码单个输出。`_text` 变体返回 JSON 文本，`cardano.tx_hash(bytea)` 计算交易编号，`cardano.tx_decode_error(bytea)` 返回解码诊断。输入格式对应 cardano-db-sync 的 `tx_cbor.bytes`，无需时代参数。原有函数保持不变。
+
+已有数据库的扩展版本为 1.2.3 时，先安装 1.3.0 文件，再通过随包升级脚本注册解码函数。输出索引越界时返回 NULL。需要检查交易字节且不中断查询时，可用 `cardano.tx_decode_error`，输入有效时返回 NULL。
+
+```sql
+ALTER EXTENSION pg_cardano UPDATE TO '1.3.0';
+```

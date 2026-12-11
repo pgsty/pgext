@@ -1,93 +1,34 @@
-
-
-
 ## Usage
 
-> [PostGIS SFCGAL: 3D geometry and advanced operations powered by SFCGAL](https://github.com/postgis/postgis)
+Sources:
 
-PostGIS SFCGAL provides advanced 2D and 3D spatial operations by wrapping the [SFCGAL](https://sfcgal.gitlab.io/SFCGAL/) library. It adds support for 3D geometry operations, volume calculations, extrusion, tesselation, and other functions not available in the core PostGIS GEOS backend.
+- [PostGIS 3.7 SFCGAL reference](https://postgis.net/docs/manual-3.7/reference_sfcgal.html)
+- [PostGIS 3.7.0 extension control](https://github.com/postgis/postgis/blob/3.7.0/extensions/postgis_sfcgal/postgis_sfcgal.control.in)
+- [Extrude a geometry](https://postgis.net/docs/manual-3.7/CG_Extrude.html)
+- [Calculate volume](https://postgis.net/docs/manual-3.7/CG_Volume.html)
 
-- [SFCGAL Function Reference](https://postgis.net/docs/reference_sfcgal.html)
+`postgis_sfcgal` adds SFCGAL geometry operations to `postgis`, including extrusion, 3D intersection and volume. Install the SFCGAL-enabled module for the PostgreSQL instance before enabling it in a database.
 
-### Setup
+### Enable and identify the library
 
 ```sql
+CREATE EXTENSION postgis;
 CREATE EXTENSION postgis_sfcgal;
+SELECT postgis_sfcgal_version();
 ```
 
---------
+### Extrude a footprint and measure the solid
 
-## 3D Operations
-
-### 3D Intersection and Difference
+The example extrudes a unit square by ten coordinate units. `CG_MakeSolid` marks the closed shell as a solid for `CG_Volume`. Use a common Cartesian coordinate system and consistent units across all three axes.
 
 ```sql
--- 3D intersection of two solids
-SELECT ST_3DIntersection(
-    ST_GeomFromText('POLYHEDRALSURFACE Z(((0 0 0,1 0 0,1 1 0,0 1 0,0 0 0)),((0 0 1,1 0 1,1 1 1,0 1 1,0 0 1)),((0 0 0,0 1 0,0 1 1,0 0 1,0 0 0)),((1 0 0,1 1 0,1 1 1,1 0 1,1 0 0)),((0 0 0,1 0 0,1 0 1,0 0 1,0 0 0)),((0 1 0,1 1 0,1 1 1,0 1 1,0 1 0)))'),
-    ST_GeomFromText('POLYHEDRALSURFACE Z(((0.5 0.5 0.5,1.5 0.5 0.5,1.5 1.5 0.5,0.5 1.5 0.5,0.5 0.5 0.5)),((0.5 0.5 1.5,1.5 0.5 1.5,1.5 1.5 1.5,0.5 1.5 1.5,0.5 0.5 1.5)),((0.5 0.5 0.5,0.5 1.5 0.5,0.5 1.5 1.5,0.5 0.5 1.5,0.5 0.5 0.5)),((1.5 0.5 0.5,1.5 1.5 0.5,1.5 1.5 1.5,1.5 0.5 1.5,1.5 0.5 0.5)),((0.5 0.5 0.5,1.5 0.5 0.5,1.5 0.5 1.5,0.5 0.5 1.5,0.5 0.5 0.5)),((0.5 1.5 0.5,1.5 1.5 0.5,1.5 1.5 1.5,0.5 1.5 1.5,0.5 1.5 0.5)))')
-);
-
--- 3D difference
-SELECT ST_3DDifference(solid_a, solid_b) FROM solids;
-
--- 3D union
-SELECT ST_3DUnion(solid_a, solid_b) FROM solids;
+WITH footprint AS (
+    SELECT ST_GeomFromText('POLYGON((0 0,1 0,1 1,0 1,0 0))') AS geom
+)
+SELECT CG_Volume(CG_MakeSolid(CG_Extrude(geom, 0, 0, 10))) AS volume
+FROM footprint;
 ```
 
-### 3D Measurements
+### Other operations
 
-```sql
--- 3D area of a surface
-SELECT ST_3DArea(geom) FROM surfaces;
-
--- Volume of a solid
-SELECT ST_Volume(geom) FROM solids;
-```
-
-### Extrusion
-
-```sql
--- Extrude a 2D polygon into a 3D solid
-SELECT ST_Extrude(
-    ST_GeomFromText('POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))'),
-    0, 0, 10  -- dx, dy, dz
-);
-```
-
-### Tesselation and Triangulation
-
-```sql
--- Tesselate a polygon into triangles
-SELECT ST_Tesselate(
-    ST_GeomFromText('POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))')
-);
-
--- Constrained Delaunay triangulation
-SELECT ST_ConstrainedDelaunayTriangles(
-    ST_GeomFromText('POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))')
-);
-```
-
-### Other Functions
-
-```sql
--- Straight skeleton of a polygon
-SELECT ST_StraightSkeleton(
-    ST_GeomFromText('POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))')
-);
-
--- Approximate medial axis
-SELECT ST_ApproximateMedialAxis(
-    ST_GeomFromText('POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))')
-);
-
--- Minkowski sum
-SELECT ST_MinkowskiSum(
-    ST_GeomFromText('LINESTRING(0 0, 4 0)'),
-    ST_GeomFromText('POLYGON((0 0, 1 0, 1 1, 0 1, 0 0))')
-);
-
--- Check planarity of a surface
-SELECT ST_IsPlanar(geom) FROM surfaces;
-```
+Use `CG_3DIntersection`, `CG_3DDifference` and `CG_3DUnion` for 3D overlays. `CG_Tesselate` triangulates a surface and `CG_StraightSkeleton` computes a polygon's straight skeleton. The 3.7 manual lists the older SFCGAL aliases with the `ST_` prefix as deprecated. Use the documented `CG_` names for new SFCGAL queries.

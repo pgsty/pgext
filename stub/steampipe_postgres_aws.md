@@ -2,14 +2,12 @@
 
 Sources:
 
-- [CHANGELOG](https://github.com/turbot/steampipe-plugin-aws/blob/v1.38.0/CHANGELOG.md)
-
-- [Upstream source](https://github.com/turbot/steampipe-plugin-aws/releases/tag/v1.38.0)
-- [Upstream source](https://github.com/turbot/steampipe-plugin-aws/releases/download/v1.38.0/steampipe_postgres_aws.pg15.darwin_arm64.tar.gz)
-
-- [Published 0.125.0 package page](https://database.dev/toliver38/steampipe_postgres_aws)
-- [Official AWS plugin documentation](https://hub.steampipe.io/plugins/turbot/aws#postgres-fdw)
-- [Official Postgres FDW configuration guide](https://steampipe.io/docs/steampipe_postgres/configure)
+- [1.38.1 release notes](https://github.com/turbot/steampipe-plugin-aws/releases/tag/v1.38.1)
+- [Plugin changelog](https://github.com/turbot/steampipe-plugin-aws/blob/v1.38.1/CHANGELOG.md)
+- [PostgreSQL 15 macOS arm64 artifact from 1.38.0](https://github.com/turbot/steampipe-plugin-aws/releases/download/v1.38.0/steampipe_postgres_aws.pg15.darwin_arm64.tar.gz)
+- [Published 0.125.0 package](https://database.dev/toliver38/steampipe_postgres_aws)
+- [AWS plugin documentation](https://hub.steampipe.io/plugins/turbot/aws#postgres-fdw)
+- [Official FDW configuration guide](https://github.com/turbot/steampipe-docs/blob/97585b10edccbde98beceb5375897001f98cb46e/docs/steampipe_postgres/configure.md)
 
 `steampipe_postgres_aws` is the PostgreSQL FDW build of Turbot's AWS Steampipe plugin. It translates SQL scans of imported foreign tables into live AWS API calls, allowing infrastructure inventory and configuration analysis from an existing PostgreSQL database. The package is not the Steampipe CLI and does not copy AWS resources into local tables unless you do so explicitly.
 
@@ -52,7 +50,7 @@ Queries call AWS APIs and can be slower, rate-limited, paginated, eventually con
 
 Prefer an AWS profile, workload role, or other short-lived credential source over static keys in `pg_foreign_server`. Grant only the IAM read permissions needed by the tables you query, and restrict access to server options and imported foreign tables. Foreign scans may incur AWS API activity and related service costs.
 
-The verified official 1.38.0 release includes standalone PostgreSQL AWS artifacts; the inspected PostgreSQL 15 macOS arm64 artifact retains SQL version 1.0. The older database.dev package remains a separate 0.125.0 publication. Match the official artifact to the actual platform and PostgreSQL major; do not infer newer-major support from the plugin tag. SQL extversion alone cannot identify the plugin revision. Review table-definition changes and re-import or recreate foreign tables deliberately, preserving grants and dependent objects. The installer README contains destructive DROP examples, which are unnecessary for a fresh installation and should not be copied over an existing deployment. No shared_preload_libraries setting is required.
+Version 1.38.1 changes plugin internals. Existing foreign table definitions and connection settings need no adjustment for this patch. Match the official binary to the operating system, CPU and PostgreSQL major. The PostgreSQL 15 macOS arm64 build of 1.38.0 had SQL version 1.0, so the SQL version alone does not identify a plugin build. The database.dev package is a separate 0.125.0 publication. When a future release changes foreign tables, preserve grants and dependent objects before re-importing their definitions.
 
 ### Changes in 1.37.0
 

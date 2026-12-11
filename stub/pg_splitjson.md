@@ -2,6 +2,8 @@
 
 Sources:
 
+- [Official release source](https://github.com/Haiwen-Yin/pg_splitjson/releases/tag/v0.5.0)
+
 - [Current upstream](https://github.com/Haiwen-Yin/pg_splitjson/blob/v0.4.0/RELEASE_NOTE.md)
 - [Current upstream](https://github.com/Haiwen-Yin/pg_splitjson/blob/v0.4.0/docs/api-reference.md)
 - [Current upstream](https://github.com/Haiwen-Yin/pg_splitjson/blob/v0.4.0/docs/production-runbook.md)
@@ -16,7 +18,7 @@ Sources:
 - [pg_splitjson.control](https://github.com/Haiwen-Yin/pg_splitjson/blob/9982e76f8ebf6bc7e08a7efc10d240f21cc76b5a/pg_splitjson.control)
 - [CHANGELOG.md](https://github.com/Haiwen-Yin/pg_splitjson/blob/9982e76f8ebf6bc7e08a7efc10d240f21cc76b5a/CHANGELOG.md)
 
-`pg_splitjson` 0.3.0 supports frequent JSON field updates. Upstream validation covers PostgreSQL 18.6 on Linux x86_64; other minors and architectures are not promised. Managed views expose a complete document while dedicated operations can update existing hot fields without rewriting the cold template.
+`pg_splitjson` 0.5.0 supports frequent JSON field updates. Upstream validation covers PostgreSQL 18.7 on Linux x86_64; other minors and architectures are not promised. Managed views expose a complete document while dedicated operations can update existing hot fields without rewriting the cold template.
 
 ### Core Workflow
 
@@ -54,7 +56,7 @@ After backup restore, PITR or takeover, call `splitjson.reinitialize_table` befo
 
 `splitjson.update_rows` applies one atomic request to 0–1000 distinct IDs, with 1–64 ordered operations per row. It locks IDs in order, checks optional revision tokens under lock and writes each changed row once. A stale token or constraint failure rolls back the complete request. `splitjson.explain_update` diagnoses hot routing without taking a row write lock or reading cold data. Opt-in session counters survive rollback and are not committed audit totals.
 
-0.4.0 also adds structured compound B-tree definitions and streaming JSONL/WAL migration paths. These retain the caller's ACL/RLS and write-fence checks; no general view-DML translation or multi-primary replication is provided. Performance results are workload-specific, and only PostgreSQL 18.6 on Linux x86-64 is validated upstream.
+0.4.0 also adds structured compound B-tree definitions and streaming JSONL/WAL migration paths. These retain the caller's ACL/RLS and write-fence checks; no general view-DML translation or multi-primary replication is provided. Performance results are workload-specific, and only PostgreSQL 18.7 on Linux x86-64 is validated upstream.
 
 Quiesce traffic, install matching library/SQL files and recycle backends that loaded older code, then:
 
@@ -64,3 +66,9 @@ SELECT splitjson.check_all(true);
 ```
 
 The formal upgrade preserves existing API OIDs/grants, revision tokens and cold bytes. New APIs need explicit grants through `splitjson.grant_access`; existing roles do not automatically receive them. Restores, PITR and migration leases retain the runbook's reinitialization and recovery requirements.
+
+### Atomic Batch Upsert in 0.5.0
+
+`splitjson.upsert_rows(regclass,jsonb)` accepts up to 1,000 distinct bigint IDs and 16 MiB of serialized JSONB. Every item supplies a full document; omitted business columns use defaults on insert and retain existing values on conflict. IDs are processed in ascending order, but results follow input order. Permission, row-security, type or constraint errors roll back the whole call.
+
+Install matching files, reconnect sessions that loaded an older library, update the extension to SQL 0.5.0 and run `splitjson.check_all(true)` in the maintenance transaction. Grant the new API through `splitjson.grant_access(...,'write')`. The verified reference platform is PostgreSQL 18.7 on Linux x86_64.

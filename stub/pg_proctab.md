@@ -5,6 +5,7 @@ Sources:
 - [pgnodemx 2.0.1 documentation](https://github.com/pgnodemx/pgnodemx/blob/v2.0.1/README.md)
 - [Compatibility control file](https://github.com/pgnodemx/pgnodemx/blob/v2.0.1/pg_proctab--0.0.10-compat.control)
 - [Compatibility SQL](https://github.com/pgnodemx/pgnodemx/blob/v2.0.1/pg_proctab--0.0.10-compat.sql)
+- [PGDG RPM for PostgreSQL 18 on EL 9.9 (x86_64)](https://download.postgresql.org/pub/repos/yum/18/redhat/rhel-9-x86_64/pgnodemx_18-2.0.1-2PGDG.rhel9.9.x86_64.rpm)
 
 The `pg_proctab` shipped in `pgnodemx` provides five SQL wrappers for the legacy process-monitoring interface. It depends on `pgnodemx`; the package version is 2.0.1, while its SQL installation version is `0.0.10-compat`.
 
@@ -23,7 +24,7 @@ CREATE EXTENSION pgnodemx;
 CREATE EXTENSION pg_proctab VERSION '0.0.10-compat';
 ```
 
-The explicit version is required because the main control file has no default version. The audited PGDG RPM packages omit that main control file; use a package containing it before running this command. Querying the underlying OS metrics requires superuser privileges or membership in `pg_monitor`.
+The explicit version is required because the main control file has no default version. The PGDG 2.0.1-2 RPM for PostgreSQL 18 on EL 9.9 x86_64 ships `pg_proctab.control`, the version-specific control file and the SQL script. On other builds, check for all three before installation. Querying the underlying OS metrics requires superuser privileges or membership in `pg_monitor`.
 
 ### Query
 

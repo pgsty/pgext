@@ -2,7 +2,9 @@
 
 Sources:
 
-- [Official source](https://github.com/pranshu05/pgQuant/blob/v0.7.1/docs/optimization.md)
+- [Official release source](https://github.com/pranshu05/pgQuant/releases/tag/v0.7.2)
+
+- [Official source](https://github.com/pranshu05/pgQuant/blob/v0.7.2/docs/optimization.md)
 - [Official source](https://github.com/pranshu05/pgQuant/blob/v0.7.1/Cargo.toml)
 - [Official source](https://github.com/pranshu05/pgQuant/blob/v0.7.1/pgquant.control)
 
@@ -21,7 +23,7 @@ Sources:
 - [docs/risk.md](https://github.com/pranshu05/pgQuant/blob/cbb28e372b248cff7c28f0b989f478180b1d99e9/docs/risk.md)
 - [Portfolio optimization](https://github.com/pranshu05/pgQuant/blob/cbb28e372b248cff7c28f0b989f478180b1d99e9/docs/optimization.md)
 
-`pgquant` computes simple/log returns, cumulative and annualized returns, and historical, Gaussian and Student-t VaR/ES. Version 0.7.1 also provides volatility, covariance and factor construction. WML momentum and unconstrained mean-variance optimization are implemented; long-only optimization and Black-Litterman models are implemented.
+`pgquant` 0.7.2 computes portfolio returns, volatility, covariance, value at risk and expected shortfall in PostgreSQL. It also supports factor construction, long-only and unconstrained mean-variance optimization, and Black–Litterman models.
 
 ### Core Workflow
 
@@ -76,3 +78,7 @@ Long-only optimization uses constrained quadratic programming. Black-Litterman f
 SELECT pgquant_risk_parity_optimize(
     ARRAY[0.04, 0.006, 0.006, 0.09]::float8[]);
 ```
+
+### 0.7.2 Covariance Correction
+
+Version 0.7.2 corrects the variance scaling factor used for Ledoit–Wolf shrinkage covariance. Recompute derived covariance and portfolio results when adopting it; a successful call alone does not imply numerical equivalence with 0.7.1.

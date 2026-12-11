@@ -2,15 +2,13 @@
 
 来源：
 
-- [README.md](https://github.com/sipesistemas/pgaudix/blob/cd6e44480822c0963a730b6357c13525dc476bf5/README.md)
-- [pgaudix.control](https://github.com/sipesistemas/pgaudix/blob/cd6e44480822c0963a730b6357c13525dc476bf5/pgaudix.control)
-- [pgaudix--1.1.0--1.2.0.sql](https://github.com/sipesistemas/pgaudix/blob/cd6e44480822c0963a730b6357c13525dc476bf5/pgaudix--1.1.0--1.2.0.sql)
-- [README.md](https://github.com/sipesistemas/pgaudix/blob/1c2d840c0485516ead1e900dd565a5f42ff3cc7d/README.md)
-- [pgaudix.control](https://github.com/sipesistemas/pgaudix/blob/1c2d840c0485516ead1e900dd565a5f42ff3cc7d/pgaudix.control)
-- [pgaudix--1.1.0.sql](https://github.com/sipesistemas/pgaudix/blob/1c2d840c0485516ead1e900dd565a5f42ff3cc7d/pgaudix--1.1.0.sql)
-- [pgaudix--1.0.0--1.1.0.sql](https://github.com/sipesistemas/pgaudix/blob/1c2d840c0485516ead1e900dd565a5f42ff3cc7d/pgaudix--1.0.0--1.1.0.sql)
+- [1.2.2 用法与升级说明](https://github.com/sipesistemas/pgaudix/blob/v1.2.2/README.md)
+- [扩展控制文件](https://github.com/sipesistemas/pgaudix/blob/v1.2.2/pgaudix.control)
+- [1.2.2 SQL 接口](https://github.com/sipesistemas/pgaudix/blob/v1.2.2/pgaudix--1.2.2.sql)
+- [从 1.2.0 升至 1.2.1](https://github.com/sipesistemas/pgaudix/blob/v1.2.2/pgaudix--1.2.0--1.2.1.sql)
+- [从 1.2.1 升至 1.2.2](https://github.com/sipesistemas/pgaudix/blob/v1.2.2/pgaudix--1.2.1--1.2.2.sql)
 
-`pgaudix` 1.1.0 将普通表的行镜像到审计表，并同步支持的 DDL 变更。此版本明确拒绝分区表、分区和使用继承的表。
+`pgaudix` 1.2.2 将普通表的行镜像到审计表，并同步支持的 DDL 变更。此版本明确拒绝分区表、分区和使用继承的表。
 
 ### 核心工作流
 
@@ -26,7 +24,7 @@ SELECT * FROM pgaudix.status();
 
 ### 权限与身份
 
-上游要求 PostgreSQL 16 及以上版本。安装需要超级用户，无需预加载。函数不向 `PUBLIC` 开放执行权限。对需要使用 `pgaudix.enable`、`pgaudix.disable` 与 `pgaudix.status` 的表所有者，应分别授予模式使用权和指定函数执行权；审计表读取权限另行授予。
+1.2.2 版上游文档要求 PostgreSQL 18 及以上版本。安装需要超级用户，无需预加载。函数不向 `PUBLIC` 开放执行权限。对需要使用 `pgaudix.enable`、`pgaudix.disable` 与 `pgaudix.status` 的表所有者，应分别授予模式使用权和指定函数执行权；审计表读取权限另行授予。
 
 `pgaudix.app_user` 与 `pgaudix.app_user_ip` 可在事务内记录应用提供的身份信息。这些值属于应用自行声明的信息，与已认证的数据库角色和客户端地址不同。
 
@@ -34,7 +32,7 @@ SELECT * FROM pgaudix.status();
 
 `pgaudix.disable(table)` 停止审计但保留历史；传入 `drop_data := true` 会删除审计表。删除源列或源表可能删除对应历史；如果需要保留，应先停用审计。更新操作记录新行，清空操作仅记录一次操作而不保留逐行删除内容。扩展不自动实施保留策略。
 
-该版本提供 1.0.0 到 1.1.0 的 SQL 升级，但尚未验证从 0.2.0 直接升级的路径。不能假定 `ALTER EXTENSION` 会无损迁移，应先保全已有审计数据并明确规划迁移。恢复扩展依赖及镜像表结构时，需要服务器已具备扩展共享库。未发现明确的上游许可证。
+恢复备份时，先安装扩展库，并一并恢复审计登记表和镜像表。
 
 ### 1.1.0 的可选审计模式
 
@@ -43,3 +41,11 @@ SELECT * FROM pgaudix.status();
 ### 1.2.0 的变化
 
 发行构建面向 PostgreSQL 18 和 19。从 1.1.0 升级后，原有注册继续记录所有更新。使用 `pgaudix.set_ignore_columns` 可跳过只修改指定列的更新。按需单独授权新的重载函数。恢复 1.2.0 导出的数据时需使用该版本或更新版本。
+
+### 从 1.2.0 升级到 1.2.2
+
+执行升级前先备份审计历史。1.2.1 这一步会清理因级联 DDL 已失去对应源列的审计列，其中的历史数据也会删除。1.2.2 修正了审计表需要重建时给出的操作提示：建议的 `pgaudix.enable` 调用会保留已配置的审计模式和忽略列。需要保留历史时，应保留原审计表。该补丁沿用原有 API 和登记表结构。
+
+```sql
+ALTER EXTENSION pgaudix UPDATE TO '1.2.2';
+```

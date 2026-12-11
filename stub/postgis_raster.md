@@ -1,146 +1,47 @@
-
-
-
 ## Usage
 
-> [PostGIS Raster: Raster data support for PostGIS](https://github.com/postgis/postgis)
+Sources:
 
-PostGIS Raster extends PostGIS with support for raster (gridded) data stored directly in PostgreSQL. It enables raster analysis, raster/vector interaction, and map algebra operations within SQL.
+- [PostGIS 3.7 raster functions](https://postgis.net/docs/manual-3.7/RT_reference.html)
+- [PostGIS 3.7.0 extension control](https://github.com/postgis/postgis/blob/3.7.0/extensions/postgis_raster/postgis_raster.control.in)
+- [Raster loading and storage](https://postgis.net/docs/manual-3.7/using_raster_dataman.html)
+- [Upstream raster reclassification fix](https://github.com/postgis/postgis/commit/ab5b0255a487b5859db3ce94636f46446158b379)
+- [Upstream raster string handling fix](https://github.com/postgis/postgis/commit/54ee375b4d06d713d9524e9493a30f36eeac091d)
 
-- [Raster Reference](https://postgis.net/docs/RT_reference.html)
+`postgis_raster` adds the `raster` type and SQL operations on gridded data. It depends on `postgis` and uses GDAL for raster input and output.
 
-### Setup
+### Load a GeoTIFF
+
+Connect to the destination database as an administrator to enable both extensions. This example uses a file already in EPSG:4326.
 
 ```sql
+CREATE EXTENSION postgis;
 CREATE EXTENSION postgis_raster;
+SELECT PostGIS_GDAL_Version();
 ```
-
---------
-
-## Loading Raster Data
-
-The `raster2pgsql` command-line tool imports raster files (GeoTIFF, etc.) into PostgreSQL:
 
 ```bash
-# Load a GeoTIFF as tiled 100x100 rasters, create spatial index, use COPY
-raster2pgsql -s 4326 -t 100x100 -I -C -M elevation.tif public.dem | psql mydb
-
-# Append to existing table
-raster2pgsql -s 4326 -t 100x100 -a more_data.tif public.dem | psql mydb
+raster2pgsql -s 4326 -t 100x100 -I -C -M elevation.tif public.dem | psql -X -v ON_ERROR_STOP=1 -d mydb
 ```
 
-Key flags:
-- `-s <srid>` -- Set the SRID
-- `-t <width>x<height>` -- Tile the raster into chunks
-- `-I` -- Create a spatial GiST index
-- `-C` -- Apply raster constraints
-- `-M` -- Vacuum analyze after loading
+`raster2pgsql` writes SQL to standard output. The command creates a table of 100-by-100-pixel tiles, adds a spatial index and raster constraints, and analyzes the table. The SRID flag labels the input coordinates. Reproject the source first if its coordinates use a different system.
 
---------
-
-## Querying Raster Data
-
-### Raster Metadata
+### Inspect pixels and statistics
 
 ```sql
--- Get raster dimensions and pixel size
-SELECT rid,
-    ST_Width(rast) AS width,
-    ST_Height(rast) AS height,
-    ST_ScaleX(rast) AS pixel_size_x,
-    ST_ScaleY(rast) AS pixel_size_y,
-    ST_NumBands(rast) AS bands,
-    ST_SRID(rast) AS srid
-FROM dem LIMIT 5;
+SELECT rid, ST_Width(rast), ST_Height(rast), ST_NumBands(rast), ST_SRID(rast)
+FROM public.dem ORDER BY rid LIMIT 5;
+
+WITH sample AS (SELECT ST_SetSRID(ST_MakePoint(-73.985, 40.748), 4326) AS geom)
+SELECT d.rid, ST_Value(d.rast, 1, s.geom) AS elevation
+FROM public.dem AS d CROSS JOIN sample AS s
+WHERE ST_Intersects(d.rast, s.geom);
+
+SELECT rid, (ST_SummaryStats(rast, 1, true)).* FROM public.dem ORDER BY rid LIMIT 1;
 ```
 
-### Pixel Values
+The point and raster must have the same SRID. The statistics query skips NoData values and summarizes one tile. Use `ST_SummaryStatsAgg` for statistics over multiple tiles. `ST_Clip` crops a raster to a geometry, `ST_MapAlgebra` computes new pixel values, and `ST_AsGDALRaster` exports through an enabled GDAL driver.
 
-```sql
--- Get the value at a specific point
-SELECT ST_Value(rast, ST_SetSRID(ST_MakePoint(-73.985, 40.748), 4326)) AS elevation
-FROM dem
-WHERE ST_Intersects(rast, ST_SetSRID(ST_MakePoint(-73.985, 40.748), 4326));
+### Maintenance
 
--- Get value at column/row position (band 1)
-SELECT ST_Value(rast, 1, 10, 20) FROM dem WHERE rid = 1;
-```
-
-### Band Statistics
-
-```sql
-SELECT (ST_SummaryStats(rast)).*
-FROM dem WHERE rid = 1;
--- Returns: count, sum, mean, stddev, min, max
-```
-
---------
-
-## Raster Processing
-
-### Clipping Rasters by Vector Geometry
-
-```sql
--- Clip raster to a polygon boundary
-SELECT ST_Clip(rast, geom) AS clipped_rast
-FROM dem, boundaries
-WHERE ST_Intersects(rast, geom);
-```
-
-### Map Algebra
-
-Apply pixel-by-pixel operations:
-
-```sql
--- Single-raster map algebra: classify elevation
-SELECT ST_MapAlgebra(rast, 1, NULL,
-    'CASE WHEN [rast] > 100 THEN 1 WHEN [rast] > 50 THEN 2 ELSE 3 END') AS classified
-FROM dem;
-
--- Two-raster map algebra: difference between two DEMs
-SELECT ST_MapAlgebra(a.rast, 1, b.rast, 1, '[rast1] - [rast2]') AS diff
-FROM dem_old a, dem_new b
-WHERE ST_Intersects(a.rast, b.rast);
-```
-
-### Raster/Vector Interaction
-
-```sql
--- Convert raster pixels to vector points
-SELECT (ST_PixelAsPoints(rast)).*
-FROM dem WHERE rid = 1;
-
--- Convert raster to polygons (one per unique value)
-SELECT (ST_DumpAsPolygons(rast)).*
-FROM dem WHERE rid = 1;
-
--- Intersect raster with vector and get values
-SELECT p.name, ST_Value(d.rast, p.geom) AS elevation
-FROM dem d, points p
-WHERE ST_Intersects(d.rast, p.geom);
-```
-
-### Resampling and Reprojection
-
-```sql
--- Resample to a different pixel size
-SELECT ST_Rescale(rast, 0.001, -0.001) FROM dem;
-
--- Reproject to a different SRID
-SELECT ST_Transform(rast, 3857) FROM dem;
-```
-
---------
-
-## Exporting Rasters
-
-```sql
--- Export as GeoTIFF (binary)
-SELECT ST_AsTIFF(rast) FROM dem WHERE rid = 1;
-
--- Export as PNG
-SELECT ST_AsPNG(rast) FROM dem WHERE rid = 1;
-
--- Export as JPEG
-SELECT ST_AsJPEG(rast) FROM dem WHERE rid = 1;
-```
+For deployments on the 3.7.0 line, verify that the installed raster library includes the upstream fixes for CVE-2026-144604 and CVE-2026-144605. Distributions can backport both fixes while retaining SQL version 3.7.0. Check the supplier's package revision or security notice when planning an update.

@@ -1,47 +1,28 @@
-
-
-
 ## 用法
 
-> [pgpool_recovery: pgpool-II 的恢复函数](https://pgpool.net/)
+来源：
 
-`pgpool_recovery` 扩展提供 Pgpool-II 用于后端 PostgreSQL 节点在线恢复的恢复相关函数。
+- [SQL 控制文件](https://github.com/pgpool/pgpool2/blob/V4_7_4/src/sql/pgpool-recovery/pgpool_recovery.control)
+- [1.4 版 SQL 函数](https://github.com/pgpool/pgpool2/blob/V4_7_4/src/sql/pgpool-recovery/pgpool_recovery--1.4.sql)
+- [安装及恢复数据库](https://github.com/pgpool/pgpool2/blob/V4_7_4/doc/src/sgml/installation.sgml)
+- [Pgpool-II 4.7.4 在线恢复](https://github.com/pgpool/pgpool2/blob/V4_7_4/doc/src/sgml/online-recovery.sgml)
+- [恢复函数实现](https://github.com/pgpool/pgpool2/blob/V4_7_4/src/sql/pgpool-recovery/pgpool-recovery.c)
 
-### 函数
+`pgpool_recovery` 提供 Pgpool-II 在线恢复时在后端调用的函数。Pgpool-II 4.7.4 随附的 SQL 扩展版本为 1.4。
+
+### 安装到恢复数据库
+
+在各后端主机安装扩展文件。以超级用户身份连接主库上由 Pgpool-II 的 `recovery_database` 指定的数据库（默认 `postgres`），执行以下语句。各个可能升为主库的后端都需要这些函数。
 
 ```sql
--- 触发后端节点的在线恢复
--- 在主节点上执行恢复脚本
-SELECT pgpool_recovery(
-    'recovery_1st_stage_script',   -- $PGDATA 中的脚本名称
-    'target_hostname',             -- 要恢复节点的主机名
-    'target_pgdata',               -- 目标数据目录
-    'target_port'                  -- 目标端口号
-);
-
--- 第二阶段恢复（可选，用于流复制）
-SELECT pgpool_remote_start(
-    'target_hostname',             -- 已恢复节点的主机名
-    'target_pgdata'                -- 目标数据目录
-);
-
--- 检查目标节点是否就绪
-SELECT pgpool_pgctl('status', 'target_pgdata');
+CREATE EXTENSION pgpool_recovery;
+SELECT extversion FROM pg_extension WHERE extname = 'pgpool_recovery';
 ```
 
-### 工作原理
+### 恢复后端节点
 
-1. Pgpool-II 在主节点上调用 `pgpool_recovery()`，执行用户定义的 Shell 脚本来执行基础备份和设置
-2. 恢复脚本将数据复制到目标节点并配置复制
-3. `pgpool_remote_start()` 启动已恢复的 PostgreSQL 实例
-4. Pgpool-II 将已恢复的节点重新附加到连接池中
+先将目标节点从连接池摘除并停止其 PostgreSQL 服务，再由管理员通过 `pcp_recovery_node` 发起恢复。Pgpool-II 以 PostgreSQL 超级用户 `recovery_user` 连接主库，通过 `pgpool_recovery` 执行主库数据目录中配置的第一阶段脚本。参数包含目标主机和数据目录。四参数 SQL 重载的第四个参数是**主库**端口。
 
-### 恢复脚本
+流复制会跳过 `recovery_2nd_stage_command`，原生复制和快照隔离模式才执行第二阶段。随后 Pgpool-II 调用 `pgpool_remote_start` 启动恢复好的实例，检查连接后将节点接回连接池。脚本以 PostgreSQL 操作系统用户身份执行，应限制对脚本的写权限。
 
-恢复脚本（例如 `recovery_1st_stage`）必须放置在主节点的 `$PGDATA` 目录中。它通常执行：
-
-- `pg_basebackup` 将数据复制到目标
-- 为流复制配置 `primary_conninfo`
-- 在目标上创建 `standby.signal`
-
-该扩展必须安装在 Pgpool-II 管理的所有 PostgreSQL 后端节点上。
+`pgpool_pgctl` 通过 `pgpool.pg_ctl` 控制本地实例，第二个参数是停机模式。检查节点是否可用时，可查询 Pgpool-II 节点状态或测试连接。

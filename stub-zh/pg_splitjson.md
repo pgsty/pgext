@@ -2,6 +2,8 @@
 
 来源：
 
+- [Official release source](https://github.com/Haiwen-Yin/pg_splitjson/releases/tag/v0.5.0)
+
 - [当前上游](https://github.com/Haiwen-Yin/pg_splitjson/blob/v0.4.0/RELEASE_NOTE.md)
 - [当前上游](https://github.com/Haiwen-Yin/pg_splitjson/blob/v0.4.0/docs/api-reference.md)
 - [当前上游](https://github.com/Haiwen-Yin/pg_splitjson/blob/v0.4.0/docs/production-runbook.md)
@@ -16,7 +18,7 @@
 - [pg_splitjson.control](https://github.com/Haiwen-Yin/pg_splitjson/blob/9982e76f8ebf6bc7e08a7efc10d240f21cc76b5a/pg_splitjson.control)
 - [CHANGELOG.md](https://github.com/Haiwen-Yin/pg_splitjson/blob/9982e76f8ebf6bc7e08a7efc10d240f21cc76b5a/CHANGELOG.md)
 
-`pg_splitjson` 0.3.0 适用于频繁更新 JSON 字段；上游验证环境为 PostgreSQL 18.6、Linux x86_64，未承诺其他小版本和架构。托管视图呈现完整文档，专用操作可更新已有热字段而不重写冷数据模板。
+`pg_splitjson` 0.5.0 适用于频繁更新 JSON 字段；上游验证环境为 PostgreSQL 18.7、Linux x86_64，未承诺其他小版本和架构。托管视图呈现完整文档，专用操作可更新已有热字段而不重写冷数据模板。
 
 ### 核心用法
 
@@ -54,7 +56,7 @@ SELECT * FROM public.events;
 
 `splitjson.update_rows` 将一个请求原子应用到 0–1000 个不同 ID，每行执行 1–64 个有序操作。它按 ID 顺序加锁，在锁内检查可选版本令牌，并对每个变化的行只写一次。令牌过期或约束失败会回滚整个请求。`splitjson.explain_update` 无需取得行写锁或读取冷数据即可诊断热路由。可选会话计数器在回滚后仍保留，不是已提交的审计总数。
 
-0.4.0 还新增结构化复合 B-tree 定义以及流式 JSONL/WAL 迁移路径，保留调用者 ACL/RLS 与写入围栏检查；不提供通用视图 DML 转换或多主复制。性能结果依赖工作负载，上游仅验证了 Linux x86-64 上的 PostgreSQL 18.6。
+0.4.0 还新增结构化复合 B-tree 定义以及流式 JSONL/WAL 迁移路径，保留调用者 ACL/RLS 与写入围栏检查；不提供通用视图 DML 转换或多主复制。性能结果依赖工作负载，上游仅验证了 Linux x86-64 上的 PostgreSQL 18.7。
 
 暂停流量、安装匹配的库和 SQL 文件，并回收加载过旧代码的后端，然后执行：
 
@@ -64,3 +66,9 @@ SELECT splitjson.check_all(true);
 ```
 
 正式升级保留既有 API OID、授权、版本令牌和冷数据字节。新 API 需要通过 `splitjson.grant_access` 显式授权，已有角色不会自动获得。恢复、PITR 与迁移租约仍须遵守运行手册中的重新初始化及恢复要求。
+
+### 0.5.0 的原子批量写入
+
+`splitjson.upsert_rows(regclass,jsonb)` 接受最多 1,000 个不同 bigint 编号和 16 MiB 序列化 JSONB。每项提供完整文档；省略的业务列在插入时使用默认值，冲突更新时保留旧值。编号按升序处理，结果按输入顺序返回。权限、行安全、类型或约束错误会回滚整个调用。
+
+安装匹配文件，重新连接加载过旧库的会话，将扩展更新到 SQL 0.5.0，并在维护事务中运行 `splitjson.check_all(true)`。通过 `splitjson.grant_access(...,'write')` 授予新 API 权限。已验证的参考平台是 Linux x86_64 上的 PostgreSQL 18.7。

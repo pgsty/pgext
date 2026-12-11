@@ -5,6 +5,7 @@
 - [pgnodemx 2.0.1 文档](https://github.com/pgnodemx/pgnodemx/blob/v2.0.1/README.md)
 - [兼容层控制文件](https://github.com/pgnodemx/pgnodemx/blob/v2.0.1/pg_proctab--0.0.10-compat.control)
 - [兼容层 SQL](https://github.com/pgnodemx/pgnodemx/blob/v2.0.1/pg_proctab--0.0.10-compat.sql)
+- [PGDG 在 EL 9.9 上发布的 PostgreSQL 18 RPM（x86_64）](https://download.postgresql.org/pub/repos/yum/18/redhat/rhel-9-x86_64/pgnodemx_18-2.0.1-2PGDG.rhel9.9.x86_64.rpm)
 
 `pgnodemx` 包中的 `pg_proctab` 提供五个 SQL 包装函数，兼容旧的进程监控接口。它依赖 `pgnodemx`；软件包版本为 2.0.1，SQL 安装版本为 `0.0.10-compat`。
 
@@ -23,7 +24,7 @@ CREATE EXTENSION pgnodemx;
 CREATE EXTENSION pg_proctab VERSION '0.0.10-compat';
 ```
 
-主控制文件没有默认版本，因此必须显式指定版本。本轮核验的 PGDG RPM 缺少该主控制文件，执行此命令前需安装包含它的软件包。查询底层操作系统指标需要超级用户权限或 `pg_monitor` 成员资格。
+主控制文件没有默认版本，因此必须显式指定版本。PGDG 为 EL 9.9 x86_64 上的 PostgreSQL 18 发布的 2.0.1-2 RPM 包含 `pg_proctab.control`、该版本的控制文件和 SQL 脚本。使用其他构建时，请先确认这三个文件齐全。查询底层操作系统指标需要超级用户权限或 `pg_monitor` 成员资格。
 
 ### 查询
 

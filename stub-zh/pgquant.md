@@ -2,7 +2,9 @@
 
 来源：
 
-- [Official source](https://github.com/pranshu05/pgQuant/blob/v0.7.1/docs/optimization.md)
+- [Official release source](https://github.com/pranshu05/pgQuant/releases/tag/v0.7.2)
+
+- [Official source](https://github.com/pranshu05/pgQuant/blob/v0.7.2/docs/optimization.md)
 - [Official source](https://github.com/pranshu05/pgQuant/blob/v0.7.1/Cargo.toml)
 - [Official source](https://github.com/pranshu05/pgQuant/blob/v0.7.1/pgquant.control)
 
@@ -21,7 +23,7 @@
 - [docs/risk.md](https://github.com/pranshu05/pgQuant/blob/cbb28e372b248cff7c28f0b989f478180b1d99e9/docs/risk.md)
 - [Portfolio optimization](https://github.com/pranshu05/pgQuant/blob/cbb28e372b248cff7c28f0b989f478180b1d99e9/docs/optimization.md)
 
-`pgquant` 计算简单/对数收益率、累积与年化收益率，以及历史、Gaussian 和 Student-t VaR/ES。0.7.1 还提供波动率、协方差和因子构建；WML 动量和无约束均值—方差优化已经实现，仅做多优化与 Black-Litterman 模型已经实现。
+`pgquant` 0.7.2 在 PostgreSQL 中计算投资组合收益率、波动率、协方差、风险价值和预期损失，也提供因子构建、仅做多及无约束均值–方差优化，以及 Black–Litterman 模型。
 
 ### 核心用法
 
@@ -76,3 +78,7 @@ SELECT * FROM pgquant_portfolio_sort(
 SELECT pgquant_risk_parity_optimize(
     ARRAY[0.04, 0.006, 0.006, 0.09]::float8[]);
 ```
+
+### 0.7.2 协方差修正
+
+0.7.2 修正了 Ledoit–Wolf 收缩协方差使用的方差缩放因子。升级后应重新计算相关协方差及投资组合结果；调用成功不代表数值与 0.7.1 等价。

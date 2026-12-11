@@ -2,10 +2,10 @@
 
 Sources:
 
-- [Pgpool-II 4.7.3 control](https://github.com/pgpool/pgpool2/blob/V4_7_3/src/sql/pgpool_adm/pgpool_adm.control)
-- [SQL API 1.6](https://github.com/pgpool/pgpool2/blob/V4_7_3/src/sql/pgpool_adm/pgpool_adm--1.6.sql)
-- [PCP node reference](https://github.com/pgpool/pgpool2/blob/V4_7_3/doc/src/sgml/ref/pgpool_adm_pcp_node_info.sgml)
-- [Foreign-server setup](https://github.com/pgpool/pgpool2/blob/V4_7_3/src/sql/pgpool_adm/pgpool_adm.c)
+- [Pgpool-II 4.7.4 control](https://github.com/pgpool/pgpool2/blob/V4_7_4/src/sql/pgpool_adm/pgpool_adm.control)
+- [SQL API 1.6](https://github.com/pgpool/pgpool2/blob/V4_7_4/src/sql/pgpool_adm/pgpool_adm--1.6.sql)
+- [PCP node reference](https://github.com/pgpool/pgpool2/blob/V4_7_4/doc/src/sgml/ref/pgpool_adm_pcp_node_info.sgml)
+- [Foreign-server setup](https://github.com/pgpool/pgpool2/blob/V4_7_4/src/sql/pgpool_adm/pgpool_adm.c)
 
 `pgpool_adm` exposes SQL wrappers for Pgpool-II PCP administration. A reachable Pgpool-II PCP service and appropriate PCP credentials are required; installing the extension does not deploy Pgpool-II.
 
@@ -51,4 +51,4 @@ Detaching or attaching nodes changes Pgpool-II routing and can affect applicatio
 
 ### Version and Loading
 
-Have a superuser install the extension. It needs no preload or PostgreSQL restart. Pgpool-II package release 4.7.3 ships SQL extension version 1.6; update existing databases using `ALTER EXTENSION pgpool_adm UPDATE` after installing matching files, rather than specifying 4.7.3 as an SQL version.
+A superuser can install the extension without a preload or PostgreSQL restart. Pgpool-II 4.7.4 ships SQL version 1.6. If the database already has 1.6, replacing Pgpool-II 4.7.3 with 4.7.4 requires no SQL update. For an older SQL version, install the matching files and run `ALTER EXTENSION pgpool_adm UPDATE`.

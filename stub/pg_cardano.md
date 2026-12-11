@@ -2,17 +2,14 @@
 
 Sources:
 
-- [1.2.3 Release](https://github.com/cardano-community/pg_cardano/releases/tag/v1.2.3)
-- [Control](https://github.com/cardano-community/pg_cardano/blob/v1.2.3/pg_cardano.control)
-- [Upgrade SQL](https://github.com/cardano-community/pg_cardano/blob/v1.2.3/sql/pg_cardano--1.2.2--1.2.3.sql)
+- [1.3.0 release](https://github.com/cardano-community/pg_cardano/releases/tag/v1.3.0)
+- [1.3.0 decoder reference](https://github.com/cardano-community/pg_cardano/blob/v1.3.0/README.md)
+- [1.3.0 control](https://github.com/cardano-community/pg_cardano/blob/v1.3.0/pg_cardano.control)
+- [1.2.3 to 1.3.0 upgrade SQL](https://github.com/cardano-community/pg_cardano/blob/v1.3.0/sql/pg_cardano--1.2.3--1.3.0.sql)
+- [1.2.3 release](https://github.com/cardano-community/pg_cardano/releases/tag/v1.2.3)
 - [1.2.2 release](https://github.com/cardano-community/pg_cardano/releases/tag/V1.2.2)
-- [README.md](https://github.com/cardano-community/pg_cardano/blob/8cec35778d439baaf6cc285d782db9b70dbf030d/README.md)
-- [Cargo.toml](https://github.com/cardano-community/pg_cardano/blob/8cec35778d439baaf6cc285d782db9b70dbf030d/Cargo.toml)
-- [pg_cardano.control](https://github.com/cardano-community/pg_cardano/blob/8cec35778d439baaf6cc285d782db9b70dbf030d/pg_cardano.control)
-- [LICENSE](https://github.com/cardano-community/pg_cardano/blob/8cec35778d439baaf6cc285d782db9b70dbf030d/LICENSE)
-- [pg_cardano--1.2.1--1.2.2.sql](https://github.com/cardano-community/pg_cardano/blob/8cec35778d439baaf6cc285d782db9b70dbf030d/sql/pg_cardano--1.2.1--1.2.2.sql)
 
-`pg_cardano` 1.2.3 provides Cardano-oriented binary and cryptographic functions from the cardano-community repository. This release documents PostgreSQL 15–19 and pgrx 0.20.1.
+`pg_cardano` 1.3.0 provides Cardano-oriented binary and cryptographic functions from the cardano-community repository. This release documents PostgreSQL 15–19 and pgrx 0.20.1.
 
 ### Core Workflow
 
@@ -48,3 +45,13 @@ ALTER EXTENSION pg_cardano UPDATE TO '1.2.2';
 ### 1.2.3 Registration Validation
 
 CIP-88 pool registration and signed payload maps now require integer keys. Unknown integer keys remain accepted. Install matching files and apply `ALTER EXTENSION pg_cardano UPDATE TO '1.2.3'` from 1.2.2.
+
+### Transaction Decoder in 1.3.0
+
+`cardano.tx_decode(bytea [, boolean])` decodes transaction CBOR from every supported era, from Byron through Dijkstra; `cardano.tx_output(bytea,integer [, boolean])` decodes one output. The `_text` variants return JSON text, `cardano.tx_hash(bytea)` computes its transaction ID, and `cardano.tx_decode_error(bytea)` returns a decoding diagnosis. Inputs match the bytes stored in `tx_cbor.bytes` by cardano-db-sync; no era argument is needed. Existing functions are unchanged.
+
+In an existing 1.2.3 database, install the 1.3.0 files and apply the supplied upgrade SQL to register the decoder functions. An out-of-range output index returns NULL. To check transaction bytes without raising a decoding error, use `cardano.tx_decode_error`, which returns NULL on valid input.
+
+```sql
+ALTER EXTENSION pg_cardano UPDATE TO '1.3.0';
+```

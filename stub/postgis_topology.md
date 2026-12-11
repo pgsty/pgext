@@ -1,129 +1,49 @@
-
-
-
 ## Usage
 
-> [PostGIS Topology: Topological data model support for PostGIS](https://github.com/postgis/postgis)
+Sources:
 
-PostGIS Topology implements the SQL/MM topology model for PostgreSQL. It represents spatial data as a graph of nodes, edges, and faces, ensuring that shared boundaries are stored only once and geometric consistency is enforced.
+- [PostGIS 3.7 topology reference](https://postgis.net/docs/manual-3.7/Topology.html)
+- [PostGIS 3.7.0 extension control](https://github.com/postgis/postgis/blob/3.7.0/extensions/postgis_topology/postgis_topology.control.in)
+- [Building a topology from geometry](https://postgis.net/docs/manual-3.7/toTopoGeom.html)
+- [Layer lookup](https://postgis.net/docs/manual-3.7/FindLayer.html)
 
-- [Topology Reference](https://postgis.net/docs/Topology.html)
+`postgis_topology` stores shared boundaries as nodes, edges and faces. A `TopoGeometry` refers to those primitives, so adjacent polygons can share an edge. The extension requires `postgis` and installs its management objects in the `topology` schema.
 
-### Setup
+### Create a topology
+
+As an administrator, enable both extensions in the database and create a named topology. Each topology has its own schema, SRID and tolerance. Here the tolerance is expressed in degrees because the SRID is 4326.
 
 ```sql
+CREATE EXTENSION postgis;
 CREATE EXTENSION postgis_topology;
-```
-
-This creates the `topology` schema with management tables and functions.
-
---------
-
-## Creating a Topology
-
-A topology is a named schema with a defined SRID and tolerance for snapping:
-
-```sql
--- Create a topology named 'city_topo' with SRID 4326 and 0.00001 degree tolerance
 SELECT topology.CreateTopology('city_topo', 4326, 0.00001);
 ```
 
-List all topologies:
+### Register a layer and insert geometry
+
+Register an application column, look up its assigned layer ID and convert a polygon in the topology's SRID. `topology.toTopoGeom` creates any needed primitives and uses existing ones where possible.
 
 ```sql
-SELECT * FROM topology.topology;
+CREATE TABLE public.blocks (name text PRIMARY KEY);
+SELECT topology.AddTopoGeometryColumn('city_topo', 'public', 'blocks', 'topo', 'POLYGON');
+
+INSERT INTO public.blocks (name, topo)
+SELECT 'Block A', topology.toTopoGeom(
+    ST_GeomFromText('POLYGON((-73.99 40.74,-73.98 40.74,-73.98 40.75,-73.99 40.75,-73.99 40.74))', 4326),
+    'city_topo', layer_id)
+FROM topology.FindLayer('public', 'blocks', 'topo');
+
+SELECT name, ST_AsText(topo::geometry) FROM public.blocks;
 ```
 
---------
+### Inspect and validate
 
-## Building Topology Primitives
-
-### Adding Edges
-
-Edges are the fundamental building blocks. Nodes are created automatically at edge endpoints.
+Each directed edge records its left and right faces. Face zero is the universal face. `topology.ValidateTopology` returns a row for each detected problem.
 
 ```sql
--- Add isolated nodes
-SELECT topology.ST_AddIsoNode('city_topo', NULL, ST_Point(-73.98, 40.75));
-
--- Add an edge between two points (creates nodes if needed)
-SELECT topology.ST_AddEdgeModFace('city_topo',
-    ST_MakeLine(ST_Point(-73.99, 40.74), ST_Point(-73.98, 40.74)));
-
-SELECT topology.ST_AddEdgeModFace('city_topo',
-    ST_MakeLine(ST_Point(-73.98, 40.74), ST_Point(-73.98, 40.75)));
-
-SELECT topology.ST_AddEdgeModFace('city_topo',
-    ST_MakeLine(ST_Point(-73.98, 40.75), ST_Point(-73.99, 40.75)));
-
-SELECT topology.ST_AddEdgeModFace('city_topo',
-    ST_MakeLine(ST_Point(-73.99, 40.75), ST_Point(-73.99, 40.74)));
-```
-
-### Inspecting Primitives
-
-```sql
--- List nodes
 SELECT node_id, ST_AsText(geom) FROM city_topo.node;
-
--- List edges
-SELECT edge_id, ST_AsText(geom) FROM city_topo.edge_data;
-
--- List faces (face_id 0 is the universal face)
-SELECT face_id, ST_AsText(mbr) FROM city_topo.face;
-
--- Get the geometry of a face
-SELECT topology.ST_GetFaceGeometry('city_topo', 1);
-```
-
---------
-
-## TopoGeometry
-
-A TopoGeometry is a spatial object defined by references to topology primitives rather than coordinates. This ensures shared boundaries stay consistent.
-
-### Creating a TopoGeometry Layer
-
-```sql
--- Create a table with a topogeometry column
-CREATE TABLE city_topo.blocks (
-    id serial PRIMARY KEY,
-    name text
-);
-
--- Register a topogeometry column (returns a layer_id)
-SELECT topology.AddTopoGeometryColumn('city_topo', 'city_topo', 'blocks', 'topo', 'POLYGON');
-```
-
-### Assigning TopoGeometry Values
-
-```sql
--- Create a TopoGeometry from a regular geometry (snaps to existing topology)
-INSERT INTO city_topo.blocks (name, topo) VALUES
-    ('Block A', topology.toTopoGeom(
-        ST_GeomFromText('POLYGON((-73.99 40.74,-73.98 40.74,-73.98 40.75,-73.99 40.75,-73.99 40.74))', 4326),
-        'city_topo', 1));
-
--- Convert a TopoGeometry back to a regular geometry
-SELECT name, topo::geometry FROM city_topo.blocks;
-```
-
-### Validating Topology
-
-```sql
--- Validate the entire topology
+SELECT edge_id, left_face, right_face FROM city_topo.edge_data;
+SELECT face_id, ST_AsText(topology.ST_GetFaceGeometry('city_topo', face_id))
+FROM city_topo.face WHERE face_id <> 0;
 SELECT * FROM topology.ValidateTopology('city_topo');
-
--- Check for topology errors
-SELECT error FROM topology.ValidateTopology('city_topo')
-WHERE error IS NOT NULL;
-```
-
---------
-
-## Cleanup
-
-```sql
--- Drop a topology and all its objects
-SELECT topology.DropTopology('city_topo');
 ```

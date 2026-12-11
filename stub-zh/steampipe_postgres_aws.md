@@ -2,14 +2,12 @@
 
 来源：
 
-- [CHANGELOG](https://github.com/turbot/steampipe-plugin-aws/blob/v1.38.0/CHANGELOG.md)
-
-- [Upstream source](https://github.com/turbot/steampipe-plugin-aws/releases/tag/v1.38.0)
-- [Upstream source](https://github.com/turbot/steampipe-plugin-aws/releases/download/v1.38.0/steampipe_postgres_aws.pg15.darwin_arm64.tar.gz)
-
-- [Published 0.125.0 package page](https://database.dev/toliver38/steampipe_postgres_aws)
-- [Official AWS plugin documentation](https://hub.steampipe.io/plugins/turbot/aws#postgres-fdw)
-- [Official Postgres FDW configuration guide](https://steampipe.io/docs/steampipe_postgres/configure)
+- [1.38.1 发布说明](https://github.com/turbot/steampipe-plugin-aws/releases/tag/v1.38.1)
+- [插件变更日志](https://github.com/turbot/steampipe-plugin-aws/blob/v1.38.1/CHANGELOG.md)
+- [1.38.0 的 PostgreSQL 15 macOS arm64 制品](https://github.com/turbot/steampipe-plugin-aws/releases/download/v1.38.0/steampipe_postgres_aws.pg15.darwin_arm64.tar.gz)
+- [0.125.0 发布包](https://database.dev/toliver38/steampipe_postgres_aws)
+- [AWS 插件文档](https://hub.steampipe.io/plugins/turbot/aws#postgres-fdw)
+- [官方 FDW 配置指南](https://github.com/turbot/steampipe-docs/blob/97585b10edccbde98beceb5375897001f98cb46e/docs/steampipe_postgres/configure.md)
 
 `steampipe_postgres_aws` 是 Turbot AWS Steampipe 插件的 PostgreSQL FDW 构建。它把对导入外部表的 SQL 扫描转换为实时 AWS API 调用，从现有 PostgreSQL 数据库中进行基础设施清点和配置分析。该软件包不是 Steampipe CLI；除非显式执行，否则不会把 AWS 资源复制到本地表。
 
@@ -52,7 +50,7 @@ ORDER BY name;
 
 优先使用 AWS profile、工作负载角色或其他短期凭据来源，不要把静态密钥放入 `pg_foreign_server`。只授予查询目标表所需的 IAM 读取权限，并限制对服务器选项和已导入外部表的访问。外部扫描可能产生 AWS API 活动及相关服务费用。
 
-已验证的官方 1.38.0 发布包含独立 PostgreSQL AWS 制品；检查的 PostgreSQL 15 macOS arm64 制品仍使用 SQL 版本 1.0。旧 database.dev 包仍是独立的 0.125.0 发布。必须按实际平台和 PostgreSQL 大版本选择制品，不能从插件标签推断新大版本支持；仅凭 SQL extversion 也无法确定插件修订。升级时应审查表定义变化，有计划地重新导入或重建外部表，并保留授权与依赖对象。安装说明包含破坏性的 DROP 示例，全新安装并不需要这些操作，不应直接照搬到现有部署。无需设置 shared_preload_libraries。
+1.38.1 调整了插件内部实现，已有外部表定义和连接配置无需随此补丁改动。选择官方二进制时要匹配操作系统、CPU 架构和 PostgreSQL 大版本。1.38.0 的 PostgreSQL 15 macOS arm64 构建使用 SQL 版本 1.0，因此仅凭 SQL 版本无法确定插件构建版本。database.dev 上单独发布的包版本为 0.125.0。日后遇到外部表定义变更时，应先保留授权和依赖对象，再重新导入。
 
 ### 1.37.0 的变化
 

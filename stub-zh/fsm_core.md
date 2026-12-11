@@ -2,6 +2,9 @@
 
 来源：
 
+- [Official release source](https://github.com/pgfsm/fsm/releases/tag/fsm_core-v1.4.1)
+- [Official release source](https://github.com/pgfsm/fsm/releases/download/fsm_core-v1.4.1/fsm_core-1.4.1.zip)
+
 - [fsm_core-v1.4.0](https://github.com/pgfsm/fsm/releases/tag/fsm_core-v1.4.0)
 - [20261203212416_fsm_core--1.3.1--1.4.0.sql](https://github.com/pgfsm/fsm/blob/fsm_core-v1.4.0/packages/database-src/supabase/migrations/20261203212416_fsm_core--1.3.1--1.4.0.sql)
 - [fsm_core-1.4.0.zip](https://github.com/pgfsm/fsm/releases/download/fsm_core-v1.4.0/fsm_core-1.4.0.zip)
@@ -11,7 +14,7 @@
 - [fsm_core-1.3.1.zip](https://github.com/pgfsm/fsm/releases/download/fsm_core-v1.3.1/fsm_core-1.3.1.zip)
 
 
-`fsm_core` 1.4.0 在 PostgreSQL 中保存有限状态机定义、实例、转换和事件历史。其 SQL 接口用于加载经过校验的 JSON、按名称和版本创建实例，并通过 `pgmq` 队列提交事件。
+`fsm_core` 1.4.1 在 PostgreSQL 中保存有限状态机定义、实例、转换和事件历史。其 SQL 接口用于加载经过校验的 JSON、按名称和版本创建实例，并通过 `pgmq` 队列提交事件。
 
 ### 安装与配置
 
@@ -89,3 +92,7 @@ SELECT fsm_core.send_event_to_fsm_queue_with_event_logs_v2(
 1.4.0 为状态机定义增加终态输出与输出名称，并通过宏步与工作进程持久化传递完成输出。`fsm_core.macrostep_v2` 包含 output 值；处理完成事件的应用应检查新结果，并验证父子状态机完成流程。迁移扩展了工作进程归档函数签名，恢复其受限工作角色授权；不要覆盖为旧函数定义，也不要向 PUBLIC 授予执行权。
 
 先备份数据库并检查 `fsm_core.version()`，按顺序完成此前升级后，再执行带版本保护的 1.3.1 到 1.4.0 步骤。发行 ZIP 包含安装与升级 SQL，以及实际 PGXN 控制文件和元数据。应保留现有扩展管理或独立 SQL 安装方式。
+
+### 升级至 1.4.1
+
+使用已发布的 PGXN SQL 归档，其控制文件要求 `ltree`、`pgmq` 与 `pg_cron`。仓库还包含依赖列表不同的 Rust 实现，不能用它的模板替代这一 SQL 发行版的契约。仅对正确起始版本应用所提供的 1.4.0 到 1.4.1 脚本，再核对 `fsm_core.version()`。脚本替换事件归档和调度例程，上线前应使用保留的实例与队列数据演练。

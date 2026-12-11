@@ -2,6 +2,7 @@
 
 来源：
 
+- [Pigsty 为 Debian 12 发布的 PostgreSQL 18 包](https://repo.pigsty.io/apt/pgsql/bookworm/pool/main/p/pgclone/postgresql-18-pgclone_4.10.0-2PGSTY~bookworm_amd64.deb)
 - [README.md](https://api.pgxn.org/src/pgclone/pgclone-4.10.0/README.md)
 - [pgclone.control](https://api.pgxn.org/src/pgclone/pgclone-4.10.0/pgclone.control)
 - [CHANGELOG.md](https://api.pgxn.org/src/pgclone/pgclone-4.10.0/CHANGELOG.md)
@@ -167,3 +168,5 @@ ALTER EXTENSION pgclone UPDATE TO '4.7.0';
 ### 4.10.0 支持 PostgreSQL 19
 
 4.10.0 将 PostgreSQL 19 纳入支持范围和 CI 测试矩阵，覆盖 PostgreSQL 14–19，包括跨数据库测试任务。本版修复服务器头文件变化，不改变 SQL 行为。安装匹配的文件、重启 PostgreSQL 后，执行 `ALTER EXTENSION pgclone UPDATE TO '4.10.0';`。
+
+Pigsty 为 Debian 12 上的 PostgreSQL 18 发布的 4.10.0-2 包声明了 `Breaks: postgresql-18-jit-llvm (<< 19)`。若 APT 报告此冲突，应核对安装方案中的服务端和 JIT 软件包版本。该打包修订仍使用 SQL 版本 4.10.0。
