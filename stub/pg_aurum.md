@@ -2,15 +2,12 @@
 
 Sources:
 
-- [Official release source](https://github.com/matroidbe/pg_extensions-releases/releases/tag/pg_aurum-v3.5.1)
-- [Official release source](https://github.com/matroidbe/pg_extensions-releases/releases/download/pg_aurum-v3.5.1/pg_aurum-3.5.1-pg18-darwin-arm64.tar.gz)
+- [Official source](https://github.com/matroidbe/pg_extensions-releases/releases/tag/pg_aurum-v3.6.0)
+- [Official source](https://github.com/matroidbe/pg_extensions-releases/releases/download/pg_aurum-v3.6.0/pg_aurum-3.6.0-pg18-darwin-arm64.tar.gz)
+- [Official source](https://github.com/matroidbe/pg_extensions-releases/releases/download/pg_aurum-v3.6.0/SHA256SUMS)
+- [Official source](https://github.com/matroidbe/pg_extensions-releases/releases/download/pg_aurum-v3.6.0/LICENSE-pg_aurum)
 
-- [Release 3.4.0](https://github.com/matroidbe/pg_extensions-releases/releases/tag/pg_aurum-v3.4.0)
-- [Official control, SQL and manifest archive](https://github.com/matroidbe/pg_extensions-releases/releases/download/pg_aurum-v3.4.0/pg_aurum-3.4.0-pg18-linux-amd64.tar.gz)
-- [SHA256SUMS](https://github.com/matroidbe/pg_extensions-releases/releases/download/pg_aurum-v3.4.0/SHA256SUMS)
-- [MIT license](https://github.com/matroidbe/pg_extensions-releases/releases/download/pg_aurum-v3.4.0/LICENSE-pg_aurum)
-
-`pg_aurum` 3.5.1 provides the WAL worker and in-database compiler for Aurum incremental pipelines. The reviewed release publishes PostgreSQL 18 binaries for Linux amd64 and macOS arm64, with control, installation SQL, upgrade SQL and an MIT license. Implementation source is not published in this release repository.
+`pg_aurum` 3.6.0 provides the WAL worker and in-database compiler for Aurum incremental pipelines. The reviewed release publishes PostgreSQL 18 binaries for Linux amd64 and macOS arm64, with control, installation SQL, upgrade SQL and an MIT license. Implementation source is not published in this release repository.
 
 ### Enable and Inspect
 
@@ -50,10 +47,6 @@ For configured search targets, `aurum.search` returns keys, scores and highlight
 
 The SQL wrappers document caller-based row rechecks. The installation SQL does not establish a restrictive PUBLIC privilege policy for every native function. Restrict pipeline compilation, deployment and worker administration to trusted roles and audit grants before exposing search to applications. Logical replication slots can retain WAL; monitor slot lag and worker health. These binary and SQL checks establish identity and interface, not production qualification of the unpublished implementation.
 
-### Upgrade from 3.3.0
+### Upgrade to 3.6.0
 
-The archive includes `pg_aurum--3.3.0--3.4.0.sql`, which replaces the native-function declarations and runs the idempotent catalog/bootstrap migration. Keep the matching binary and SQL together, restart the preloaded server after replacing the library, then apply the supplied extension update and verify worker and pipeline state. The release repository does not publish implementation source, so the checked SQL interface does not establish internal algorithm changes.
-
-### 3.5.1 Upgrade Boundary
-
-The reviewed archive includes both 3.4.0-to-3.5.0 and 3.5.0-to-3.5.1 SQL paths. Search wrapper signatures are replaced, and the finalization block migrates internal catalogs. Inspect dependent SQL objects and rehearse the update on retained pipeline state before replacing the running preloaded library.
+The reviewed bottle supplies `pg_aurum--3.5.1--3.6.0.sql`, which replaces native declarations and performs the idempotent internal catalog/bootstrap migration. Keep the new binary and SQL together, restart the preloaded server, then apply the supplied extension update in each enabled database. Rehearse on retained pipeline state and verify worker, pipeline and search behavior afterwards. The release notes do not publish implementation source or establish additional behavioral guarantees.

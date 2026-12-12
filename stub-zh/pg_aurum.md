@@ -2,15 +2,12 @@
 
 来源：
 
-- [Official release source](https://github.com/matroidbe/pg_extensions-releases/releases/tag/pg_aurum-v3.5.1)
-- [Official release source](https://github.com/matroidbe/pg_extensions-releases/releases/download/pg_aurum-v3.5.1/pg_aurum-3.5.1-pg18-darwin-arm64.tar.gz)
+- [Official source](https://github.com/matroidbe/pg_extensions-releases/releases/tag/pg_aurum-v3.6.0)
+- [Official source](https://github.com/matroidbe/pg_extensions-releases/releases/download/pg_aurum-v3.6.0/pg_aurum-3.6.0-pg18-darwin-arm64.tar.gz)
+- [Official source](https://github.com/matroidbe/pg_extensions-releases/releases/download/pg_aurum-v3.6.0/SHA256SUMS)
+- [Official source](https://github.com/matroidbe/pg_extensions-releases/releases/download/pg_aurum-v3.6.0/LICENSE-pg_aurum)
 
-- [Release 3.4.0](https://github.com/matroidbe/pg_extensions-releases/releases/tag/pg_aurum-v3.4.0)
-- [Official control, SQL and manifest archive](https://github.com/matroidbe/pg_extensions-releases/releases/download/pg_aurum-v3.4.0/pg_aurum-3.4.0-pg18-linux-amd64.tar.gz)
-- [SHA256SUMS](https://github.com/matroidbe/pg_extensions-releases/releases/download/pg_aurum-v3.4.0/SHA256SUMS)
-- [MIT license](https://github.com/matroidbe/pg_extensions-releases/releases/download/pg_aurum-v3.4.0/LICENSE-pg_aurum)
-
-`pg_aurum` 3.5.1 为 Aurum 增量流水线提供 WAL 工作进程和数据库内编译器。已核对的发行物面向 PostgreSQL 18，提供 Linux amd64 与 macOS arm64 二进制，附带 control、安装 SQL、升级 SQL 和 MIT 许可证。该发行仓库未公开实现源码。
+`pg_aurum` 3.6.0 为 Aurum 增量流水线提供 WAL 工作进程和数据库内编译器。已核对的发行物面向 PostgreSQL 18，提供 Linux amd64 与 macOS arm64 二进制，附带 control、安装 SQL、升级 SQL 和 MIT 许可证。该发行仓库未公开实现源码。
 
 ### 启用与检查
 
@@ -50,10 +47,6 @@ SELECT * FROM aurum.start($1::text);
 
 SQL 包装函数说明会按调用者权限重新检查行。安装 SQL 并未为所有原生函数建立严格的 PUBLIC 权限策略。应将流水线编译、部署和工作进程管理限制给可信角色，并在向应用开放搜索前审核授权。逻辑复制槽可能保留 WAL，需要监控槽滞后和工作进程健康。这些二进制与 SQL 检查确认的是身份和接口，不代表未公开的实现已通过生产验证。
 
-### 从 3.3.0 升级
+### 升级至 3.6.0
 
-归档包含 `pg_aurum--3.3.0--3.4.0.sql`，用于替换原生函数声明并运行可重复执行的目录初始化迁移。保持二进制与 SQL 版本匹配，替换库后重启预加载该库的服务器，再执行所提供的扩展升级，并核对工作进程和流水线状态。发行仓库未公开实现源码，因此已核对的 SQL 接口不能证明内部算法发生了哪些变化。
-
-### 3.5.1 升级边界
-
-已核对的归档包含 3.4.0 到 3.5.0 以及 3.5.0 到 3.5.1 的 SQL 路径。升级会替换检索包装函数签名，并由收尾代码迁移内部目录。替换运行中的预加载库之前，应检查依赖 SQL 对象，并使用保留的流水线状态演练升级。
+核验的安装包包含 `pg_aurum--3.5.1--3.6.0.sql`，用于替换原生函数声明并执行幂等的内部目录与引导迁移。新共享库和 SQL 文件应配套安装，重启预加载的服务器后，再在每个启用扩展的数据库中执行提供的扩展升级。先在保留的流水线状态上演练，并在升级后核验工作进程、流水线与搜索行为。发行说明未公开实现源码，也不能据此推断额外的行为保证。

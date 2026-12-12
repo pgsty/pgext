@@ -2,17 +2,18 @@
 
 Sources:
 
-- [README.md](https://github.com/KingresDB/Kingres/blob/kingres-0.2.1-pg19/contrib/kingres_timepart/README.md)
-- [kingres_timepart.control](https://github.com/KingresDB/Kingres/blob/kingres-0.2.1-pg19/contrib/kingres_timepart/kingres_timepart.control)
-- [kingres_timepart--0.4.sql](https://github.com/KingresDB/Kingres/blob/kingres-0.2.1-pg19/contrib/kingres_timepart/kingres_timepart--0.4.sql)
-- [upgrade.md](https://github.com/KingresDB/Kingres/blob/kingres-0.2.1-pg19/kingres/docs/guide/upgrade.md)
-- [limitations.md](https://github.com/KingresDB/Kingres/blob/kingres-0.2.1-pg19/kingres/docs/guide/limitations.md)
-- [kingres_timepart--0.1--0.2.sql](https://github.com/KingresDB/Kingres/blob/kingres-0.2.1-pg19/contrib/kingres_timepart/kingres_timepart--0.1--0.2.sql)
-- [kingres_timepart--0.2--0.3.sql](https://github.com/KingresDB/Kingres/blob/kingres-0.2.1-pg19/contrib/kingres_timepart/kingres_timepart--0.2--0.3.sql)
-- [kingres_timepart--0.3--0.4.sql](https://github.com/KingresDB/Kingres/blob/kingres-0.2.1-pg19/contrib/kingres_timepart/kingres_timepart--0.3--0.4.sql)
-- [CHANGELOG.md](https://github.com/KingresDB/Kingres/blob/kingres-0.2.1-pg19/kingres/CHANGELOG.md)
+- [README.md](https://github.com/KingresDB/Kingres/blob/kingres-0.4.0-pg19/contrib/kingres_timepart/README.md)
+- [kingres_timepart.control](https://github.com/KingresDB/Kingres/blob/kingres-0.4.0-pg19/contrib/kingres_timepart/kingres_timepart.control)
+- [kingres_timepart--0.5.sql](https://github.com/KingresDB/Kingres/blob/kingres-0.4.0-pg19/contrib/kingres_timepart/kingres_timepart--0.5.sql)
+- [upgrade.md](https://github.com/KingresDB/Kingres/blob/kingres-0.4.0-pg19/kingres/docs/guide/upgrade.md)
+- [limitations.md](https://github.com/KingresDB/Kingres/blob/kingres-0.4.0-pg19/kingres/docs/guide/limitations.md)
+- [kingres_timepart--0.1--0.2.sql](https://github.com/KingresDB/Kingres/blob/kingres-0.4.0-pg19/contrib/kingres_timepart/kingres_timepart--0.1--0.2.sql)
+- [kingres_timepart--0.2--0.3.sql](https://github.com/KingresDB/Kingres/blob/kingres-0.4.0-pg19/contrib/kingres_timepart/kingres_timepart--0.2--0.3.sql)
+- [kingres_timepart--0.3--0.4.sql](https://github.com/KingresDB/Kingres/blob/kingres-0.4.0-pg19/contrib/kingres_timepart/kingres_timepart--0.3--0.4.sql)
+- [CHANGELOG.md](https://github.com/KingresDB/Kingres/blob/kingres-0.4.0-pg19/kingres/CHANGELOG.md)
+- [kingres_timepart--0.4--0.5.sql](https://github.com/KingresDB/Kingres/blob/kingres-0.4.0-pg19/contrib/kingres_timepart/kingres_timepart--0.4--0.5.sql)
 
-`kingres_timepart` 0.4 manages creation, columnar conversion and retention of time-range partitions through SQL and PL/pgSQL. It supports ordinary tables and user-partitioned distributed tables with `kingres_shard` 0.10. The source targets PostgreSQL 18.7 and 19.0. It has no own shared library, preload setting or background scheduler.
+`kingres_timepart` 0.5 manages creation, columnar conversion and retention of time-range partitions through SQL and PL/pgSQL. It supports ordinary tables and user-partitioned distributed tables with `kingres_shard` 0.12. The source targets PostgreSQL 18.7 and 19.0. It has no own shared library, preload setting or background scheduler.
 
 ### Define and Inspect a Policy
 
@@ -28,7 +29,7 @@ SELECT * FROM kingres.timepart_plan('public.events');
 CALL kingres.timepart_run('public.events');
 ```
 
-Tables require a single plain `date`, `timestamp` or `timestamptz` RANGE key and no DEFAULT partition. Time grids default to UTC and distinguish calendar days from fixed hours. Misaligned partitions are reported and not automatically converted or retired.
+Tables require a single plain `date`, `timestamp` or `timestamptz` RANGE key. Ordinary tables may have a DEFAULT partition under the 0.5 checks below. Time grids default to UTC and distinguish calendar days from fixed hours. Misaligned partitions are reported and not automatically converted or retired.
 
 ### Maintenance and Privileges
 
@@ -42,10 +43,16 @@ The run driver is restricted by default. A superuser can grant the reviewed owne
 
 A snapshot older than the conversion can see the replaced partition as empty if it first reads the table after the swap; this affects REPEATABLE READ, SERIALIZABLE and exported snapshots. Plan conversions around long-lived readers.
 
-Distributed policies run on the map-group primary and require `kingres_shard` 0.10. Their creation/retirement uses distributed DDL; do not assume a partially upgraded cluster is detected automatically. Update columnar storage first, then apply the supplied 0.1-to-0.2-to-0.3-to-0.4 SQL chain. Retention can drop or detach data, and conversion is no longer a reserved, unimplemented policy field.
+Distributed policies run on the map-group primary and use distributed DDL to create or retire partitions. They require `kingres_shard` 0.9 or later. KingresDB 0.4.0 ships 0.12. Upgrade the package on every node before updating the extensions in each database. Upgrade columnar storage before converting indexed partitions. Retention can drop or detach partitions.
 
 ### 0.4: Respect Feature Locks
 
 Version 0.4 checks `kingres.feature_set` when setting policies, creating or dropping time partitions, adopting partitions and beginning policy runs. If another registered extension locks timepart, the operation fails with `KE007` and explains the conflict. Existing data remains readable and policies can still be removed. Without `kingres_shard`, this feature lock does not exist and previous behavior continues.
 
-After installing matching files, use the supplied 0.3-to-0.4 script through `ALTER EXTENSION kingres_timepart UPDATE TO '0.4'`. This is an independent SQL version update, not the KingresDB distribution version.
+### 0.5: DEFAULT Partition Checks
+
+Version 0.5 allows a policy on an ordinary range-partitioned table with a DEFAULT partition; distributed tables with a DEFAULT partition remain unsupported. Acceptance of a policy does not guarantee later partition creation will succeed.
+
+`kingres_timepart.default_scan_max_mb` defaults to 0, allowing creation only beside an empty default partition. With a positive limit, a nonempty default may be scanned only within the size limit and must contain no rows belonging to the new range. The check and attach take an exclusive lock on the default partition. Inspect `kingres.timepart_default_check` and `kingres.timepart_check` before maintenance.
+
+A blocked range prevents later creation actions in that run and produces a partial result, but retention and conversion continue. No rows are automatically relocated out of the default partition. Review the documented concurrency boundary and lock costs, and resolve misplaced rows deliberately. After installing matching files, use `ALTER EXTENSION kingres_timepart UPDATE TO '0.5'`; the new SQL upgrade preserves existing policies.
