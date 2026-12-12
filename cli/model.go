@@ -136,6 +136,12 @@ func sourceURL(raw string, region Region) string {
 	return strings.TrimRight(base, "/") + "/" + strings.TrimLeft(source, "/")
 }
 
+// RequiresPreload distinguishes startup configuration from session LOAD
+// and other explicit activation steps in the packaged catalog.
+func (e *Extension) RequiresPreload() bool {
+	return e.NeedLoad && e.Extra["type"] == "preload"
+}
+
 // GetLibName returns the library name for shared_preload_libraries
 // It checks the Extra field for a "lib" key, otherwise returns the extension Name
 func (ext *Extension) GetLibName() string {

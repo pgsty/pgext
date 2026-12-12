@@ -236,7 +236,7 @@ func (g *ExtensionGenerator) generateAttributes(ext *Extension) string {
 |:----------:|:----------:|:-----------:|:---------:|:-------:|:-----------:|:-------:|
 | %s | %s | %s | %s | %s | %s | %s |
 
-`, g.Locale.t("| 属性 | 可执行文件 | 动态库 | 需要预加载 | 需要建扩展 | 可迁移 | 可信 |", "|  Attribute | Has Binary | Has Library | Need Load | Has DDL | Relocatable | Trusted |"), attrBadge, hasBin, hasLib, needLoad, needDDL, relocatable, trusted)
+`, g.Locale.t("| 属性 | 可执行文件 | 动态库 | 需显式加载 | 需要建扩展 | 可迁移 | 可信 |", "|  Attribute | Has Binary | Has Library | Need Load | Has DDL | Relocatable | Trusted |"), attrBadge, hasBin, hasLib, needLoad, needDDL, relocatable, trusted)
 }
 
 // Relationship metadata can include extensions outside the generated catalog.
@@ -780,11 +780,13 @@ func (g *ExtensionGenerator) generateInstallSection(ext *Extension) string {
 
 func (g *ExtensionGenerator) generateLoadCreate(ext *Extension) string {
 	var b strings.Builder
-	if ext.NeedLoad {
+	if ext.RequiresPreload() {
 		b.WriteString(g.Locale.t("\n将扩展加入 [`shared_preload_libraries`](https://www.postgresql.org/docs/current/runtime-config-client.html#GUC-SHARED-PRELOAD-LIBRARIES)，详见[配置说明](https://pigsty.cc/docs/pgsql/ext/config/)。\n\n", "\n[**Config**](https://pigsty.io/docs/pgsql/ext/config/) this extension to [**`shared_preload_libraries`**](https://www.postgresql.org/docs/current/runtime-config-client.html#GUC-SHARED-PRELOAD-LIBRARIES):\n\n"))
 		libConfig := strings.Join(preloadLibraries(g.Cache, ext), ", ")
 		b.WriteString(TripleQuoteINI(fmt.Sprintf("shared_preload_libraries = '%s'", libConfig)))
 		b.WriteString("\n\n")
+	} else if ext.NeedLoad {
+		b.WriteString(explicitLoadNote(g.Locale))
 	}
 
 	// Add CREATE section

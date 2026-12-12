@@ -78,7 +78,7 @@ func TestCatalogLicenseTextLinks(t *testing.T) {
 
 func TestCatalogInstallLinksPointToCurrentGuides(t *testing.T) {
 	g := NewExtensionGenerator(&ExtensionCache{PGVersions: []int{17}}, "")
-	got := g.generateInstallSection(&Extension{Name: "sample", Pkg: "sample", NeedLoad: true, NeedDDL: true})
+	got := g.generateInstallSection(&Extension{Name: "sample", Pkg: "sample", NeedLoad: true, NeedDDL: true, Extra: JsonMap{"type": "preload"}})
 	for _, action := range []string{"install", "config", "create"} {
 		if !strings.Contains(got, "https://pigsty.io/docs/pgsql/ext/"+action+"/") {
 			t.Errorf("missing current %s guide: %s", action, got)

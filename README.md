@@ -300,6 +300,10 @@ PGEXT_SITE_DIR=/tmp/preview pgext gen matrix
 
 The `page`, `list`, `os`, and `matrix` commands also accept `-o, --output` for the content directory. Matrix downloads go into the adjacent `static/matrix/`, or under an explicit `--static-output`. The `cc`, `io` and `conf` generators have their own destinations.
 
+Use `pgext gen site` for the current catalog. The legacy Python generators
+`bin/gen-ext.py`, `bin/ext-index.py`, `bin/list-cate.py`, `bin/list-lang.py`
+and `bin/list-license.py` target older page layouts and are deprecated.
+
 Generation reads the database selected by `-d, --database` or `PGURL`. Usage guides come from the pgext source checkout. From another directory the CLI uses `~/pgsty/pgext`. Set `PGEXT_SOURCE_DIR` to select a different checkout. Page generators also accept `--stub-dir`. Use `make build` or `make dev` in the site checkout to render or preview the resulting tree.
 
 Edit the English and Chinese RPM/DEB release notes in `~/pgsty/pgext.cloud/content/release/`. Run `python3 bin/changelog.py` to regenerate `db/changelog.csv` from those notes. The script accepts the same `-D, --dir` and `PGEXT_SITE_DIR` site-root overrides.

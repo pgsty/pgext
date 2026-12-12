@@ -83,19 +83,19 @@ func (g *CCAttrGenerator) GenerateLoadPage(outputPath string) error {
 	l := g.locale()
 	var exts []*Extension
 	for _, ext := range g.Cache.ReadyExtensions() {
-		if ext.NeedLoad {
+		if ext.RequiresPreload() {
 			exts = append(exts, ext)
 		}
 	}
 
 	var b strings.Builder
 	b.WriteString(fmt.Sprintf("---\ntitle: %q\nlinkTitle: %q\ndescription: %q\nweight: 10\n---\n\n",
-		l.t("动态加载", "Preloading"),
-		l.t("动态加载", "Preloading"),
-		l.t("需要动态加载的 PostgreSQL 扩展", "PostgreSQL extensions that require dynamic loading"),
+		l.t("预加载", "Preloading"),
+		l.t("预加载", "Preloading"),
+		l.t("需要预加载的 PostgreSQL 扩展", "PostgreSQL extensions that require shared preloading"),
 	))
 	b.WriteString(fmt.Sprintf(l.t(
-		"以下 **%d** 个扩展需要在 [`shared_preload_libraries`](https://www.postgresql.org/docs/current/runtime-config-client.html#GUC-SHARED-PRELOAD-LIBRARIES) 中动态加载，才能正常使用。\n\n",
+		"以下 **%d** 个扩展需要在 [`shared_preload_libraries`](https://www.postgresql.org/docs/current/runtime-config-client.html#GUC-SHARED-PRELOAD-LIBRARIES) 中预加载，才能正常使用。\n\n",
 		"The following **%d** extensions require loading in [`shared_preload_libraries`](https://www.postgresql.org/docs/current/runtime-config-client.html#GUC-SHARED-PRELOAD-LIBRARIES) to function properly.\n\n",
 	), len(exts)))
 	b.WriteString(l.t(

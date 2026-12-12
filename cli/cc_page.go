@@ -473,10 +473,7 @@ func (g *CCPageGenerator) generateInstall(ext *Extension) string {
 			"> **提示**：这是 PostgreSQL 内核自带的 contrib 扩展\n\n",
 			"> **Note**: This is a built-in contrib extension of PostgreSQL\n\n",
 		))
-		if ext.NeedDDL {
-			b.WriteString("```sql\nCREATE EXTENSION " + pgx.Identifier{ext.Name}.Sanitize() + ";\n```\n")
-		}
-		return b.String()
+		return b.String() + g.activationInstructions(ext)
 	}
 
 	if ext.UsesPGDGOnly() {
@@ -539,10 +536,18 @@ func (g *CCPageGenerator) generateInstall(ext *Extension) string {
 		b.WriteString("```\n\n")
 	}
 
-	if ext.NeedLoad {
+	return b.String() + g.activationInstructions(ext)
+}
+
+func (g *CCPageGenerator) activationInstructions(ext *Extension) string {
+	l := g.locale()
+	var b strings.Builder
+	if ext.RequiresPreload() {
 		b.WriteString(l.t("\n**预加载配置**：\n\n", "\n**Preload**:\n\n"))
 		libConfig := strings.Join(preloadLibraries(g.Cache, ext), ", ")
 		b.WriteString(fmt.Sprintf("```ini\nshared_preload_libraries = '%s'\n```\n\n", libConfig))
+	} else if ext.NeedLoad {
+		b.WriteString(explicitLoadNote(l))
 	}
 
 	if ext.NeedDDL {

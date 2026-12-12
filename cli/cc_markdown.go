@@ -274,6 +274,11 @@ func IOExtensionTable(exts []*Extension) string { return DocsExtensionTable(Docs
 // Shared presentation & query helpers across OINK (cc/io) and catalog (gen)
 // ============================================================================
 
+func explicitLoadNote(l DocsLocale) string {
+	return l.t("\n请按用法说明显式加载或启用此扩展。具体配置和重启要求见扩展文档。\n\n",
+		"\nFollow the usage guide to load or enable this extension and check whether a restart is required.\n\n")
+}
+
 // preloadLibraries resolves ordered shared_preload_libraries (preload dependencies first, then self).
 func preloadLibraries(cache *ExtensionCache, ext *Extension) []string {
 	var libs []string
@@ -289,7 +294,7 @@ func preloadLibraries(cache *ExtensionCache, ext *Extension) []string {
 	}
 	if cache != nil {
 		for _, depName := range ext.Requires {
-			if depExt, ok := cache.ExtMap[depName]; ok && depExt.NeedLoad {
+			if depExt, ok := cache.ExtMap[depName]; ok && depExt.RequiresPreload() {
 				add(depExt.GetLibName())
 			}
 		}

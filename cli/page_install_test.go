@@ -45,7 +45,7 @@ func TestInstallRepoIncludesBothPackageSuppliers(t *testing.T) {
 
 func TestGeneratedInstallSyntax(t *testing.T) {
 	cache := &ExtensionCache{ExtMap: map[string]*Extension{
-		"base": {Name: "base", NeedLoad: true, Extra: JsonMap{"lib": "base_lib"}},
+		"base": {Name: "base", NeedLoad: true, Extra: JsonMap{"lib": "base_lib", "type": "preload"}},
 	}}
 	for _, locale := range []DocsLocale{DocsZH, DocsEN} {
 		catalog := NewExtensionGenerator(cache, "")
@@ -57,12 +57,31 @@ func TestGeneratedInstallSyntax(t *testing.T) {
 				t.Errorf("%s contrib DDL: %s", locale, got)
 			}
 			got = render(&Extension{Name: "select", Pkg: "select", NeedDDL: true, NeedLoad: true,
-				Extra: JsonMap{"lib": "plugin"}, Requires: []string{"base"}})
+				Extra: JsonMap{"lib": "plugin", "type": "preload"}, Requires: []string{"base"}})
 			for _, want := range []string{`CREATE EXTENSION "select" CASCADE;`, "shared_preload_libraries = 'base_lib, plugin'\n"} {
 				if !strings.Contains(got, want) {
 					t.Errorf("%s: missing %q in %s", locale, want, got)
 				}
 			}
+		}
+	}
+}
+
+func TestNonPreloadInstructions(t *testing.T) {
+	session := &Extension{Name: "auto_explain", Pkg: "auto_explain", Contrib: true, NeedLoad: true, Extra: JsonMap{"type": "headless"}}
+	cache := &ExtensionCache{ExtMap: map[string]*Extension{session.Name: session}}
+	for _, render := range []func(*Extension) string{
+		NewExtensionGenerator(cache, "").generateInstallSection,
+		NewCCPageGenerator(cache, "", "").generateInstall,
+		NewIOPageGenerator(cache, "", "").generateInstall,
+	} {
+		got := render(session)
+		if strings.Contains(got, "shared_preload_libraries") || !(strings.Contains(got, "启用") || strings.Contains(got, "enable")) {
+			t.Fatalf("unexpected session load advice: %s", got)
+		}
+		got = render(&Extension{Name: "plugin", Pkg: "plugin", NeedLoad: true, Extra: JsonMap{"type": "preload"}, Requires: []string{session.Name}})
+		if !strings.Contains(got, "shared_preload_libraries = 'plugin'") {
+			t.Fatalf("session-only dependency was preloaded: %s", got)
 		}
 	}
 }

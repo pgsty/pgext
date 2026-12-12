@@ -32,7 +32,7 @@ func (c rc) aboutHTML() string {
 		`<div><h3>` + c.t("about.build") + `</h3>` +
 		`<p>` + c.t("about.buildIntro") + `</p>` +
 		mdCodeHTML(`bash`, "pgext env repo\npgext env tool --pg 18\npgext env spec\npgext pkg pgvector --pg 18") +
-		`<p><a href="https://github.com/pgsty/pgext/blob/main/docs/build-workflow.md" target="_blank" rel="noopener">` + c.t("about.workflow") + ` ↗</a></p></div>` +
+		`<p><a href="https://github.com/pgsty/pgext/blob/v1.9.1/docs/build-workflow.md" target="_blank" rel="noopener">` + c.t("about.workflow") + ` ↗</a></p></div>` +
 		`<div><h3>` + c.t("about.friends") + `</h3><ul class="roadmap">` +
 		out(`https://pigsty.io`, `pigsty.io`, c.t("about.pigsty")) +
 		out(`https://pigsty.cc`, `pigsty.cc`, c.t("about.china")) +

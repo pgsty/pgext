@@ -580,7 +580,7 @@ func (c rc) buildHTML(e *Ext) string {
 			mdCodeHTML("bash", "pgext pkg "+pkg+" --plan\npgext pkg "+pkg) +
 			`<p>` + c.bi("Targets come from the recipe and installed PostgreSQL versions. Select majors with <code>--pg</code>; published RPM/DEB coverage does not constrain source builds. Packages and debug files are written under <code>~/ext/pkg/</code>, with logs and manifests under <code>~/ext/log/</code>.",
 			"构建目标由配方与已安装的 PostgreSQL 版本决定，可用 <code>--pg</code> 指定；已发布 RPM/DEB 的覆盖范围不限制源码构建。软件包与调试文件输出至 <code>~/ext/pkg/</code>，日志与清单位于 <code>~/ext/log/</code>。") + `</p>` +
-			`<p><a href="https://github.com/pgsty/pgext/blob/main/docs/build-workflow.md" target="_blank" rel="noopener">` + c.bi("PGEXT build workflow", "PGEXT 构建指南") + ` ↗</a></p></div>`
+			`<p><a href="https://github.com/pgsty/pgext/blob/v1.9.1/docs/build-workflow.md" target="_blank" rel="noopener">` + c.bi("PGEXT build workflow", "PGEXT 构建指南") + ` ↗</a></p></div>`
 	} else {
 		badge := ""
 		if e.PGRXVer != "" {
