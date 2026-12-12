@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { setLangValue, loc, preferredHomePath } from './web/js/i18n.js';
 import { extHref, dimHref, pgRange } from './web/js/util.js';
 import { B, decodeBoot, S, resetState, readState } from './web/js/state.js';
-import { runFilter, scopeMatch } from './web/js/filter.js';
+import { projectGroups, runFilter, scopeMatch } from './web/js/filter.js';
 import { hovercardHTML, pkgHovercardHTML } from './web/js/components.js';
 import { dynamicHTML } from './web/js/views.js';
 
@@ -122,4 +122,26 @@ test('PolarDB kernel components remain outside packaged and source-only counts',
   assert.equal(scopeMatch(e, 'packaged'), false);
   assert.equal(scopeMatch(e, 'source'), false);
   assert.equal(scopeMatch({ ...e, rpmPkg: '', debPkg: '' }, 'source'), true);
+});
+
+test('unrelated source projects do not inherit same-name packages', () => {
+  resetState();
+  setLangValue('en');
+  const boot = fixture();
+  const other = boot.rows[2];
+  other[17] = 'spatial';
+  other[7] = 100;
+  boot.other_projects = { source_only: 'source_only' };
+  boot.package_leads = { spatial: 'spatial' };
+  [boot.rows[0], boot.rows[1]] = [boot.rows[1], boot.rows[0]];
+  decodeBoot(boot);
+  const groups = projectGroups(runFilter().list).filter(g => g.pkg === 'spatial');
+  assert.equal(groups.length, 2);
+  assert.deepEqual(groups[0].all.map(e => e.name), ['source_only']);
+  assert.equal(groups[0].lead.name, 'source_only');
+  assert.equal(groups[1].lead.name, 'spatial');
+  assert.equal(groups[1].all.length, 2);
+  S.entity = 'pkg';
+  assert.match(dynamicHTML(), /data-hover-ext="source_only"><a class="card-cover" href="\/ext\/source_only"/);
+  assert.match(dynamicHTML(), /data-hover-pkg="spatial"><a class="card-cover" href="\/pkg\/spatial"/);
 });

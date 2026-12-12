@@ -60,7 +60,7 @@ func (c rc) tileHTML(e *Ext) string {
 	name, pkg := esc(e.Name), firstNonEmpty(e.Pkg, e.Name)
 	return `<li><article class="` + class + `" ` + catVar(e.Category) + ` data-hover-ext="` + name + `"><a class="card-cover" href="` + esc(c.extHref(e.Name)) + `" aria-label="` + name + `"></a>` +
 		`<header class="card-head"><h3 class="card-name">` + name + "</h3>" + c.cardBadgeHTML(e) + "</header>" +
-		`<p class="card-sub"><a href="` + esc(c.pkgHref(pkg)) + `">` + esc(pkg) + "</a>" + version + "</p>" +
+		`<p class="card-sub"><a href="` + esc(c.projectHref(e)) + `">` + esc(pkg) + "</a>" + version + "</p>" +
 		`<p class="card-desc">` + esc(c.desc(e)) + `</p><footer class="card-tags">` + c.cardTagsHTML(e) + "</footer></article></li>"
 }
 

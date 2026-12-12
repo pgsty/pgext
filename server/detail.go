@@ -67,10 +67,7 @@ func (a *api) renderDetail(ctx context.Context, snap *Snapshot, path string, v *
 			v.Body = c.notFoundHTML(pkg)
 			return
 		}
-		lead := snap.ByName[members[0].LeadExt]
-		if lead == nil {
-			lead = members[0]
-		}
+		lead := projectLead(snap, members)
 		var d detailData
 		d.cells, d.cellsErr = a.loadCells(ctx, snap, lead, familyScope)
 		d.files, d.filesErr = a.loadFiles(ctx, snap, lead)
@@ -82,9 +79,13 @@ func (a *api) renderDetail(ctx context.Context, snap *Snapshot, path string, v *
 
 // packageMembers lists the extensions a package delivers in browse order.
 func packageMembers(snap *Snapshot, pkg string) []*Ext {
+	return projectMembers(snap, pkg, "")
+}
+
+func projectMembers(snap *Snapshot, pkg, otherProject string) []*Ext {
 	var members []*Ext
 	for _, e := range snap.Exts {
-		if e.Pkg == pkg {
+		if e.Pkg == pkg && e.otherProject == otherProject {
 			members = append(members, e)
 		}
 	}
@@ -670,7 +671,7 @@ func (c rc) fullMatrixHTML(cells []MatrixCell, e *Ext, pkg string) string {
 	summary := ""
 	if pkg == "" {
 		total, avail := fmtInt(len(c.snap.PGs)*len(c.snap.OSs)), fmtInt(pgdg+pigsty)
-		pkgLink := `<a href="` + c.pkgHref(e.Pkg) + `#pkg-packages">` + c.bi("Package: ", "软件包：") + esc(e.Pkg) + `</a>`
+		pkgLink := `<a href="` + c.projectHref(e) + `#pkg-packages">` + c.bi("Package: ", "软件包：") + esc(e.Pkg) + `</a>`
 		summary = `<p class="mx-summary">` +
 			c.bi(`<b>`+avail+`</b> of <b>`+total+`</b> build targets carry a binary — see the full artifacts at `,
 				`共有 <b>`+avail+`</b> / <b>`+total+`</b> 个构建组合可用，完整制品信息请参考 `) + pkgLink + `</p>`
@@ -820,7 +821,7 @@ func (c rc) metadataHTML(e *Ext) string {
 	catalogRows := row("ID", esc(strconv.Itoa(e.ID)), true) +
 		row(c.bi("Version", "版本"), esc(e.Version), true) +
 		row(c.bi("PG Ver", "PG 版本"), esc(pgRange(e.PG)), true) +
-		row(c.bi("Package", "软件包"), `<a href="`+c.pkgHref(e.Pkg)+`">`+esc(e.Pkg)+`</a>`+family, true) +
+		row(c.bi("Package", "软件包"), `<a href="`+c.projectHref(e)+`">`+esc(e.Pkg)+`</a>`+family, true) +
 		row(c.bi("Lead", "主扩展"), `<a href="`+c.extHref(lead)+`">`+esc(lead)+`</a>`, true) +
 		row(c.bi("Kind", "形态"), kind, true)
 	attrRow := func(en, zh, tipEN, tipZH string, value bool) string {
@@ -1008,7 +1009,7 @@ func (c rc) pkgFamilyTableHTML(members []*Ext, lead *Ext, family []FamilyMember)
 }
 
 func (c rc) relationshipHTML(e *Ext, members []*Ext, lead *Ext) string {
-	return `<h3 class="section-subhead sp-head"><a class="sp-pkg" href="` + c.pkgHref(e.Pkg) + `">` + esc(e.Pkg) + `</a></h3>` +
+	return `<h3 class="section-subhead sp-head"><a class="sp-pkg" href="` + c.projectHref(e) + `">` + esc(e.Pkg) + `</a></h3>` +
 		c.pkgFamilyTableHTML(members, lead, e.Family) + c.depGraphHTML(e) + c.seeAlsoHTML(e)
 }
 
@@ -1114,11 +1115,11 @@ func (c rc) extHTML(e *Ext, d detailData) string {
 	if e.Version != "" {
 		version = `<span class="ver">v` + esc(e.Version) + `</span>`
 	}
-	members := packageMembers(c.snap, e.Pkg)
+	members := projectMembers(c.snap, e.Pkg, e.otherProject)
 	if len(members) == 0 {
 		members = []*Ext{e}
 	}
-	lead := c.snap.ByName[members[0].LeadExt]
+	lead := c.snap.ByName[e.LeadExt]
 	if lead == nil {
 		lead = members[0]
 	}
@@ -1133,7 +1134,7 @@ func (c rc) extHTML(e *Ext, d detailData) string {
 		`<header class="detail-hero ext-detail-hero"><div class="ext-hero-grid"><div class="ext-hero-main">` +
 		`<div class="detail-kicker-row"><span class="detail-kicker">EXTENSION</span>` + c.stateChip(e.Packaged, e.kernelBundle()) +
 		`<span class="hero-visits" id="d-visits" hidden></span></div>` +
-		`<div class="ext-head"><h1><a class="title-link" href="` + c.pkgHref(e.Pkg) + `" data-tip="` + esc(c.bi("package · ", "软件包 · ")+e.Pkg) + `">` + esc(e.Name) + `</a></h1>` +
+		`<div class="ext-head"><h1><a class="title-link" href="` + c.projectHref(e) + `" data-tip="` + esc(c.bi("package · ", "软件包 · ")+e.Pkg) + `">` + esc(e.Name) + `</a></h1>` +
 		version + `</div>` +
 		`<p class="ext-tagline">` + esc(c.desc(e)) + `</p>` +
 		`<div class="badge-row">` + badges + `</div>` +

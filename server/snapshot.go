@@ -111,8 +111,9 @@ type Ext struct {
 
 	// Compact package availability indices. Each value is
 	// pgIndex*len(snapshot.OSs)+osIndex for a binary containing this member.
-	TargetIdx  []int `json:"target_idx,omitempty"`
-	FamilySize int   `json:"family_size"`
+	TargetIdx    []int  `json:"target_idx,omitempty"`
+	otherProject string // lead of a distinct project sharing the canonical package handle
+	FamilySize   int    `json:"family_size"`
 
 	HasEnDoc bool `json:"has_en_doc"`
 	HasZhDoc bool `json:"has_zh_doc"`
@@ -159,6 +160,7 @@ type Snapshot struct {
 	CountPackages        int // distinct package families on active pg/os targets in pgext.pkg
 	CountBuildSlots      int // recorded active pkg × pg × os combinations, including MISS and N/A
 
+	packageLeads  map[string]string // only packages with more than one lead
 	bootstrapJSON []byte
 	bootstrapTag  string
 }
@@ -383,33 +385,89 @@ func loadUniverseRows(ctx context.Context, pool *pgxpool.Pool, snap *Snapshot) (
 	if len(snap.Exts) == 0 {
 		return nil, fmt.Errorf("pgext.universe is empty — is the pgext catalog initialized? (try `pgext init`)")
 	}
-	snap.CountProjects = len(byPkg)
 	snap.CountPackagedProject = len(packagedProjects)
 	return byPkg, nil
 }
 
-func linkFamilies(snap *Snapshot, byPkg map[string][]*Ext) {
-	for _, group := range byPkg {
-		family := make([]FamilyMember, len(group))
-		for i, m := range group {
-			family[i] = FamilyMember{Name: m.Name, Schemas: m.Schemas, Requires: m.Requires}
+// A package handle may also be used by an unrelated source distribution.
+// Prefer the published lead, then the kernel bundle, then the lowest stable ID.
+// Never choose a package owner from the popularity-sorted browse order.
+func projectLead(snap *Snapshot, members []*Ext) *Ext {
+	rank := func(e *Ext) int {
+		switch {
+		case e.Packaged:
+			return 0
+		case e.kernelBundle():
+			return 1
+		default:
+			return 2
 		}
-		sort.Slice(family, func(i, j int) bool { return family[i].Name < family[j].Name })
-		for _, e := range group {
-			e.FamilySize = len(group)
-			e.Family = family
-			if len(group) > 1 {
-				for _, sibling := range group {
-					if sibling.Name != e.Name {
-						e.Siblings = append(e.Siblings, sibling.Name)
-					}
+	}
+	var lead *Ext
+	for _, member := range members {
+		e := snap.ByName[member.LeadExt]
+		if e == nil {
+			e = member
+		}
+		if lead == nil || rank(e) < rank(lead) || rank(e) == rank(lead) && e.ID < lead.ID {
+			lead = e
+		}
+	}
+	return lead
+}
+
+func linkFamilies(snap *Snapshot, byPkg map[string][]*Ext) {
+	snap.CountProjects = 0
+	snap.packageLeads = make(map[string]string)
+	for _, members := range byPkg {
+		primary := projectLead(snap, members)
+		groups := map[string][]*Ext{}
+		for _, e := range members {
+			// Compare the leads, not component URLs in a multi-project distribution.
+			lead := snap.ByName[e.LeadExt]
+			key := ""
+			if lead != nil && lead != primary {
+				snap.packageLeads[e.Pkg] = primary.Name
+				if lead.Packaged != primary.Packaged ||
+					lead.RepoURL != "" && primary.RepoURL != "" && lead.RepoURL != primary.RepoURL {
+					key = firstNonEmpty(lead.RepoURL, lead.Name)
 				}
-				sort.Strings(e.Siblings)
 			}
+			groups[key] = append(groups[key], e)
+		}
+		snap.CountProjects += len(groups)
+		for key, group := range groups {
+			if key != "" {
+				lead := projectLead(snap, group)
+				for _, e := range group {
+					e.otherProject = lead.Name
+				}
+			}
+			linkProject(group)
 		}
 	}
 	for _, e := range snap.Exts {
 		e.PreloadLibs = preloadLibraries(e, snap.ByName)
+	}
+}
+
+func linkProject(group []*Ext) {
+	family := make([]FamilyMember, len(group))
+	for i, m := range group {
+		family[i] = FamilyMember{Name: m.Name, Schemas: m.Schemas, Requires: m.Requires}
+	}
+	sort.Slice(family, func(i, j int) bool { return family[i].Name < family[j].Name })
+	for _, e := range group {
+		e.FamilySize = len(group)
+		e.Family = family
+		if len(group) > 1 {
+			for _, sibling := range group {
+				if sibling.Name != e.Name {
+					e.Siblings = append(e.Siblings, sibling.Name)
+				}
+			}
+			sort.Strings(e.Siblings)
+		}
 	}
 }
 

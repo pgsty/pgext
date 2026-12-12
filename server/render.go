@@ -40,6 +40,12 @@ func (c rc) colon() string { return c.bi(":", "：") }
 func (c rc) u(path string) string { return langPath(path, c.lang) }
 
 func (c rc) extHref(name string) string { return c.u("/ext/" + encodeURIComponent(name)) }
+func (c rc) projectHref(e *Ext) string {
+	if e.otherProject != "" {
+		return c.extHref(e.otherProject)
+	}
+	return c.pkgHref(firstNonEmpty(e.Pkg, e.Name))
+}
 func (c rc) pkgHref(name string) string { return c.u("/pkg/" + encodeURIComponent(name)) }
 func (c rc) catHref(code string) string { return c.u("/cate/" + encodeURIComponent(code)) }
 func (c rc) dimHref(dim string) string  { return c.u("/list/" + encodeURIComponent(dim)) }

@@ -50,18 +50,26 @@ export function tileHTML(e) {
   return '<li><article class="ecard' + (e.avail ? ' packaged' : '') + '" ' + catVar(e.cat) + ' data-hover-ext="' + esc(e.name) + '">'
     + '<a class="card-cover" href="' + esc(extHref(e.name)) + '" aria-label="' + esc(e.name) + '"></a>'
     + '<header class="card-head"><h3 class="card-name">' + esc(e.name) + '</h3>' + cardBadgeHTML(e) + '</header>'
-    + '<p class="card-sub"><a href="' + esc(pkgHref(e.pkg)) + '">' + esc(e.pkg) + '</a>'
+    + '<p class="card-sub"><a href="' + esc(projectHref(e)) + '">' + esc(e.pkg) + '</a>'
     + (e.ver ? '<span class="ver">' + esc(e.ver) + '</span>' : '') + '</p>'
     + '<p class="card-desc">' + esc(desc(e)) + '</p>'
     + '<footer class="card-tags">' + cardTagsHTML(e) + '</footer>'
     + '</article></li>';
 }
 
+function projectHref(e) {
+  return e.otherProject ? extHref(e.otherProject) : pkgHref(e.pkg);
+}
+
+function projectHover(e) {
+  return e.otherProject ? 'data-hover-ext="' + esc(e.otherProject) + '"' : 'data-hover-pkg="' + esc(e.pkg) + '"';
+}
+
 export function packageTileHTML(g) {
   const e = g.lead;
   const packaged = g.all.some(x => x.avail);
-  return '<li><article class="ecard pkg-ecard' + (packaged ? ' packaged' : '') + '" ' + catVar(e.cat) + ' data-hover-pkg="' + esc(g.pkg) + '">'
-    + '<a class="card-cover" href="' + esc(pkgHref(g.pkg)) + '" aria-label="' + esc(g.pkg) + '"></a>'
+  return '<li><article class="ecard pkg-ecard' + (packaged ? ' packaged' : '') + '" ' + catVar(e.cat) + ' ' + projectHover(e) + '>'
+    + '<a class="card-cover" href="' + esc(projectHref(e)) + '" aria-label="' + esc(g.pkg) + '"></a>'
     + '<header class="card-head"><h3 class="card-name">' + esc(g.pkg) + '</h3>' + cardBadgeHTML(e) + '</header>'
     + '<p class="card-sub"><a href="' + esc(extHref(e.name)) + '">' + esc(e.name) + '</a>'
     + (e.ver ? '<span class="ver">' + esc(e.ver) + '</span>' : '') + '</p>'
@@ -94,7 +102,7 @@ export function packageRowHTML(g) {
   const members = g.all.slice().sort((a, b) => a.name.localeCompare(b.name));
   const subs = g.all.length > 1
     ? '<div class="r-exts">' + members.map(x => '<a href="' + esc(extHref(x.name)) + '">' + esc(x.name) + '</a>').join('') + '</div>' : '';
-  return '<tr ' + catVar(e.cat) + ' data-hover-pkg="' + esc(g.pkg) + '"><td class="r-name r-pkg"><a class="r-pkg-name" href="' + esc(pkgHref(g.pkg)) + '">' + esc(g.pkg) + '</a>' + subs + '</td>'
+  return '<tr ' + catVar(e.cat) + ' ' + projectHover(e) + '><td class="r-name r-pkg"><a class="r-pkg-name" href="' + esc(projectHref(e)) + '">' + esc(g.pkg) + '</a>' + subs + '</td>'
     + '<td class="r-desc">' + esc(desc(e)) + '</td>'
     + '<td class="r-cat">' + esc(cats.join(' · ')) + '</td>'
     + '<td class="r-mono r-lic" title="' + esc(e.license) + '">' + licenseCellHTML(e) + '</td>'
@@ -187,7 +195,7 @@ export function hovercardBodyHTML(e, full) {
 export function hovercardHTML(e, full) {
   return '<header ' + catVar(e.cat) + '><a class="hc-title" href="' + esc(extHref(e.name)) + '">' + esc(e.name) + '</a>'
     + cardBadgeHTML(e) + '</header>'
-    + (e.avail ? '<a class="hc-sub" href="' + esc(pkgHref(e.pkg)) + '">' + bi('Package: ', '扩展包：') + esc(e.pkg) + '</a>' : '')
+    + (e.avail ? '<a class="hc-sub" href="' + esc(projectHref(e)) + '">' + bi('Package: ', '扩展包：') + esc(e.pkg) + '</a>' : '')
     + hovercardBodyHTML(e, full);
 }
 

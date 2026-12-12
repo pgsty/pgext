@@ -73,9 +73,14 @@ export function decodeBoot(b) {
   }));
   const byName = new Map(ext.map(e => [e.name, e]));
   const byPkg = new Map();
+  const others = new Map(Object.entries(b.other_projects || {}));
+  const leads = new Map(Object.entries(b.package_leads || {}));
   for (const e of ext) {
-    if (!byPkg.has(e.pkg)) byPkg.set(e.pkg, []);
-    byPkg.get(e.pkg).push(e);
+    e.otherProject = others.get(e.name);
+    e.lead = e.otherProject || leads.get(e.pkg) || e.lead;
+    e.project = e.otherProject ? 'ext/' + e.otherProject : e.pkg;
+    if (!byPkg.has(e.project)) byPkg.set(e.project, []);
+    byPkg.get(e.project).push(e);
   }
   const catOrder = b.cats.map(c => c.name);
   const pgs = b.pg || [], oss = b.os || [], osIdx = {};

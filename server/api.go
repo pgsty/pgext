@@ -594,7 +594,7 @@ const (
 // targetSource returns a trusted relation and the identity used to select its
 // rows. Kernel bundles have a native artifact but no standalone family cell.
 func (scope detailScope) targetSource(e *Ext) (relation, column, value string) {
-	if scope == familyScope && !e.kernelBundle() {
+	if scope == familyScope && !e.kernelBundle() && e.otherProject == "" {
 		return "pgext.pkg", "pkg", e.Pkg
 	}
 	return "(" + db.MemberTargetsSQL + ")", "ext", e.Name
@@ -918,7 +918,7 @@ bootstrap: compact positional rows for the SPA.
 // bootFormat versions the positional payload layout. It participates in the
 // ETag (and the SPA's request URL) so a redeployed binary can never pair its
 // new JS with an older cached payload whose columns no longer line up.
-const bootFormat = "b35"
+const bootFormat = "b36"
 
 func bootstrapETag(snap *Snapshot) string {
 	return `"` + bootFormat + "-" + strings.Trim(snap.Version, `"`) + `"`
@@ -937,7 +937,11 @@ func bits(bs ...bool) int {
 
 func (s *Snapshot) marshalBootstrap() ([]byte, string, error) {
 	rows := make([]any, len(s.Exts))
+	others := map[string]string{}
 	for i, e := range s.Exts {
+		if e.otherProject != "" {
+			others[e.Name] = e.otherProject
+		}
 		flags := bits(e.Lead, e.Contrib, e.HasBin, e.HasLib, e.NeedDDL, e.NeedLoad, e.Trusted, e.Relocatable)
 		docbits := bits(e.HasEnDoc, e.HasZhDoc)
 		buildbits := bits(e.RPMBuild, e.DEBBuild, e.PGRXVer != "", e.RepoURL != "" || e.Tarball != "")
@@ -954,14 +958,16 @@ func (s *Snapshot) marshalBootstrap() ([]byte, string, error) {
 	enc := json.NewEncoder(&buf)
 	enc.SetEscapeHTML(false)
 	if err := enc.Encode(map[string]any{
-		"generated": s.LoadedAt.Format(time.RFC3339),
-		"format":    bootFormat,
-		"version":   strings.Trim(s.Version, `"`),
-		"pg":        s.PGs,
-		"os":        s.OSs,
-		"counts":    s.counts(),
-		"cats":      s.Cats,
-		"rows":      rows,
+		"generated":      s.LoadedAt.Format(time.RFC3339),
+		"format":         bootFormat,
+		"version":        strings.Trim(s.Version, `"`),
+		"pg":             s.PGs,
+		"os":             s.OSs,
+		"counts":         s.counts(),
+		"cats":           s.Cats,
+		"rows":           rows,
+		"package_leads":  s.packageLeads,
+		"other_projects": others,
 	}); err != nil {
 		return nil, "", fmt.Errorf("encode bootstrap payload: %w", err)
 	}
@@ -1033,6 +1039,9 @@ func (a *api) handleChangelog(w http.ResponseWriter, r *http.Request) {
 
 // Kernel release notes keep native package names (for example, pgtde-19).
 func historyPackages(snap *Snapshot, e *Ext, scope detailScope) []string {
+	if e.otherProject != "" {
+		return nil
+	}
 	names := []string{e.Pkg}
 	members := []*Ext{e}
 	if scope == familyScope {

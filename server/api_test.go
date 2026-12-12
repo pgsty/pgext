@@ -194,6 +194,42 @@ func TestLinkFamiliesPopulatesFamilyMembers(t *testing.T) {
 	}
 }
 
+func TestSeparateProjectsSharingPackageHandle(t *testing.T) {
+	// Put the unrelated, more popular source project first in browse order.
+	a := &Ext{ID: 1, Name: "pgvector", Pkg: "pgvector", LeadExt: "pgvector", RepoURL: "https://example.org/other"}
+	b := &Ext{ID: 2, Name: "vector", Pkg: "pgvector", LeadExt: "vector", Packaged: true, RepoURL: "https://example.org/vector"}
+	c := &Ext{ID: 3, Name: "companion", Pkg: "pgvector", LeadExt: "vector", Packaged: true, RepoURL: "https://example.org/bundled"}
+	snap := &Snapshot{Exts: []*Ext{a, c, b}, ByName: map[string]*Ext{a.Name: a, b.Name: b, c.Name: c}}
+	linkFamilies(snap, map[string][]*Ext{"pgvector": snap.Exts})
+	if snap.CountProjects != 2 || a.FamilySize != 1 || b.FamilySize != 2 || len(b.Siblings) != 1 || b.Siblings[0] != c.Name {
+		t.Fatalf("cross-project family: %+v, %+v", a.Family, b.Family)
+	}
+	members := packageMembers(snap, "pgvector")
+	if len(members) != 2 || projectLead(snap, members) != b || a.otherProject != a.Name || len(historyPackages(snap, a, memberScope)) > 0 {
+		t.Fatal("unrelated extension inherited package membership or history")
+	}
+	site := rc{lang: "en", snap: snap}
+	if site.projectHref(a) != site.extHref(a.Name) || site.projectHref(c) != site.pkgHref("pgvector") {
+		t.Fatal("incorrect project link")
+	}
+	payload, _, err := snap.marshalBootstrap()
+	var boot struct {
+		Leads map[string]string `json:"package_leads"`
+		Other map[string]string `json:"other_projects"`
+	}
+	if err != nil || json.Unmarshal(payload, &boot) != nil || boot.Other[a.Name] != a.Name || len(boot.Other) != 1 || boot.Leads[b.Pkg] != b.Name {
+		t.Fatalf("bootstrap missed disambiguation: %+v %v", boot, err)
+	}
+	// Same upstream, multiple source leads still describe one distribution.
+	d := &Ext{ID: 7, Name: "demo", Pkg: "shared", LeadExt: "demo", RepoURL: "https://example.org/shared"}
+	e := &Ext{ID: 9, Name: "sample", Pkg: "shared", LeadExt: "sample", RepoURL: d.RepoURL}
+	snap = &Snapshot{Exts: []*Ext{e, d}, ByName: map[string]*Ext{d.Name: d, e.Name: e}}
+	linkFamilies(snap, map[string][]*Ext{"shared": snap.Exts})
+	if snap.CountProjects != 1 || d.FamilySize != 2 || e.FamilySize != 2 || snap.packageLeads[d.Pkg] != d.Name {
+		t.Fatal("split a shared distribution")
+	}
+}
+
 func TestBootstrapIncludesNewUniverseFields(t *testing.T) {
 	snap := fixtureSnapshot()
 	snap.CountPackaged = 3
