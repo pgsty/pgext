@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 )
@@ -170,8 +171,9 @@ SHA256: stage-test
 	if _, err := ExecSQLContext(ctx, "DELETE FROM pgext.repo_data WHERE id = $1", badRepo); err != nil {
 		t.Fatalf("remove failing repository metadata: %v", err)
 	}
-	if err := NewParserContext(ctx, ParseOptions{Parallel: 2}).ParseAndRecap(); err != nil {
-		t.Fatalf("publish complete staged catalog: %v", err)
+	// The seeded RPM repository has no cache. A partial replacement is opt-in.
+	if err := NewParserContext(ctx, ParseOptions{Parallel: 2, BestEffort: true}).ParseAndRecap(); err != nil {
+		t.Fatalf("publish partial staged catalog: %v", err)
 	}
 
 	var binCount, pkgCount int
@@ -195,6 +197,44 @@ SHA256: stage-test
 	}
 	if leaked != 0 {
 		t.Fatalf("found %d leaked staging tables", leaked)
+	}
+}
+
+func TestParseProtectsPublishedRepositoriesIntegration(t *testing.T) {
+	setupDisposableIntegrationDB(t)
+	ctx := context.Background()
+	const repo = "d13.x86_64.pgdg"
+	data := aptIntegrationPackage("postgresql-18-pgvector", "1.0-1", "vector")
+	if _, err := ExecSQLContext(ctx, `INSERT INTO pgext.repo_data (id,data)
+		VALUES ('d12.x86_64.pgdg',$1), ($2,$1)`, data, repo); err != nil {
+		t.Fatal(err)
+	}
+	parser := NewParserContext(ctx, ParseOptions{})
+	if err := parser.ParseAndRecap(); err != nil {
+		t.Fatal(err)
+	}
+	for _, stmt := range []string{
+		"UPDATE pgext.repo_data SET data = '  ' WHERE id = $1",
+		"DELETE FROM pgext.repo_data WHERE id = $1",
+	} {
+		if _, err := ExecSQLContext(ctx, stmt, repo); err != nil {
+			t.Fatal(err)
+		}
+		if err := parser.ParseAndRecap(); err == nil || !strings.Contains(err.Error(), repo) {
+			t.Fatalf("strict parse did not identify missing repo: %v", err)
+		}
+		var retained bool
+		if err := QueryRowContext(ctx, `SELECT EXISTS(SELECT FROM pgext.bin WHERE repo=$1)
+			AND EXISTS(SELECT FROM pgext.pkg WHERE pkg='pgvector' AND os='d13.x86_64' AND pg=18 AND state='AVAIL')`, repo).Scan(&retained); err != nil || !retained {
+			t.Fatalf("strict parse lost published data: %v", err)
+		}
+	}
+	if err := NewParserContext(ctx, ParseOptions{BestEffort: true}).ParseAndRecap(); err != nil {
+		t.Fatal(err)
+	}
+	var state string
+	if err := QueryRowContext(ctx, "SELECT state FROM pgext.pkg WHERE pkg='pgvector' AND os='d13.x86_64' AND pg=18").Scan(&state); err != nil || state != "MISS" {
+		t.Fatalf("best effort: %s, %v", state, err)
 	}
 }
 

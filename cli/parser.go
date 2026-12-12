@@ -128,6 +128,10 @@ func (p *Parser) build(includePkg bool) (_ *packageStaging, _ ParseStats, retErr
 	logrus.Infof("Found %d repositories to process", len(repos))
 
 	results := p.parseRepositories(repos, stage)
+	results, err = p.checkCoverage(results)
+	if err != nil {
+		return nil, ParseStats{}, err
+	}
 	stats := p.processResults(results)
 	p.showSummary(stats, time.Since(startTime))
 
@@ -156,6 +160,40 @@ func (p *Parser) build(includePkg bool) (_ *packageStaging, _ ParseStats, retErr
 	logrus.Infof("Generated %d staged binary package records", binCount)
 
 	return stage, stats, nil
+}
+
+func (p *Parser) checkCoverage(results []ParseResult) ([]ParseResult, error) {
+	// A cold start may use a subset of repositories. Once a repository has
+	// contributed rows, silently dropping it requires explicit best effort.
+	var missing []string
+	accounted := make([]string, 0, len(results))
+	empty := make(map[string]int)
+	for i, result := range results {
+		if result.Count == 0 && result.Error == nil {
+			empty[result.RepoID] = i
+		} else {
+			accounted = append(accounted, result.RepoID)
+		}
+	}
+	err := QueryRowContext(p.ctx, `
+		SELECT ARRAY(SELECT r.id FROM pgext.repository r
+		WHERE `+activeRepositoryPredicate+` AND NOT (r.id = ANY($1::text[]))
+		AND (EXISTS (SELECT FROM pgext.bin WHERE repo = r.id)
+		  OR EXISTS (SELECT FROM pgext.apt WHERE repo = r.id)
+		  OR EXISTS (SELECT FROM pgext.dnf WHERE repo = r.id))
+		ORDER BY r.id)`, accounted).Scan(&missing)
+	if err != nil {
+		return nil, fmt.Errorf("check previously published repositories: %w", err)
+	}
+	for _, id := range missing {
+		failure := fmt.Errorf("missing or empty cache for previously published repository; run pgext fetch or use --best-effort")
+		if i, ok := empty[id]; ok {
+			results[i].Error = failure
+		} else {
+			results = append(results, ParseResult{RepoID: id, Error: failure})
+		}
+	}
+	return results, nil
 }
 
 // RepositoryData represents a repository with its metadata
