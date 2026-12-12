@@ -11,42 +11,70 @@ on:
         required: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  release:
-    name: Publish Release
+  resolve:
+    name: Resolve release tag
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    outputs:
+      tag: ${{ steps.tag.outputs.name }}
+      revision: ${{ steps.commit.outputs.revision }}
+      notes: ${{ steps.commit.outputs.notes }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          # Full history so GoReleaser can build the changelog.
-          fetch-depth: 0
-          # Build the code at the tag being released, not whatever branch the
-          # dispatch ran from. On a tag push this is the tag ref already.
-          ref: ${{ github.event.inputs.tag || github.ref }}
-
       - name: Validate release tag
-        id: release
+        id: tag
         env:
-          # Passed through the environment rather than spliced into the script
-          # body, so a dispatch input stays data and cannot inject commands.
-          INPUT_TAG: ${{ github.event.inputs.tag }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
           set -euo pipefail
-          TAG="${INPUT_TAG:-${GITHUB_REF_NAME}}"
-          if [[ ! "${TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "Invalid release tag format: ${TAG} (expected vMAJOR.MINOR.PATCH)" >&2
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Expected a vMAJOR.MINOR.PATCH tag" >&2
             exit 1
           fi
-          echo "Releasing ${TAG}"
+          echo "name=$TAG" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          # A push is tied to its event SHA, even if the tag moves before checkout.
+          ref: ${{ github.event_name == 'push' && github.sha || format('refs/tags/{0}', steps.tag.outputs.name) }}
+          persist-credentials: false
+      - name: Pin the commit and release notes
+        id: commit
+        env:
+          TAG: ${{ steps.tag.outputs.name }}
+        run: |
+          set -euo pipefail
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           if [ -f "releases/${TAG}.md" ]; then
             echo "notes=--release-notes=releases/${TAG}.md" >> "${GITHUB_OUTPUT}"
           elif [ -f "docs/releases/${TAG}.md" ]; then
             echo "notes=--release-notes=docs/releases/${TAG}.md" >> "${GITHUB_OUTPUT}"
           fi
+
+  verify:
+    needs: resolve
+    uses: ./.github/workflows/go.yml
+    with:
+      revision: ${{ needs.resolve.outputs.revision }}
+
+  release:
+    name: Publish Release
+    needs: [resolve, verify]
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ needs.resolve.outputs.revision }}
+          persist-credentials: false
+      - name: Confirm tag still points at the tested commit
+        env:
+          TAG: ${{ needs.resolve.outputs.tag }}
+        run: |
+          test "$(git rev-parse "refs/tags/${TAG}^{commit}")" = "$(git rev-parse HEAD)"
 
       - name: Set up Go
         uses: actions/setup-go@v7
@@ -58,9 +86,10 @@ jobs:
         uses: goreleaser/goreleaser-action@v7
         with:
           version: "~> v2"
-          args: release --clean ${{ steps.release.outputs.notes }}
+          args: release --clean ${{ needs.resolve.outputs.notes }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GORELEASER_CURRENT_TAG: ${{ needs.resolve.outputs.tag }}
 
       - name: Upload dist artifact
         if: always()

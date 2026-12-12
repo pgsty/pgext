@@ -8,6 +8,12 @@ on:
     branches:
       - main
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      revision:
+        description: Commit resolved from the release tag
+        required: true
+        type: string
   schedule:
     - cron: "17 03 * * 1"
 
@@ -40,6 +46,9 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.revision || github.sha }}
+          persist-credentials: false
 
       - uses: actions/setup-go@v7
         with:
@@ -74,6 +83,41 @@ jobs:
           PGEXT_VERSION_TEST_PGURL: postgresql://postgres:pgext_test@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/pgext_test_ci
         run: go test ./... -count=1
 
+      - name: Verify embedded Universe and both guide trees together
+        env:
+          PGURL: postgresql://postgres:pgext_test@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/pgext_test_ci
+        run: |
+          go run . schema
+          go run . doc load --dry-run
+
+      - name: Check out the v1.10.0 schema
+        uses: actions/checkout@v7
+        with:
+          ref: 6f66d5d53be622fd7336d149dfd8af3c456d0ebe
+          path: .pgext-v1.10.0
+          sparse-checkout: db/schema.sql
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Verify an in-place upgrade from v1.10.0
+        env:
+          PGURL: postgresql://postgres:pgext_test@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/pgext_test_ci
+        run: |
+          set -euo pipefail
+          psql "$PGURL" -X -v ON_ERROR_STOP=1 -c 'CREATE DATABASE pgext_test_upgrade'
+          export PGURL="${PGURL%/*}/pgext_test_upgrade"
+          psql "$PGURL" -X -v ON_ERROR_STOP=1 -1 -f .pgext-v1.10.0/db/schema.sql \
+            -c "INSERT INTO pgext.counter (ext, visit) VALUES ('vector', 42)"
+          go run . schema
+          go run . schema
+          psql "$PGURL" -X -At -v ON_ERROR_STOP=1 <<'SQL' | grep -x t
+          SELECT (SELECT visit FROM pgext.counter WHERE ext = 'vector') = 42
+             AND pgext.package_version_key('1.0~rc1', 'deb') < pgext.package_version_key('1.0', 'deb')
+             AND pgext.package_version_key('1:0.3', 'rpm') > pgext.package_version_key('0.4', 'rpm')
+             AND pg_get_viewdef('pgext.pkg_pgdg'::regclass) LIKE '%package_version_key%'
+             AND pg_get_viewdef('pgext.pkg_pigsty'::regclass) LIKE '%package_version_key%';
+          SQL
+
       - name: Test frontend behavior
         run: node --test server/*_test.mjs
 
@@ -90,7 +134,7 @@ jobs:
 
   changelog-drift:
     name: Compare Changelog with Published Release Notes
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && !inputs.revision
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -109,7 +153,7 @@ jobs:
 
   package:
     name: Snapshot Packages
-    if: github.event_name != 'schedule'
+    if: github.event_name != 'schedule' && !inputs.revision
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
