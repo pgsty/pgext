@@ -251,8 +251,9 @@ func TestRPMConditionalBuildMajors(t *testing.T) {
 	e.Platform.Family = "rpm"
 	e.Options.PG = "19"
 	makefile := "./build citus 15 16 17 18 $(if $(filter 9 10,$(shell rpm -E %rhel)),19)\n./build pg_net 15 16 17 18 $(if $(filter 9,$(shell rpm -E %rhel)),19)\n"
+	makefile += "./build pgroonga 15 16 17 18 $(if $(filter 9 10,$(shell rpm -E '%{?rhel}')),19) # EL9+\n"
 	put(t, filepath.Join(e.Options.SpecDir, "Makefile"), makefile)
-	for _, name := range []string{"pg_net", "citus", "pg_duckdb"} {
+	for _, name := range []string{"pg_net", "citus", "pg_duckdb", "pgroonga"} {
 		spec := "%{?pgmajorversion}\n"
 		if name == "pg_duckdb" {
 			spec += "%if 0%{?rhel} && 0%{?rhel} < 9\n%{error:requires EL9}\n%endif\n"
@@ -263,6 +264,7 @@ func TestRPMConditionalBuildMajors(t *testing.T) {
 		os, name, pg string
 		valid        bool
 	}{
+		{"el8", "pgroonga", "19", false}, {"el9", "pgroonga", "19", true}, {"el10", "pgroonga", "19", true},
 		{"el8", "citus", "19", false}, {"el9", "citus", "19", true}, {"el10", "citus", "19", true},
 		{"el9", "pg_net", "19", true}, {"el10", "pg_net", "19", false}, {"el8", "pg_duckdb", "18", false},
 	} {
@@ -271,6 +273,14 @@ func TestRPMConditionalBuildMajors(t *testing.T) {
 		if (err == nil) != tc.valid {
 			t.Errorf("%s/%s/PG%s: %v", tc.os, tc.name, tc.pg, err)
 		}
+	}
+}
+
+func TestRPMUnknownConditionalDoesNotDeclarePartialMajors(t *testing.T) {
+	root := t.TempDir()
+	put(t, filepath.Join(root, "Makefile"), "./build x 15 16 $(EXTRA_MAJORS)\n")
+	if got := recipePG(Platform{Family: "rpm", OS: "el9"}, root, "x", nil); got != nil {
+		t.Fatalf("partial declaration accepted: %v", got)
 	}
 }
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-import importlib.util
+import collections
 import csv
+import importlib.util
 import pathlib
 import sys
 import tempfile
@@ -104,6 +105,53 @@ class PGDGSupplementPolicyTest(unittest.TestCase):
                 self.assertEqual(manifest.main(), 0)
             self.assertEqual((root / "out/build-manifest.jsonl").read_text(), "")
 
+    def test_openhalo_jobs_use_versioned_recipe(self):
+        with (MODULE_PATH.parent.parent / "db/extension.csv").open() as stream:
+            row = next(r for r in csv.DictReader(stream) if r["name"] == "aux_mysql")
+        with tempfile.TemporaryDirectory() as work:
+            root = pathlib.Path(work)
+            args = mock.Mock(rpm_repo=root, deb_repo=root, source_root=root)
+            for fmt, platforms in (("rpm", manifest.RPM_PLATFORMS), ("deb", manifest.DEB_PLATFORMS)):
+                path = root / manifest.recipe_path(fmt, "openhalodb-19")
+                if fmt == "deb":
+                    path /= "Makefile"
+                path.parent.mkdir(parents=True)
+                path.touch()
+                jobs, unmatched = [], []
+                manifest._schedule_extension_jobs(
+                    fmt, platforms, [row], manifest.recipe_inventory(fmt, root, root), {}, {fmt: "abc"},
+                    args, jobs, unmatched, [], [], {fmt: set()}, {fmt: set()}, {fmt: set()}, collections.Counter())
+                self.assertEqual(unmatched, [])
+                self.assertCountEqual([j["platform"] for j in jobs], [p for p in platforms if not p.startswith("el8.")])
+                for job in jobs:
+                    self.assertEqual(job["build_class"], "kernel_tools")
+                    self.assertEqual(job["pg_versions"], [19])
+                    self.assertEqual(job["package"], "openhalodb-$v")
+
+    def test_kernel_sources_follow_platform_and_native_minor(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = pathlib.Path(work)
+            (root / "SPECS").mkdir()
+            (root / "SPECS/pgtde.spec").write_text(
+                "%global pgversion 18.7\n%if 0%{?rhel} == 8 && 0%{?pgmajorversion} == 18\n"
+                "%global pgversion 18.6\n%endif\n")
+            (root / "pgtde").mkdir()
+            (root / "pgtde/versions.mk").write_text("PG_VERSION ?= 18.7\n")
+            row = catalog_row("pg_tde", source="pgtde-18.6-vector-1.0.0.sources.sha256 "
+                              "pgtde-18.7-vector-1.0.0.sources.sha256")
+            for fmt, platform, minor in (("rpm", "el8.x86_64", 6), ("rpm", "el9.aarch64", 7), ("deb", "d12", 7)):
+                sources, _ = manifest.source_list(fmt, "pgtde-$v", "pgtde", [row], [18], platform, root, root)
+                self.assertEqual(sources[0], f"pgtde-18.{minor}-vector-1.0.0.sources.sha256")
+            (root / "SPECS/pgedge.spec").write_text("%global pgversion 19.0\n")
+            (root / "pgedge").mkdir()
+            (root / "pgedge/versions.mk").write_text("PG_VERSION ?= 19.1\n")
+            for fmt, minor in (("rpm", 0), ("deb", 1)):
+                args = (fmt, "pgedge-$v", "pgedge", [catalog_row("spock", source="spock.tar.gz")])
+                sources, _ = manifest.source_list(*args, [19], "el9", root, root)
+                self.assertEqual(sources, [f"postgresql-19.{minor}.tar.gz", "spock.tar.gz"])
+                with self.assertRaisesRegex(ValueError, "PG20"):
+                    manifest.source_list(*args, [20], "el9", root, root)
+
     def test_pg_strom_rpm_gap_uses_current_recipe_and_minor_compatible_platforms(self):
         rows = [catalog_row("pg_strom")]
         inventory = {"pg_strom_6", "pg_strom"}
@@ -141,7 +189,11 @@ class PGDGSupplementPolicyTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as work:
             root = pathlib.Path(work)
             (root / "Makefile").write_text(
-                "./build pg_net 15 16 17 18 $(if $(filter 9,$(shell rpm -E %rhel)),19) # EL9 only\n")
+                "./build pg_net 15 16 17 18 $(if $(filter 9,$(shell rpm -E %rhel)),19) # EL9 only\n"
+                "./build postgis 15 16 17 18 $(if $(filter 9 10,$(shell rpm -E '%{?rhel}')),19)\n")
+            for os_name in ("el8", "el9", "el10"):
+                majors = manifest.recipe_majors("rpm", root, "postgis", os_name)
+                self.assertEqual(19 in majors, os_name != "el8")
             (root / "SPECS").mkdir()
             (root / "SPECS/pg_net.spec").write_text(
                 "%if 0%{?rhel} && 0%{?rhel} < 9\n%{error:requires EL9}\n%endif\n")
@@ -167,6 +219,8 @@ class PGDGSupplementPolicyTest(unittest.TestCase):
             for fmt in ("rpm", "deb"):
                 sources, _ = manifest.source_list(fmt, "", "pgrdf", [row], [19], "", root, root)
                 self.assertEqual(sources, ["pgrdf-0.6.44.tar.gz"])
+            (root / "pgtde").mkdir()
+            (root / "pgtde/versions.mk").write_text("PG_VERSION ?= 19.0\n")
             (root / "pgtde-19.0.sources.sha256").write_text("a" * 64 + "  kernel19.tar.gz\n")
             row["source"] = "pgtde-19.0.sources.sha256 kernel19.tar.gz pgtde-18.7.sources.sha256 kernel18.tar.gz"
             sources, _ = manifest.source_list("deb", "pgtde-$v", "pgtde", [row], [19], "u24", root, root)

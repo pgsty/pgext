@@ -74,7 +74,7 @@ func usesKitwareCMake(name string) bool {
 }
 
 // Pigsty's RPM Makefile conditionally adds majors on specified RHEL releases.
-var rpmConditionalPG = regexp.MustCompile(`\$\(if \$\(filter ([0-9 ]+),\$\(shell rpm -E %rhel\)\),([0-9 ]+)\)`)
+var rpmConditionalPG = regexp.MustCompile(`\$\(if \$\(filter ([0-9 ]+),\$\(shell rpm -E (?:%rhel|'%\{\?rhel\}')\)\),([0-9 ]+)\)`)
 
 func recipePG(platform Platform, root, name string, recipe []byte) []int {
 	var raw string
@@ -97,7 +97,7 @@ func recipePG(platform Platform, root, name string, recipe []byte) []int {
 			}
 		}
 	} else if b, err := os.ReadFile(filepath.Join(root, "Makefile")); err == nil {
-		pat := regexp.MustCompile(`(?m)^\s*\./build\s+` + regexp.QuoteMeta(name) + `\s+(?:debug\s+)?([0-9 ]+)`)
+		pat := regexp.MustCompile(`(?m)^\s*\./build\s+` + regexp.QuoteMeta(name) + `[ \t]+(?:debug[ \t]+)?([0-9][0-9 \t]*)(?:#.*|;.*)?$`)
 		makefile := rpmConditionalPG.ReplaceAllStringFunc(string(b), func(expr string) string {
 			parts := rpmConditionalPG.FindStringSubmatch(expr)
 			if slices.Contains(strings.Fields(parts[1]), strings.TrimPrefix(platform.OS, "el")) {

@@ -52,7 +52,7 @@ ALIASES = {
         "pgedge-$v": "pgedge",
         "omnigres_$v": "omnigres",
         "onesparse_$v": "onesparse",
-        "openhalodb-$v": "openhalodb",
+        "openhalodb-$v": "openhalodb-19",
         "postgresbson_$v": "postgresbson",
         "pgtde-$v": "pgtde",
     },
@@ -60,7 +60,7 @@ ALIASES = {
         "pgedge-$v": "pgedge",
         "postgresql-$v-omnigres": "omnigres",
         "postgresql-$v-onesparse": "onesparse",
-        "openhalodb-$v": "openhalodb",
+        "openhalodb-$v": "openhalodb-19",
         "postgresql-$v-pgbson": "postgresbson",
         "pgtde-$v": "pgtde",
     },
@@ -73,7 +73,7 @@ ALIAS_NOTES = {
     "postgresql-$v-omnigres": "one omnigres distribution provides multiple omni extensions",
     "onesparse_$v": "catalog distribution one_sparse is packaged by the onesparse recipe",
     "postgresql-$v-onesparse": "catalog distribution one_sparse is packaged by the onesparse recipe",
-    "openhalodb-$v": "catalog family openhalo is packaged by openhalodb",
+    "openhalodb-$v": "catalog family openhalo is packaged by openhalodb-19",
     "postgresbson_$v": "extension pgbson is packaged from the postgresbson source/root",
     "postgresql-$v-pgbson": "extension pgbson is packaged from the postgresbson source/root",
     "pgtde-$v": "extension pg_tde is provided by the pgtde kernel bundle",
@@ -207,7 +207,7 @@ KERNEL_RECIPES = {
     "babelfish",
     "cloudberry",
     "ivorysql",
-    "openhalodb",
+    "openhalodb-19",
     "orioledb",
     "pgedge",
     "pgtde",
@@ -742,9 +742,30 @@ def recipe_majors(fmt: str, root: pathlib.Path, recipe: str, os_name: str) -> se
         line = re.search(rf"(?m)^\s*\./build {re.escape(recipe)} (?:debug )?([^\n]+)", recipe_text(root / "Makefile"))
         if not line:
             return None
-        raw = re.sub(r"\$\(if \$\(filter ([\d ]+),\$\(shell rpm -E %rhel\)\),([\d ]+)\)",
+        raw = re.sub(r"\$\(if \$\(filter ([\d ]+),\$\(shell rpm -E (?:%rhel|'%\{\?rhel\}')\)\),([\d ]+)\)",
                      lambda match: match[2] if el in match[1].split() else "", line[1].partition("#")[0]).strip()
     return {int(n) for n in raw.split()} if re.fullmatch(r"\d+(?:\s+\d+)*", raw) else None
+
+
+def kernel_version(fmt: str, root: pathlib.Path, recipe: str, pg: int, platform: str) -> str:
+    """Read the pinned minor from the native recipe, including pgtde's EL override."""
+    if fmt == "rpm":
+        spec = recipe_text(root / "SPECS" / f"{recipe}.spec")
+        override = re.compile(
+            r"(?m)^%if 0%\{\?rhel\} == (\d+) && 0%\{\?pgmajorversion\} == (\d+)\s*\n"
+            r"%global pgversion ([0-9.]+)[ \t]*$"
+        )
+        for el, major, version in override.findall(spec):
+            if platform.partition(".")[0] == f"el{el}" and major == str(pg) and version.startswith(f"{pg}."):
+                return version
+        versions = re.findall(r"(?m)^%global pgversion ([0-9.]+)[ \t]*$", override.sub("", spec))
+    else:
+        versions = re.findall(r"(?m)^PG_VERSION\s*\?=\s*([0-9.]+)[ \t]*$",
+                              recipe_text(root / recipe / "versions.mk"))
+    matches = [v for v in versions if re.fullmatch(rf"{pg}\.\d+", v)]
+    if len(matches) != 1:
+        raise ValueError(f"expected one {fmt} {recipe} PG{pg} version for {platform}, found {matches}")
+    return matches[0]
 
 
 def source_list(
@@ -797,7 +818,9 @@ def source_list(
     if recipe == "pgtde":
         sources = []
         for pg in pg_versions:
-            manifests = [s for s in declared if s.startswith(f"pgtde-{pg}.") and s.endswith(".sources.sha256")]
+            version = kernel_version(fmt, recipe_root, recipe, pg, platform)
+            manifests = [s for s in declared if re.fullmatch(
+                rf"pgtde-{re.escape(version)}(?:-[\w.~-]+)?\.sources\.sha256", s)]
             if len(manifests) != 1:
                 raise ValueError(f"expected one pgtde PG{pg} checksum manifest, found {manifests}")
             checksum = manifests[0]
@@ -821,8 +844,8 @@ def source_list(
     if (fmt, template) in SOURCE_OVERRIDES:
         return list(SOURCE_OVERRIDES[(fmt, template)]), conflicts
     if template == "pgedge-$v":
-        pg_version_map = {15: "15.20", 16: "16.16", 17: "17.12", 18: "18.7"}
-        sources = [f"postgresql-{pg_version_map[pg]}.tar.gz" for pg in pg_versions if pg in pg_version_map]
+        sources = [f"postgresql-{kernel_version(fmt, recipe_root, recipe, pg, platform)}.tar.gz"
+                   for pg in pg_versions]
         # Each bundled extension owns its own source archive.
         return sources + declared, []
     if template in {"omnigres_$v", "postgresql-$v-omnigres"}:
