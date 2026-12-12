@@ -164,6 +164,9 @@ unrelated_pigsty_parameter: true
 		t.Fatalf("signature policy: %q %v", content, err)
 	}
 	entries, err = ParseCatalog([]byte(data+"\n"), "rpm")
+	if err != nil || len(entries) != 1 {
+		t.Fatalf("RPM override: %v %v", entries, err)
+	}
 	entries[0].Releases = []int{9}
 	entries[0].BaseURL["default"] = "https://example.org/rpm/$releasever/$basearch"
 	entries[0].Meta = map[string]string{"gpgcheck": "1", "gpgkey": "https://example.org/key.asc", "enabled": "0"}

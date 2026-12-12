@@ -148,6 +148,51 @@ func TestReplaceAndRestoreSelectedAPTSources(t *testing.T) {
 	}
 }
 
+func TestReplacePreservesAPTSourceIndexes(t *testing.T) {
+	for _, tc := range []struct{ path, content string }{
+		{"old.list", "deb-src [signed-by=/old.asc] https://apt.postgresql.org/pub/repos/apt/ noble-pgdg main # source\n"},
+		{"old.sources", "Types: deb deb-src\nURIs: https://apt.postgresql.org/pub/repos/apt/\nSuites: noble-pgdg\nComponents: main\nSigned-By: /old.asc\n"},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			m := testManager(t, "u24.arm64")
+			if err := m.write("etc/apt/sources.list.d/"+tc.path, &fileImage{Content: tc.content, Mode: 0640}); err != nil {
+				t.Fatal(err)
+			}
+			before := snapshot(t, m)
+			r := execute(t, m, "set", []string{"pgdg"}, Options{Replace: true})
+			content := snapshot(t, m)[repoPath("pgdg", "deb")].Content
+			if strings.Count(content, "\ndeb-src ") != 1 || strings.Count(content, "signed-by=/etc/apt/keyrings/pgext-pgdg.asc") != 2 || strings.Contains(content, "old.asc") {
+				t.Fatalf("lost source index or signing policy: %s", content)
+			}
+			for _, action := range []string{"set", "add"} {
+				if again := execute(t, m, action, []string{"pgdg"}, Options{}); len(again.Changes) != 0 {
+					t.Fatalf("non-idempotent %s: %v", action, again)
+				}
+			}
+			execute(t, m, "restore", []string{r.Backup}, Options{})
+			if !maps.EqualFunc(before, snapshot(t, m), sameImage) {
+				t.Fatal("restore changed original sources")
+			}
+		})
+	}
+}
+
+func TestSetRejectsLossyManagedSourceIndex(t *testing.T) {
+	m := testManager(t, "u24.arm64")
+	path := repoPath("pgdg", "deb")
+	old := managedHeader + "deb-src https://apt.postgresql.org/pub/repos/apt noble-pgdg main extra\n"
+	if err := m.write(path, &fileImage{Content: old, Mode: 0644}); err != nil {
+		t.Fatal(err)
+	}
+	before := snapshot(t, m)
+	if _, err := m.Execute(context.Background(), "set", []string{"pgdg"}, Options{}); err == nil || !strings.Contains(err.Error(), "different components") {
+		t.Fatalf("expected a component mismatch, got %v", err)
+	}
+	if !maps.EqualFunc(before, snapshot(t, m), sameImage) {
+		t.Fatal("failed conversion changed repository files")
+	}
+}
+
 func TestReplacePreservesUnselectedRPMSections(t *testing.T) {
 	m := testManager(t, "el9.arm64")
 	path := "etc/yum.repos.d/pgsql.repo"
@@ -180,6 +225,9 @@ func TestReplacePreservesUnselectedRPMSections(t *testing.T) {
 
 func TestReplaceRejectsUnrecognizedOrPartialSources(t *testing.T) {
 	for _, tt := range []struct{ platform, selector, path, source string }{
+		{"u24.arm64", "pgdg", repoPath("pgdg", "deb"), managedHeader + "deb-src https://apt.postgresql.org/pub/repos/apt jammy-pgdg main\n"},
+		{"u24.arm64", "pgdg", "etc/apt/sources.list.d/split.list", "deb-src https://apt.postgresql.org/pub/repos/apt noble-pgdg main\ndeb https://apt.postgresql.org/pub/repos/apt noble-pgdg main extra\n"},
+		{"u24.arm64", "pgdg", "etc/apt/sources.list.d/custom.list", "deb-src https://apt.postgresql.org/pub/repos/apt noble-pgdg main extra\n"},
 		{"el9.amd64", "pgdg", "etc/yum.repos.d/custom.repo", "[pgdg18]\nbaseurl=https://private.example/rpm\n"},
 		{"u24.arm64", "pgdg", "etc/apt/sources.list.d/custom.sources", "Types: deb\nURIs: https://apt.postgresql.org/pub/repos/apt\nSuites: noble-pgdg noble-pgdg-testing\nComponents: main\n"},
 	} {

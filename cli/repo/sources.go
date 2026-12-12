@@ -15,6 +15,8 @@ type sourceDefinition struct {
 type sourceStanza struct {
 	content     string
 	definitions []sourceDefinition
+	debSrc      bool
+	components  string
 }
 
 // Recognize the same source on official endpoints and supported mirrors.
@@ -75,8 +77,9 @@ func sourceStanzas(path, content, family string) []sourceStanza {
 	var stanzas []sourceStanza
 	for line := range strings.SplitAfterSeq(content, "\n") {
 		stanza := sourceStanza{content: line}
-		fields := strings.Fields(line)
-		if len(fields) == 0 || strings.HasPrefix(fields[0], "#") {
+		raw, _, _ := strings.Cut(line, "#")
+		fields := strings.Fields(raw)
+		if len(fields) == 0 {
 			stanzas = append(stanzas, stanza)
 			continue
 		}
@@ -85,6 +88,7 @@ func sourceStanzas(path, content, family string) []sourceStanza {
 			stanzas = append(stanzas, stanza)
 			continue
 		}
+		stanza.debSrc = fields[0] == "deb-src"
 		fields = fields[1:]
 		if len(fields) > 0 && strings.HasPrefix(fields[0], "[") {
 			for len(fields) > 0 {
@@ -99,6 +103,7 @@ func sourceStanzas(path, content, family string) []sourceStanza {
 			stanza.definitions = []sourceDefinition{{}}
 		} else {
 			stanza.definitions = []sourceDefinition{aptSource(fields[0], fields[1], true)}
+			stanza.components = strings.Join(fields[2:], " ")
 		}
 		stanzas = append(stanzas, stanza)
 	}
@@ -122,6 +127,8 @@ func deb822Sources(content string) []sourceStanza {
 				slices.ContainsFunc(types, func(s string) bool { return s != "deb" && s != "deb-src" }) {
 				stanza.definitions = []sourceDefinition{{}}
 			} else {
+				stanza.debSrc = slices.Contains(types, "deb-src")
+				stanza.components = strings.Join(strings.Fields(fields["components"]), " ")
 				for _, endpoint := range endpoints {
 					for _, suite := range suites {
 						stanza.definitions = append(stanza.definitions, aptSource(endpoint, suite, !strings.EqualFold(fields["enabled"], "no")))

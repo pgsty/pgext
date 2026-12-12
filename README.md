@@ -165,9 +165,11 @@ sudo pgext repo restore <backup-id>
 
 `all` selects `node,pgsql,infra`. `add`, `set`, and `rm` normally manage only
 PGEXT-owned files. `set --replace` backs up and migrates conflicting PGDG and
-Pigsty definitions within the selection. `set` updates the cache by default.
-Use `--dry-run`
-to inspect changes and `--json` for scripts. The old database-backed repository
+Pigsty definitions within the selection. For APT, migration preserves enabled
+`deb-src` indexes and uses the same signing key for both indexes. If the
+component lists differ, migration stops before changing files.
+`set` updates the cache by default. Use `--dry-run` to inspect changes
+and `--json` for scripts. The old database-backed repository
 summary is available as `pgext repo summary`.
 
 The current EL deployment baselines are 9.9 and 10.3. To preview a PGDG source

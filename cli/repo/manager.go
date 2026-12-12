@@ -120,14 +120,8 @@ func (m *Manager) execute(ctx context.Context, r *Result, args []string, opts Op
 			return fmt.Errorf("no repositories selected")
 		}
 		r.Repositories = selected
-		if r.Action == "set" && !opts.Replace {
-			for path, image := range files {
-				if owned(path, image) {
-					delete(after, path)
-				}
-			}
-		}
-		if err := m.planSources(after, selected, opts); err != nil {
+		reset := r.Action == "set" && !opts.Replace
+		if err := m.planSources(after, selected, opts, reset); err != nil {
 			return err
 		}
 	case "rm":
@@ -196,13 +190,15 @@ func (m *Manager) execute(ctx context.Context, r *Result, args []string, opts Op
 	return m.apply(ctx, r, files)
 }
 
-func (m *Manager) planSources(after map[string]*fileImage, selected []Repository, opts Options) error {
+func (m *Manager) planSources(after map[string]*fileImage, selected []Repository, opts Options, reset bool) error {
 	family := m.Platform.Family
 	type source struct {
-		repo  Repository
-		image *fileImage
+		repo       Repository
+		image      *fileImage
+		components string
+		debSrc     bool
 	}
-	desired := make(map[string]source, len(selected))
+	desired := make(map[string]*source, len(selected))
 	byKey := make(map[string]string, len(selected))
 	for _, repository := range selected {
 		path := repoPath(repository.Name, family)
@@ -210,9 +206,10 @@ func (m *Manager) planSources(after map[string]*fileImage, selected []Repository
 		if err != nil {
 			return err
 		}
-		desired[path] = source{repository, &fileImage{Content: content, Mode: 0644}}
+		desired[path] = &source{repo: repository, image: &fileImage{Content: content, Mode: 0644}}
 		for _, stanza := range sourceStanzas(path, content, family) {
 			for _, definition := range stanza.definitions {
+				desired[path].components = stanza.components
 				if other := byKey[definition.key]; other != "" && other != path {
 					return fmt.Errorf("%s conflicts with %s (%s)", path, other, definition.key)
 				}
@@ -222,10 +219,40 @@ func (m *Manager) planSources(after map[string]*fileImage, selected []Repository
 	}
 
 	reuse := map[string]bool{}
+	// APT applies Signed-By to the endpoint/suite pair. Migrate source
+	// indexes together with the binary index using the same signing key.
+	mergeAPTIndexes := func(path string, stanza sourceStanza) error {
+		target := desired[path]
+		if target == nil || target.components != stanza.components {
+			return fmt.Errorf("cannot migrate APT indexes with different components for %s", path)
+		}
+		target.debSrc = target.debSrc || stanza.debSrc
+		return nil
+	}
 	for _, path := range slices.Sorted(maps.Keys(after)) {
 		image := after[path]
 		_, selectedPath := desired[path]
-		if !validRepoPath(path, family) || (selectedPath && owned(path, image)) {
+		if !validRepoPath(path, family) {
+			continue
+		}
+		managed := owned(path, image)
+		if reset && managed {
+			delete(after, path)
+			if !selectedPath {
+				continue
+			}
+		}
+		if managed && selectedPath {
+			for _, stanza := range sourceStanzas(path, image.Content, family) {
+				if stanza.debSrc {
+					if len(stanza.definitions) != 1 || byKey[stanza.definitions[0].key] != path {
+						return fmt.Errorf("cannot migrate unrelated deb-src in %s", path)
+					}
+					if err := mergeAPTIndexes(path, stanza); err != nil {
+						return err
+					}
+				}
+			}
 			continue
 		}
 		var retained strings.Builder
@@ -235,9 +262,13 @@ func (m *Manager) planSources(after map[string]*fileImage, selected []Repository
 			var conflict string
 			for _, definition := range stanza.definitions {
 				target := byKey[definition.key]
+				if target == "" {
+					replaceable = false
+					continue
+				}
 				repository := desired[target].repo
 				replaceable = replaceable && definition.provider != "" && definition.provider == repoProvider(repository.Name)
-				if target == "" || !definition.active {
+				if !definition.active {
 					continue
 				}
 				if repository.Module == "node" {
@@ -252,6 +283,15 @@ func (m *Manager) planSources(after map[string]*fileImage, selected []Repository
 				}
 				if !opts.Replace {
 					return fmt.Errorf("%s conflicts with %s; use --replace to migrate the selected PGDG/Pigsty sources", conflict, path)
+				}
+				if family == "deb" {
+					// A legacy .list can declare different components on
+					// separate deb and deb-src lines. Check both before merging.
+					for _, definition := range stanza.definitions {
+						if err := mergeAPTIndexes(byKey[definition.key], stanza); err != nil {
+							return err
+						}
+					}
 				}
 				changed = true
 				continue
@@ -273,6 +313,13 @@ func (m *Manager) planSources(after map[string]*fileImage, selected []Repository
 	for path, source := range desired {
 		if reuse[path] {
 			continue
+		}
+		if source.debSrc {
+			_, line, ok := strings.Cut(source.image.Content, "\ndeb ")
+			if !ok {
+				return fmt.Errorf("cannot preserve deb-src for %s", path)
+			}
+			source.image.Content += "deb-src " + line
 		}
 		after[path] = source.image
 		if path, asset := bundledSigningKey(source.repo, m.Platform); asset != "" {
