@@ -1,85 +1,97 @@
--- update pgext.pkg with state/hide mark
-SET search_path TO pgext,public;
+-- Run standalone as psql -X -f db/reload.sql. The DO statement keeps the
+-- replacement atomic even under autocommit and respects an outer transaction.
+-- The Go publisher renders only the delimited body against its staging tables.
+\set ON_ERROR_STOP on
+DO $recap$
+BEGIN
+    PERFORM pg_advisory_xact_lock(hashtext('pgext.package_catalog_publish'));
+    IF to_regprocedure('pgext.package_version_key(text,text)') IS NULL THEN
+        RAISE EXCEPTION 'Missing package version functions. Run pgext schema and pgext parse first.';
+    END IF;
+    IF NOT EXISTS (SELECT FROM pgext.bin) THEN
+        RAISE EXCEPTION 'Refusing to replace pgext.pkg from an empty pgext.bin';
+    END IF;
+    EXECUTE replace(replace($matrix$
+-- BEGIN PGEXT MATRIX
+TRUNCATE :pkg_table;
 
--- 'step 1/5: truncate pgext.pkg ...';
-TRUNCATE pgext.pkg;
-
--- 'step 2/5: init pgext.pkg combinations ...';
--- Invalid extension/PG/OS combinations start as N/A. A real package found in
--- the repository metadata is authoritative and is promoted to AVAIL in step 5.
-INSERT INTO pgext.pkg (pg,os,name,pkg,ext,state)
-SELECT pg,os,CASE os.os_type
-                 WHEN 'rpm' THEN replace(replace(ext.rpm_pkg, '*', ''), '$v', pg::text)
-                 WHEN 'deb' THEN replace(replace(ext.deb_pkg, '*', ''), '$v', pg::text) ELSE NULL END AS name,
-       ext.pkg,ext.name,
-       CASE
-           WHEN os.os_code = 'el8' AND pg.pg >= 19 THEN 'N/A'
-           WHEN NOT coalesce(ext.pg_ver, ARRAY[]::text[]) @> ARRAY[pg.pg::text] THEN 'N/A'
-           WHEN os.os_type = 'rpm' AND coalesce(ext.rpm_repo, '') = '' THEN 'N/A'
-           WHEN os.os_type = 'deb' AND coalesce(ext.deb_repo, '') = '' THEN 'N/A'
-           WHEN coalesce(ext.extra->'os_exclude', '[]'::jsonb) ? os.os THEN 'N/A'
-           WHEN coalesce(ext.tags, ARRAY[]::text[]) @> ARRAY['fork'] THEN 'N/A'
-           ELSE 'MISS'
-       END::pgext.pkg_state AS state
-FROM (SELECT DISTINCT ON (pkg) * FROM pgext.extension WHERE lead AND NOT contrib ORDER BY pkg,id) ext,
-     (SELECT * FROM pgext.os WHERE active) os,
-     (SELECT * FROM pgext.pg WHERE active) pg;
--- special case handling
-UPDATE pgext.pkg SET name = (regexp_split_to_array(name, ' '))[1] WHERE pkg = 'postgis' AND position(' ' in name) > 0;
-UPDATE pgext.pkg SET name = (regexp_split_to_array(name, ' '))[1] WHERE pkg = 'pgrouting' AND position(' ' in name) > 0;
-
--- 'step 3/5: update pgext.pkg package count';
-UPDATE pgext.pkg SET count = (SELECT COUNT(*) FROM pgext.bin b WHERE b.pg = pkg.pg AND b.os = pkg.os AND b.name = pkg.name);
-
--- 'step 4/5: update pgext.pkg org and version ...';
--- PGDG non-free packages are hidden by default, but TimescaleDB remains in the
--- default extension groups even when its newest RPM comes from PGNF.
--- Multiple repositories can carry the same version and revision. Prefer the
--- catalog supplier for that format when raw package versions compare equal.
-ANALYZE pgext.pkg;
-WITH selected AS (
-    SELECT DISTINCT ON (s.pg, s.os, s.pkg)
-           s.pg, s.os, s.pkg, r.org, b.version, position('pgnf' in r.id) > 0 AS hide
-    FROM pgext.pkg AS s
-    JOIN pgext.extension e ON e.name = s.ext
-    JOIN pgext.bin b ON (b.pg, b.os, b.name) = (s.pg, s.os, s.name)
-    JOIN pgext.repository r ON r.id = b.repo
-    ORDER BY s.pg, s.os, s.pkg, b.ver::pgext.version USING OPERATOR (pgext.>) NULLS LAST,
-             (upper(r.org) = CASE r.type WHEN 'rpm' THEN e.rpm_repo WHEN 'deb' THEN e.deb_repo END) DESC NULLS LAST,
-             hide, r.id COLLATE "C", b.version COLLATE "C"
+-- The first binary name represents PostGIS and pgRouting distributions
+-- that list several packages. An actual build overrides a nominal N/A.
+WITH targets AS (
+    SELECT pg.pg, os.os, ext.pkg, ext.name AS ext,
+           CASE WHEN ext.pkg IN ('postgis','pgrouting') THEN split_part(resolved.name, ' ', 1)
+                ELSE resolved.name END AS name,
+           CASE os.os_type WHEN 'rpm' THEN ext.rpm_repo WHEN 'deb' THEN ext.deb_repo END AS supplier,
+           CASE
+               WHEN os.os_code = 'el8' AND pg.pg >= 19 THEN 'N/A'
+               WHEN NOT coalesce(ext.pg_ver, ARRAY[]::text[]) @> ARRAY[pg.pg::text] THEN 'N/A'
+               WHEN os.os_type = 'rpm' AND coalesce(ext.rpm_repo, '') = '' THEN 'N/A'
+               WHEN os.os_type = 'deb' AND coalesce(ext.deb_repo, '') = '' THEN 'N/A'
+               WHEN coalesce(ext.extra->'os_exclude', '[]'::jsonb) ? os.os THEN 'N/A'
+               WHEN coalesce(ext.tags, ARRAY[]::text[]) @> ARRAY['fork'] THEN 'N/A'
+               ELSE 'MISS'
+           END::pgext.pkg_state AS state
+    FROM (SELECT DISTINCT ON (pkg) * FROM pgext.extension WHERE lead AND NOT contrib ORDER BY pkg,id) ext
+    CROSS JOIN pgext.os os
+    CROSS JOIN pgext.pg pg
+    CROSS JOIN LATERAL (
+        SELECT replace(replace(CASE os.os_type WHEN 'rpm' THEN ext.rpm_pkg WHEN 'deb' THEN ext.deb_pkg END,
+                               '*', ''), '$v', pg.pg::text) AS name
+    ) resolved
+    WHERE os.active AND pg.active
+), versions AS MATERIALIZED (
+    -- A release is usually shared by many OS, PG and architecture targets.
+    SELECT ver, type, pgext.package_version_key(ver, type) AS sort_key
+    FROM (SELECT DISTINCT b.ver, r.type FROM :bin_table b
+          JOIN pgext.repository r ON r.id = b.repo) raw
 )
-UPDATE pgext.pkg AS p SET org = sub.org, version = sub.version,
-    hide = (sub.hide AND p.pkg <> 'timescaledb')
-FROM selected AS sub
-WHERE (p.pg, p.os, p.pkg) = (sub.pg, sub.os, sub.pkg);
-
--- 'step 5/5: update pgext.pkg state ...';
-UPDATE pgext.pkg SET state = 'AVAIL' WHERE count > 0;
+-- Count all variants before DISTINCT ON selects the newest one. Prefer the
+-- catalog supplier on ties. Only TimescaleDB is shown by default from PGNF.
+INSERT INTO :pkg_table (pg, os, name, pkg, ext, state, org, version, count, hide)
+SELECT DISTINCT ON (s.pg, s.os, s.pkg)
+       s.pg, s.os, s.name, s.pkg, s.ext,
+       CASE WHEN b.name IS NULL THEN s.state ELSE 'AVAIL' END,
+       r.org, b.version, count(b.name) OVER (PARTITION BY s.pg, s.os, s.pkg),
+       coalesce(position('pgnf' in r.id) > 0, false) AND s.pkg <> 'timescaledb'
+FROM targets s
+LEFT JOIN :bin_table b ON (b.pg, b.os, b.name) = (s.pg, s.os, s.name)
+LEFT JOIN pgext.repository r ON r.id = b.repo
+LEFT JOIN versions v ON v.ver = b.ver AND v.type = r.type
+ORDER BY s.pg, s.os, s.pkg, v.sort_key DESC NULLS LAST,
+         (upper(r.org) = s.supplier) DESC NULLS LAST,
+         position('pgnf' in r.id) > 0, r.id COLLATE "C", b.version COLLATE "C";
 
 -- conflict with other extension, hide in list
-UPDATE pgext.pkg SET hide = true WHERE pkg IN ('hydra', 'duckdb_fdw');
+UPDATE :pkg_table SET hide = true WHERE pkg IN ('hydra', 'duckdb_fdw');
 
 -- too big, non-free, heavy extensions
-UPDATE pgext.pkg SET hide = true WHERE pkg IN ('plr', 'fbsql', 'informix_fdw', 'oracle_fdw', 'db2_fdw', 'pg_utl_smtp', 'pg_strom', 'repmgr', 'pgpool', 'pgagent', 'dbt2', 'pgml', 'pljava', 'rdkit', 'jdbc_fdw', 'odbc_fdw', 'db_fdw', 'pg_statviz');
+UPDATE :pkg_table SET hide = true WHERE pkg IN ('plr', 'fbsql', 'informix_fdw', 'oracle_fdw', 'db2_fdw', 'pg_utl_smtp', 'pg_strom', 'repmgr', 'pgpool', 'pgagent', 'dbt2', 'pgml', 'pljava', 'rdkit', 'jdbc_fdw', 'odbc_fdw', 'db_fdw', 'pg_statviz');
 
 -- HDFS needs Java; OneSparse pulls in GraphBLAS and its runtime compiler.
 -- Keep individual aliases available, but leave both out of default groups.
-UPDATE pgext.pkg SET hide = true WHERE pkg IN ('hdfs_fdw', 'one_sparse');
+UPDATE :pkg_table SET hide = true WHERE pkg IN ('hdfs_fdw', 'one_sparse');
 
 -- Keep these packages with third-party dependencies opt-in on every platform.
-UPDATE pgext.pkg SET hide = true WHERE pkg IN (
+UPDATE :pkg_table SET hide = true WHERE pkg IN (
     'faker', 'firebird_fdw', 'mysql_fdw', 'omnigres', 'pg_snakeoil',
     'pgbson', 'pgpdf', 'pgroonga', 'pgrouting', 'plphp', 'plruby'
 );
 
 -- exclude due to no license
-UPDATE pgext.pkg SET hide = true WHERE pkg in (SELECT pkg FROM pgext.extension WHERE license = 'Unknown');
+UPDATE :pkg_table SET hide = true WHERE pkg in (SELECT pkg FROM pgext.extension WHERE license = 'Unknown');
 
 -- temporary unavailable
-UPDATE pgext.pkg SET hide = true WHERE pkg = 'ogr_fdw' and os in ('d12.x86_64', 'd12.aarch64', 'd13.x86_64', 'd13.aarch64', 'u24.x86_64', 'u24.aarch64', 'u26.x86_64', 'u26.aarch64');
+UPDATE :pkg_table SET hide = true WHERE pkg = 'ogr_fdw' and os in ('d12.x86_64', 'd12.aarch64', 'd13.x86_64', 'd13.aarch64', 'u24.x86_64', 'u24.aarch64', 'u26.x86_64', 'u26.aarch64');
 
 -- kernel-specific packages stay out of vanilla PostgreSQL package groups
-UPDATE pgext.pkg SET hide = true WHERE pkg IN (SELECT distinct pkg FROM pgext.extension WHERE tags @> '{fork}');
-
--- 'pgext.refresh_pkg complete';
-UPDATE pgext.status SET recap_time = now();
+UPDATE :pkg_table SET hide = true WHERE pkg IN (SELECT distinct pkg FROM pgext.extension WHERE tags @> '{fork}');
+-- END PGEXT MATRIX
+$matrix$, ':pkg_table', 'pgext.pkg'), ':bin_table', 'pgext.bin');
+    IF NOT EXISTS (SELECT FROM pgext.pkg) THEN
+        RAISE EXCEPTION 'Refusing to publish an empty package matrix';
+    END IF;
+    UPDATE pgext.status SET recap_time = greatest(clock_timestamp(),
+        parse_time + interval '1 microsecond', recap_time + interval '1 microsecond')
+    WHERE id = 0;
+END
+$recap$;

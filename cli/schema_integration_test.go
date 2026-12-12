@@ -84,7 +84,7 @@ func TestEnsureUniverseMigrationIntegration(t *testing.T) {
 	universeRows := embeddedCSVRowCount(t, "universe")
 	ctx := context.Background()
 
-	if _, err := ExecContext(ctx, "DROP TABLE pgext.universe CASCADE"); err != nil {
+	if _, err := ExecContext(ctx, "DROP TABLE pgext.universe CASCADE; DROP FUNCTION pgext.package_version_key(text,text) CASCADE"); err != nil {
 		t.Fatalf("drop universe to simulate old schema: %v", err)
 	}
 	universeDDL, err := db.GetUniverseSchema()
@@ -92,7 +92,7 @@ func TestEnsureUniverseMigrationIntegration(t *testing.T) {
 		t.Fatal(err)
 	}
 	invalidCSV := db.CSVFile{Name: "universe", Content: []byte("id,name\ninvalid,invalid\n")}
-	if _, _, err := ensureUniverse(ctx, universeDDL, invalidCSV); err == nil {
+	if _, _, err := ensureCatalogSchema(ctx, universeDDL, invalidCSV); err == nil {
 		t.Fatal("expected invalid universe CSV to fail migration")
 	}
 
@@ -109,6 +109,11 @@ func TestEnsureUniverseMigrationIntegration(t *testing.T) {
 	}
 	assertCatalogCounts(t, extensionRows, universeRows, 0)
 
+	var upgraded bool
+	if err := QueryRowContext(ctx, `SELECT pgext.package_version_key('1.0+2-1','deb') < pgext.package_version_key('1.0.1-1','deb')
+		AND to_regclass('pgext.pkg_pgdg') IS NOT NULL AND to_regclass('pgext.pkg_pigsty') IS NOT NULL`).Scan(&upgraded); err != nil || !upgraded {
+		t.Fatalf("native package ordering migration failed: %v", err)
+	}
 	const sentinel = "universe migration no-op sentinel"
 	if _, err := ExecContext(ctx, `
 UPDATE pgext.universe SET comment = $1

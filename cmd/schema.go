@@ -27,7 +27,8 @@ This command will:
 2. Load initial CSV data (pg, os, category, repository, extension, universe, changelog)
 
 If the schema already exists, this command preserves its data and applies
-the Universe schema addition and aligns its identity sequence after explicit-ID imports.
+the Universe schema addition, aligns the identity sequence and upgrades native
+package version ordering. Run pgext parse to refresh cached binary versions.
 Use --force to drop and recreate the entire schema.`,
 	Example: `
   pgext schema                  # initialize schema

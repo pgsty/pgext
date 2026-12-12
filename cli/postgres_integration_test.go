@@ -2,6 +2,8 @@ package cli
 
 import (
 	"context"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -96,6 +98,67 @@ func TestPG19PackageCatalogIntegration(t *testing.T) {
 	for _, r := range local {
 		if strings.HasPrefix(r.ID, "el7.") {
 			t.Fatalf("scanner selected retired platform: %s", r.ID)
+		}
+	}
+}
+
+func TestNativeBinaryVersionsIntegration(t *testing.T) {
+	setupDisposableIntegrationDB(t)
+	ctx := context.Background()
+	if _, err := ExecContext(ctx, `INSERT INTO pgext.dnf(repo,pkg_key,pkg_id,name,epoch,version,release,location_href) VALUES
+	('el9.x86_64.pigsty',1,'a','pgaudit17_15','0','1','1','audit.rpm'),
+	('el9.x86_64.pigsty',2,'b','pg_crash_17','1','0.3','1','old.rpm'),
+	('el9.x86_64.pigsty',3,'c','pg_crash_17','0','0.4','1','new.rpm'),
+	('el9.x86_64.pigsty',4,'d','pgvector_170','0','1','1','other.rpm');
+	INSERT INTO pgext.apt(repo,package,version,architecture,filename,sha256) VALUES
+	('d12.x86_64.pgdg','postgresql-17-age','1.7.0~rc0-1.pgdg12+2','amd64','rc.deb','rc'),
+	('d12.x86_64.pigsty','postgresql-17-age','1.7.0-1PGSTY~bookworm','amd64','ga.deb','ga');`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := NewBinGenerator(ctx).Generate(); err != nil {
+		t.Fatal(err)
+	}
+	if err := RecapMatrixContext(ctx); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := QueryContext(ctx, `SELECT b.pg,b.name,b.ver,b.version FROM pgext.bin b
+		JOIN pgext.repository r ON r.id=b.repo
+		LEFT JOIN pgext.pkg p ON (p.pg,p.os,p.name) = (b.pg,b.os,b.name)
+		ORDER BY `+db.BinaryOrderSQL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	var got []string
+	for rows.Next() {
+		var name, ver, version string
+		var major int
+		if err := rows.Scan(&major, &name, &ver, &version); err != nil {
+			t.Fatal(err)
+		}
+		got = append(got, strings.Join([]string{strconv.Itoa(major), name, ver, version}, " "))
+	}
+	want := []string{
+		"17 postgresql-17-age 1.7.0-1PGSTY~bookworm 1.7.0",
+		"17 postgresql-17-age 1.7.0~rc0-1.pgdg12+2 1.7.0",
+		"17 pg_crash_17 1:0.3-1 0.3",
+		"17 pg_crash_17 0.4-1 0.4",
+		"15 pgaudit17_15 1-1 1",
+	}
+	if rows.Err() != nil || !slices.Equal(got, want) {
+		t.Fatalf("unexpected binary order: %v, %v", got, rows.Err())
+	}
+	// The matrix must choose the same winners as the CLI and file API.
+	for _, tc := range []struct{ pkg, os, version string }{
+		{"age", "d12.x86_64", "1.7.0"},
+		{"pg_crash", "el9.x86_64", "0.3"},
+	} {
+		var version string
+		err := QueryRowContext(ctx, `SELECT version FROM pgext.pkg
+			WHERE pg=17 AND pkg=$1 AND os=$2 AND org='pigsty' AND state='AVAIL' AND count=2`,
+			tc.pkg, tc.os).Scan(&version)
+		if err != nil || version != tc.version {
+			t.Errorf("%s matrix version = %q, want %q (%v)", tc.pkg, version, tc.version, err)
 		}
 	}
 }

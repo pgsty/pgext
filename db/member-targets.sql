@@ -32,5 +32,5 @@ FROM targets t LEFT JOIN LATERAL (
     SELECT r.org, b.version, count(*) OVER () AS count
     FROM pgext.bin b JOIN pgext.repository r ON r.id = b.repo
     WHERE t.name IS DISTINCT FROM t.family_name AND b.name = t.name AND b.pg = t.pg AND b.os = t.os
-    ORDER BY b.ver::pgext.version USING OPERATOR (pgext.>), b.repo, b.file LIMIT 1
+    ORDER BY pgext.package_version_key(b.ver, r.type) DESC NULLS LAST, b.repo, b.file LIMIT 1
 ) b ON true

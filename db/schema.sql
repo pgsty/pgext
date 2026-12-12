@@ -814,7 +814,7 @@ CREATE TABLE IF NOT EXISTS pgext.bin
     os         TEXT REFERENCES pgext.os (os),                   -- OS identifier (e.g., 'el9.x86_64', 'u24.aarch64')
     name       TEXT,                                            -- Full package name with version
     repo       TEXT REFERENCES pgext.repository (id),           -- Source repository identifier
-    ver        TEXT,                                            -- Complete version string (version-release)
+    ver        TEXT,                                            -- Raw package version including nonzero epoch and release
     version    TEXT,                                            -- Cleansed semantic version number
     file       TEXT,                                            -- Package filename
     sha256     TEXT,                                            -- SHA256 checksum
@@ -882,103 +882,78 @@ COMMENT ON COLUMN pgext.pkg.count IS 'Count of available package variants (inclu
 -- DROP DOMAIN pgext.version CASCADE;
 CREATE DOMAIN pgext.version AS TEXT;
 
--- Segment comparison shared by upstream versions and package releases.
--- Handles: epoch, tilde (~) for pre-releases, caret (^), and standard segments.
+-- BEGIN PGEXT VERSION FUNCTIONS
+-- Sort native versions once per row. Integer arrays compare lexicographically
+-- without depending on database collation or overflowing long digit runs.
+CREATE OR REPLACE FUNCTION pgext.version_segment_key(part TEXT, deb BOOLEAN) RETURNS INTEGER[] AS $$
+DECLARE
+    result INTEGER[] := '{}';
+    token TEXT;
+    digits TEXT;
+    code INTEGER;
+    numeric_end BOOLEAN := false;
+BEGIN
+    FOR token IN SELECT m[1] FROM regexp_matches(part COLLATE "C",
+            CASE WHEN deb THEN '([0-9]+|.)' ELSE '([0-9]+|[a-zA-Z]+|[~^])' END, 'g') AS m
+    LOOP
+        code := ascii(token);
+        numeric_end := code BETWEEN 48 AND 57;
+        IF numeric_end THEN
+            -- RPM numbers sort after letters. In dpkg's non-digit pass,
+            -- a number starts at the same rank as the end of the string.
+            digits := ltrim(token, '0');
+            result := result || ARRAY[CASE WHEN deb THEN 0 ELSE 3 END, length(digits)];
+            FOR i IN 1..length(digits) LOOP
+                result := array_append(result, ascii(substr(digits, i, 1)));
+            END LOOP;
+        ELSIF token = '~' THEN
+            result := array_append(result, -1);
+        ELSIF deb THEN
+            -- Letters sort before punctuation, both in ASCII order.
+            result := array_append(result, CASE WHEN code BETWEEN 65 AND 90 OR code BETWEEN 97 AND 122
+                                               THEN code ELSE code + 256 END);
+        ELSIF token = '^' THEN
+            -- RPM snapshots sort after end (0), before alpha (2) or numeric (3).
+            result := array_append(result, 1);
+        ELSE
+            result := array_append(result, 2);
+            FOR i IN 1..length(token) LOOP
+                result := array_append(result, ascii(substr(token, i, 1)));
+            END LOOP;
+            result := array_append(result, 0);
+        END IF;
+    END LOOP;
+    -- dpkg compares an omitted trailing numeric run as zero.
+    IF deb AND NOT numeric_end THEN result := result || ARRAY[0, 0]; END IF;
+    RETURN array_append(result, 0);
+END;
+$$ LANGUAGE plpgsql IMMUTABLE STRICT PARALLEL SAFE;
+
+CREATE OR REPLACE FUNCTION pgext.package_version_key(ver TEXT, fmt TEXT) RETURNS INTEGER[] AS $$
+DECLARE
+    epoch TEXT := substring(ver FROM '^([0-9]+):');
+    parts TEXT[];
+    deb BOOLEAN := fmt = 'deb';
+BEGIN
+    IF epoch IS NOT NULL THEN ver := substr(ver, length(epoch) + 2); END IF;
+    -- Split at the last dash. Debian upstream versions can contain dashes.
+    parts := regexp_match(ver, '^(.*)-([^-]*)$');
+    RETURN pgext.version_segment_key(coalesce(epoch, '0'), false)
+        || pgext.version_segment_key(coalesce(parts[1], ver), deb)
+        || pgext.version_segment_key(coalesce(parts[2], ''), deb);
+END;
+$$ LANGUAGE plpgsql IMMUTABLE STRICT PARALLEL SAFE;
+
+-- Keep the original domain and operators for clients comparing untyped EVRs.
 CREATE OR REPLACE FUNCTION pgext.version_segment_compare(v1 TEXT, v2 TEXT) RETURNS INTEGER AS $$
-DECLARE
-    epoch1 INT := 0; epoch2 INT := 0; pos INT;
-    ver1 TEXT; ver2 TEXT;
-    p1 INT := 1; p2 INT := 1; l1 INT; l2 INT;
-    c1 CHAR; c2 CHAR; seg1 TEXT; seg2 TEXT;
-    num1 BIGINT; num2 BIGINT; cmp INT;
-BEGIN
-    IF v1 = v2 THEN RETURN 0; END IF;
-    IF v1 IS NULL THEN RETURN -1; END IF;
-    IF v2 IS NULL THEN RETURN 1; END IF;
+    SELECT pg_catalog.btarraycmp(pgext.package_version_key(replace(v1, '-', '.'), 'rpm'),
+                                 pgext.package_version_key(replace(v2, '-', '.'), 'rpm'))
+$$ LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE;
 
-    -- Extract epoch if present (highest priority)
-    pos := position(':' IN v1);
-    IF pos > 0 THEN epoch1 := left(v1, pos-1)::INT; ver1 := substr(v1, pos+1); ELSE ver1 := v1; END IF;
-    pos := position(':' IN v2);
-    IF pos > 0 THEN epoch2 := left(v2, pos-1)::INT; ver2 := substr(v2, pos+1); ELSE ver2 := v2; END IF;
-    IF epoch1 < epoch2 THEN RETURN -1; ELSIF epoch1 > epoch2 THEN RETURN 1; END IF;
-
-    l1 := length(ver1); l2 := length(ver2);
-
-    -- Main comparison loop
-    WHILE p1 <= l1 OR p2 <= l2 LOOP
-            c1 := CASE WHEN p1 <= l1 THEN substr(ver1, p1, 1) ELSE NULL END;
-            c2 := CASE WHEN p2 <= l2 THEN substr(ver2, p2, 1) ELSE NULL END;
-
-            -- Handle tilde (sorts before everything, including NULL)
-            IF c1 = '~' OR c2 = '~' THEN
-                IF c1 = '~' AND c2 = '~' THEN p1 := p1 + 1; p2 := p2 + 1; CONTINUE;
-                ELSIF c1 = '~' THEN RETURN -1;
-                ELSE RETURN 1; END IF;
-            END IF;
-
-            -- Handle caret (sorts after normal chars but before NULL)
-            IF c1 = '^' OR c2 = '^' THEN
-                IF c1 = '^' AND c2 = '^' THEN p1 := p1 + 1; p2 := p2 + 1; CONTINUE;
-                ELSIF c1 = '^' THEN RETURN CASE WHEN c2 IS NULL THEN -1 ELSE 1 END;
-                ELSE RETURN CASE WHEN c1 IS NULL THEN 1 ELSE -1 END; END IF;
-            END IF;
-
-            -- Skip common separators
-            WHILE p1 <= l1 AND substr(ver1, p1, 1) IN ('.', '-', '_', '+') LOOP p1 := p1 + 1; END LOOP;
-            WHILE p2 <= l2 AND substr(ver2, p2, 1) IN ('.', '-', '_', '+') LOOP p2 := p2 + 1; END LOOP;
-
-            -- Check for end of strings
-            IF p1 > l1 AND p2 > l2 THEN RETURN 0;
-            ELSIF p1 > l1 THEN RETURN -1;
-            ELSIF p2 > l2 THEN RETURN 1; END IF;
-
-            c1 := substr(ver1, p1, 1); c2 := substr(ver2, p2, 1);
-
-            -- Extract and compare segments
-            IF c1 ~ '[0-9]' AND c2 ~ '[0-9]' THEN
-                -- Both numeric: extract and compare as numbers
-                num1 := 0; WHILE p1 <= l1 AND substr(ver1, p1, 1) ~ '[0-9]' LOOP
-                        num1 := num1 * 10 + substr(ver1, p1, 1)::INT; p1 := p1 + 1; END LOOP;
-                num2 := 0; WHILE p2 <= l2 AND substr(ver2, p2, 1) ~ '[0-9]' LOOP
-                        num2 := num2 * 10 + substr(ver2, p2, 1)::INT; p2 := p2 + 1; END LOOP;
-                IF num1 < num2 THEN RETURN -1; ELSIF num1 > num2 THEN RETURN 1; END IF;
-            ELSIF c1 ~ '[0-9]' THEN
-                RETURN 1;  -- Numbers sort after letters in RPM
-            ELSIF c2 ~ '[0-9]' THEN
-                RETURN -1; -- Numbers sort after letters in RPM
-            ELSIF c1 ~ '[a-zA-Z]' AND c2 ~ '[a-zA-Z]' THEN
-                -- Both alpha: extract and compare lexically
-                seg1 := ''; WHILE p1 <= l1 AND substr(ver1, p1, 1) ~ '[a-zA-Z]' LOOP
-                        seg1 := seg1 || substr(ver1, p1, 1); p1 := p1 + 1; END LOOP;
-                seg2 := ''; WHILE p2 <= l2 AND substr(ver2, p2, 1) ~ '[a-zA-Z]' LOOP
-                        seg2 := seg2 || substr(ver2, p2, 1); p2 := p2 + 1; END LOOP;
-                cmp := CASE WHEN seg1 < seg2 THEN -1 WHEN seg1 > seg2 THEN 1 ELSE 0 END;
-                IF cmp != 0 THEN RETURN cmp; END IF;
-            ELSE
-                -- Handle other characters
-                IF c1 < c2 THEN RETURN -1; ELSIF c1 > c2 THEN RETURN 1; END IF;
-                p1 := p1 + 1; p2 := p2 + 1;
-            END IF;
-        END LOOP;
-    RETURN 0;
-END;
-$$ LANGUAGE plpgsql IMMUTABLE STRICT PARALLEL SAFE;
-
--- Compare the upstream version before its package release. Treating the dash
--- like a dot would incorrectly rank 1.2-2 above 1.2.1-1. Split only once:
--- Debian upstream versions can themselves contain dashes.
 CREATE OR REPLACE FUNCTION pgext.version_compare(v1 TEXT, v2 TEXT) RETURNS INTEGER AS $$
-DECLARE
-    parts1 TEXT[] := regexp_match(v1, '^(.*)-([^-]*)$');
-    parts2 TEXT[] := regexp_match(v2, '^(.*)-([^-]*)$');
-    cmp INTEGER;
-BEGIN
-    cmp := pgext.version_segment_compare(coalesce(parts1[1], v1), coalesce(parts2[1], v2));
-    IF cmp <> 0 THEN RETURN cmp; END IF;
-    RETURN pgext.version_segment_compare(coalesce(parts1[2], ''), coalesce(parts2[2], ''));
-END;
-$$ LANGUAGE plpgsql IMMUTABLE STRICT PARALLEL SAFE;
+    SELECT pg_catalog.btarraycmp(pgext.package_version_key(v1, 'rpm'), pgext.package_version_key(v2, 'rpm'))
+$$ LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE;
+-- END PGEXT VERSION FUNCTIONS
 
 -- Comparison operators (SQL for performance)
 CREATE OR REPLACE FUNCTION pgext.version_lt(pgext.version, pgext.version) RETURNS BOOLEAN AS 'SELECT pgext.version_compare($1::TEXT, $2::TEXT) < 0' LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE;
@@ -1012,6 +987,7 @@ CREATE OPERATOR CLASS pgext.version_ops DEFAULT FOR TYPE pgext.version USING btr
 -- org/version/count describe the surviving organization only. `pgext serve`
 -- inlines the same logic for /api/v1/matrix?repo=pgdg|pigsty, so these views
 -- exist for analysis and as the canonical definition of the what-if worlds.
+-- BEGIN PGEXT VERSION VIEWS
 CREATE OR REPLACE VIEW pgext.pkg_pgdg AS
 SELECT p.pg, p.os, p.name, p.pkg, p.ext,
        CASE WHEN o.count > 0 THEN 'AVAIL'
@@ -1023,7 +999,7 @@ SELECT p.pg, p.os, p.name, p.pkg, p.ext,
        coalesce(o.count, 0) AS count
 FROM pgext.pkg p
 LEFT JOIN (SELECT b.pg, b.os, b.name, count(*) AS count,
-                  (array_agg(b.version ORDER BY b.ver::pgext.version USING OPERATOR (pgext.>)))[1] AS version
+                  (array_agg(b.version ORDER BY pgext.package_version_key(b.ver, r.type) DESC NULLS LAST))[1] AS version
            FROM pgext.bin b JOIN pgext.repository r ON r.id = b.repo
            WHERE r.org = 'pgdg'
            GROUP BY b.pg, b.os, b.name) o
@@ -1042,13 +1018,14 @@ SELECT p.pg, p.os, p.name, p.pkg, p.ext,
        coalesce(o.count, 0) AS count
 FROM pgext.pkg p
 LEFT JOIN (SELECT b.pg, b.os, b.name, count(*) AS count,
-                  (array_agg(b.version ORDER BY b.ver::pgext.version USING OPERATOR (pgext.>)))[1] AS version
+                  (array_agg(b.version ORDER BY pgext.package_version_key(b.ver, r.type) DESC NULLS LAST))[1] AS version
            FROM pgext.bin b JOIN pgext.repository r ON r.id = b.repo
            WHERE r.org = 'pigsty'
            GROUP BY b.pg, b.os, b.name) o
           ON o.pg = p.pg AND o.os = p.os AND o.name = p.name;
 
 COMMENT ON VIEW pgext.pkg_pigsty IS 'pgext.pkg as if only Pigsty repositories existed (PGDG removed)';
+-- END PGEXT VERSION VIEWS
 
 
 -----------------------------------

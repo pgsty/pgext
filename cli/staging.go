@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"regexp"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -19,7 +20,6 @@ import (
 )
 
 const (
-	recapStatusStatement                    = "UPDATE pgext.status SET recap_time = now();"
 	packagePipelineLockStatement            = "SELECT pg_advisory_lock(hashtext('pgext.package_catalog_pipeline'))"
 	packagePipelineUnlockStatement          = "SELECT pg_advisory_unlock(hashtext('pgext.package_catalog_pipeline'))"
 	packagePipelineTransactionLockStatement = "SELECT pg_advisory_xact_lock(hashtext('pgext.package_catalog_pipeline'))"
@@ -156,21 +156,11 @@ func (s *packageStaging) buildPkgWith(ctx context.Context, executor packageSQLEx
 		}
 	}
 
-	sqlBytes, err := db.ReadFile("reload.sql")
+	body, err := db.GetMatrixSQL()
 	if err != nil {
 		return 0, fmt.Errorf("read reload.sql: %w", err)
 	}
-	sqlContent := string(sqlBytes)
-	if !containsSQL(strings.TrimSpace(sqlContent)) {
-		return 0, fmt.Errorf("reload.sql contains no executable SQL")
-	}
-	if !strings.Contains(sqlContent, recapStatusStatement) {
-		return 0, fmt.Errorf("reload.sql recap timestamp statement changed; refusing non-atomic status update")
-	}
-
-	// Build only in run-scoped tables. The live status timestamp is updated in
-	// the same transaction that publishes the new catalog.
-	sqlContent, err = stagedReloadSQL(sqlContent, s.pkg, binTable)
+	sqlContent, err := stagedReloadSQL(body, s.pkg, binTable)
 	if err != nil {
 		return 0, err
 	}
@@ -188,28 +178,16 @@ func (s *packageStaging) buildPkgWith(ctx context.Context, executor packageSQLEx
 	return count, nil
 }
 
-func stagedReloadSQL(sqlContent, pkgTable, binTable string) (string, error) {
-	if !strings.Contains(sqlContent, "TRUNCATE pgext.pkg") ||
-		!strings.Contains(sqlContent, "INSERT INTO pgext.pkg") ||
-		!strings.Contains(sqlContent, "UPDATE pgext.pkg SET") {
-		return "", fmt.Errorf("reload.sql package table statements changed")
-	}
-	if !strings.Contains(sqlContent, recapStatusStatement) {
-		return "", fmt.Errorf("reload.sql recap timestamp statement changed")
-	}
+// The matrix body must never address a live package table or publish status
+// itself. Only the caller can opt into reading live bin for a standalone recap.
+var liveMatrixTable = regexp.MustCompile(`(?i)\bpgext"?\s*\.\s*"?(pkg|bin|status)\b`)
 
-	// UPDATE statements must retain the logical `pkg` relation name because
-	// correlated subqueries in reload.sql refer to pkg.pg/pkg.os/pkg.name.
-	// Preserve explicit aliases too, so those updates cannot target live pkg.
-	sqlContent = strings.ReplaceAll(sqlContent, "TRUNCATE pgext.pkg", "TRUNCATE "+pkgTable)
-	sqlContent = strings.ReplaceAll(sqlContent, "INSERT INTO pgext.pkg", "INSERT INTO "+pkgTable)
-	sqlContent = strings.ReplaceAll(sqlContent, "ANALYZE pgext.pkg", "ANALYZE "+pkgTable)
-	sqlContent = strings.ReplaceAll(sqlContent, "FROM pgext.pkg AS ", "FROM "+pkgTable+" AS ")
-	sqlContent = strings.ReplaceAll(sqlContent, "UPDATE pgext.pkg AS ", "UPDATE "+pkgTable+" AS ")
-	sqlContent = strings.ReplaceAll(sqlContent, "UPDATE pgext.pkg SET", "UPDATE "+pkgTable+" AS pkg SET")
-	sqlContent = strings.ReplaceAll(sqlContent, "pgext.bin", binTable)
-	sqlContent = strings.ReplaceAll(sqlContent, recapStatusStatement, "")
-	return sqlContent, nil
+func stagedReloadSQL(body, pkgTable, binTable string) (string, error) {
+	if !strings.Contains(body, ":pkg_table") || !strings.Contains(body, ":bin_table") ||
+		liveMatrixTable.MatchString(body) {
+		return "", fmt.Errorf("reload.sql must use matrix table parameters and leave publication to the caller")
+	}
+	return strings.NewReplacer(":pkg_table", pkgTable, ":bin_table", binTable).Replace(body), nil
 }
 
 // publish transactionally replaces the requested live table groups. The

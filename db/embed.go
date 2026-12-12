@@ -33,6 +33,41 @@ func GetSchema() (string, error) {
 	return string(data), nil
 }
 
+// BinaryVersionOrderSQL uses the matrix winner (p.org) to break native version
+// ties between mirrors. A newer build always takes priority over the supplier.
+const BinaryVersionOrderSQL = `pgext.package_version_key(b.ver, r.type) DESC NULLS LAST,
+    (r.org = p.org) DESC NULLS LAST, position('pgnf' in r.id) > 0, b.repo, b.file, b.href`
+
+// BinaryOrderSQL orders download rows identically in the CLI and HTTP API.
+const BinaryOrderSQL = `b.pg DESC, b.os, b.name, ` + BinaryVersionOrderSQL
+
+// GetVersionFunctions returns the same package comparators installed on a new database.
+func GetVersionFunctions() (string, error) {
+	s, err := GetSchema()
+	if err != nil {
+		return "", err
+	}
+	return extractSchemaBlock(s, "-- BEGIN PGEXT VERSION FUNCTIONS", "-- END PGEXT VERSION FUNCTIONS")
+}
+
+// GetVersionViews returns the two projections that depend on native package ordering.
+func GetVersionViews() (string, error) {
+	s, err := GetSchema()
+	if err != nil {
+		return "", err
+	}
+	return extractSchemaBlock(s, "-- BEGIN PGEXT VERSION VIEWS", "-- END PGEXT VERSION VIEWS")
+}
+
+// GetMatrixSQL extracts the same table-parameterized SQL that psql runs.
+func GetMatrixSQL() (string, error) {
+	data, err := ReadFile("reload.sql")
+	if err != nil {
+		return "", err
+	}
+	return extractSchemaBlock(string(data), "-- BEGIN PGEXT MATRIX", "-- END PGEXT MATRIX")
+}
+
 // GetUniverseSchema returns the independently executable universe DDL block.
 // It is used to add the universe catalog to databases created by older pgext
 // versions without maintaining a second copy of the table definition.
@@ -47,12 +82,12 @@ func GetUniverseSchema() (string, error) {
 func extractSchemaBlock(schema, begin, end string) (string, error) {
 	start := strings.Index(schema, begin)
 	if start < 0 {
-		return "", fmt.Errorf("embedded schema.sql is missing %q", begin)
+		return "", fmt.Errorf("embedded SQL is missing %q", begin)
 	}
 	start += len(begin)
 	endPos := strings.Index(schema[start:], end)
 	if endPos < 0 {
-		return "", fmt.Errorf("embedded schema.sql is missing %q", end)
+		return "", fmt.Errorf("embedded SQL is missing %q", end)
 	}
 
 	ddl := strings.TrimSpace(schema[start : start+endPos])

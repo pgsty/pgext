@@ -126,7 +126,7 @@ func loadCSVData(table string, data []byte) error {
 			return fmt.Errorf("compare Universe identities: %w", err)
 		}
 		if changed != "" {
-			return fmt.Errorf("Universe identity changed for %s: check the target and apply db/migrate-universe-ids-v1.9.1.sql before loading the snapshot", changed)
+			return fmt.Errorf("universe identity changed for %s: check the target and apply db/migrate-universe-ids-v1.9.1.sql before loading the snapshot", changed)
 		}
 	}
 	if err := updateStatusAfterLoad(ctx, tx, table); err != nil {

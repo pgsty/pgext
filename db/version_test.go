@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -35,18 +34,36 @@ func TestVersionCompareIntegration(t *testing.T) {
 	if _, err := tx.Exec(ctx, "CREATE SCHEMA "+namespace); err != nil {
 		t.Fatal(err)
 	}
-	schema, err := GetSchema()
+	functions, err := GetVersionFunctions()
 	if err != nil {
 		t.Fatal(err)
 	}
-	pattern := regexp.MustCompile(`(?s)CREATE OR REPLACE FUNCTION pgext\.version_(?:segment_)?compare\(v1 TEXT, v2 TEXT\).*?\$\$ LANGUAGE plpgsql IMMUTABLE STRICT PARALLEL SAFE;`)
-	functions := pattern.FindAllString(schema, -1)
-	if len(functions) != 2 {
-		t.Fatalf("expected two comparator functions, got %d", len(functions))
+	if _, err := tx.Exec(ctx, strings.ReplaceAll(functions, "pgext.", namespace+".")); err != nil {
+		t.Fatal(err)
 	}
-	for _, function := range functions {
-		if _, err := tx.Exec(ctx, strings.ReplaceAll(function, "pgext.", namespace+".")); err != nil {
-			t.Fatal(err)
+	for _, tc := range []struct {
+		fmt, a, b string
+		want      int
+	}{
+		{"rpm", "1.0", "1.0^git1", -1},
+		{"rpm", "1.0^git1", "1.0.1", -1},
+		{"rpm", "1.0^git1", "1.0a", -1},
+		{"rpm", "1.0+2-1", "1.0.1-1", 1},
+		{"rpm", "1:0.3-1", "0:0.4-1", 1},
+		{"rpm", "1.01", "1.1", 0},
+		{"deb", "1.0+2-1", "1.0.1-1", -1},
+		{"deb", "1.0~rc1-1", "1.0-1", -1},
+		{"deb", "1.0-0", "1.0", 0},
+		{"deb", "1.0a0", "1.0a", 0},
+		{"deb", "1.0+1", "1.0b", 1},
+		{"deb", "1:0.9-1", "1.0-1", 1},
+		{"deb", "1.0-1.pgdg12+10", "1.0-1.pgdg12+2", 1},
+		{"deb", "1.0-99999999999999999999", "1.0-9999999999999999999", 1},
+	} {
+		var got int
+		q := fmt.Sprintf("SELECT pg_catalog.btarraycmp(%[1]s.package_version_key($1,$3),%[1]s.package_version_key($2,$3))", namespace)
+		if err := tx.QueryRow(ctx, q, tc.a, tc.b, tc.fmt).Scan(&got); err != nil || got != tc.want {
+			t.Errorf("%s %s vs %s: got %d, want %d (%v)", tc.fmt, tc.a, tc.b, got, tc.want, err)
 		}
 	}
 	cases := []struct {
@@ -65,6 +82,8 @@ func TestVersionCompareIntegration(t *testing.T) {
 		{"1.2-1~beta", "1.2-1", -1},
 		{"1.0-a-2", "1.0-a-1", 1},
 		{"1.2.1-1", "1.2.1-1", 0},
+		{"1.0", "1.0^git", -1},
+		{"1.0^git", "1.0.1", -1},
 	}
 	for _, tc := range cases {
 		t.Run(tc.left+"_vs_"+tc.right, func(t *testing.T) {

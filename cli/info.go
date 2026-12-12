@@ -13,6 +13,8 @@ import (
 	"os"
 	"strings"
 
+	"pgext/db"
+
 	"github.com/jackc/pgx/v5"
 	"github.com/sirupsen/logrus"
 )
@@ -40,7 +42,7 @@ func ShowBin(name string, pgVer int, osFilter string, region string) error {
 	}
 
 	query := fmt.Sprintf(`
-		SELECT b.name, p.os, r.org, b.size, b.version, format('%%s/%%s', %s, b.href) AS url
+		SELECT b.name, p.os, r.org, coalesce(b.size,0), coalesce(b.ver,b.version,''), format('%%s/%%s', %s, b.href) AS url
 		FROM (`+namedTargetsSQL+`) p
 		JOIN pgext.bin b USING (pg, os, name)
 		JOIN pgext.repository r ON b.repo = r.id
@@ -56,7 +58,7 @@ func ShowBin(name string, pgVer int, osFilter string, region string) error {
 		query += fmt.Sprintf(" AND p.os LIKE $%d", len(args)+1)
 		args = append(args, "%"+osFilter+"%")
 	}
-	query += " ORDER BY p.pg DESC, p.os, b.ver::pgext.version DESC"
+	query += " ORDER BY " + db.BinaryOrderSQL
 
 	rows, err := QueryContext(ctx, query, args...)
 	if err != nil {

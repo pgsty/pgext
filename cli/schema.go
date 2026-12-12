@@ -35,9 +35,9 @@ func InitSchema(force bool) error {
 			return fmt.Errorf("failed to get embedded universe CSV: %w", err)
 		}
 
-		universeCreated, universeRows, err := ensureUniverse(ctx, universeDDL, universeCSV)
+		universeCreated, universeRows, err := ensureCatalogSchema(ctx, universeDDL, universeCSV)
 		if err != nil {
-			return fmt.Errorf("failed to ensure pgext.universe: %w", err)
+			return fmt.Errorf("failed to upgrade pgext schema: %w", err)
 		}
 		if !universeCreated {
 			logrus.Info("existing pgext.universe verified")
@@ -88,8 +88,8 @@ type csvLoadResult struct {
 	rows int64
 }
 
-// ensureUniverse adds the catalog to pre-Universe schemas and repairs existing identities.
-func ensureUniverse(ctx context.Context, ddl string, csv db.CSVFile) (bool, int64, error) {
+// ensureCatalogSchema adds Universe, repairs its sequence and upgrades package ordering.
+func ensureCatalogSchema(ctx context.Context, ddl string, csv db.CSVFile) (bool, int64, error) {
 	tx, err := Begin(ctx)
 	if err != nil {
 		return false, 0, err
@@ -112,6 +112,25 @@ func ensureUniverse(ctx context.Context, ddl string, csv db.CSVFile) (bool, int6
 	}
 	if err != nil {
 		return false, 0, err
+	}
+	// Upgrade the comparator and dependent views as one operation. Avoid
+	// repeated DDL (and view locks) on databases that already have the key.
+	var upgrade bool
+	if err := tx.QueryRow(ctx, `SELECT to_regprocedure('pgext.package_version_key(text,text)') IS NULL`).Scan(&upgrade); err != nil {
+		return false, 0, err
+	}
+	if upgrade {
+		functions, err := db.GetVersionFunctions()
+		if err != nil {
+			return false, 0, err
+		}
+		views, err := db.GetVersionViews()
+		if err != nil {
+			return false, 0, err
+		}
+		if _, err = tx.Exec(ctx, functions+views); err != nil {
+			return false, 0, fmt.Errorf("upgrade native package ordering: %w", err)
+		}
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return false, 0, err

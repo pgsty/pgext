@@ -688,7 +688,7 @@ func (a *api) filesSource(snap *Snapshot, e *Ext, scope detailScope, pg int, osF
 			JOIN `+relation+` p ON (p.pg,p.os,p.name) = (b.pg,b.os,b.name)
 			WHERE p.`+column+` = $1
 			  AND ($2 = 0 OR b.pg = $2) AND ($3 = '' OR b.os = $3)
-			ORDER BY b.pg DESC, b.os, b.name, b.ver::pgext.version USING OPERATOR (pgext.>), b.repo, b.file
+			ORDER BY `+db.BinaryOrderSQL+`
 			LIMIT 5000`, value, pg, osFilter)
 		if err != nil {
 			return nil, err

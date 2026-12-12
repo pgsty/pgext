@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"pgext/db"
+
 	"github.com/jackc/pgx/v5"
 )
 
@@ -44,14 +46,20 @@ func TestPackageCatalogTransactionsUseReadCommitted(t *testing.T) {
 }
 
 func TestStagedReloadSQLPreservesPkgAlias(t *testing.T) {
-	source := `
-TRUNCATE pgext.pkg;
-INSERT INTO pgext.pkg (pg) SELECT 17;
-UPDATE pgext.pkg SET count = (SELECT count(*) FROM pgext.bin b WHERE b.pg = pkg.pg);
-ANALYZE pgext.pkg;
-SELECT s.ext FROM pgext.pkg AS s;
-UPDATE pgext.status SET recap_time = now();`
-
+	source, err := db.GetMatrixSQL()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, invalid := range []string{
+		"UPDATE pgext.pkg SET hide = true",
+		`update "pgext"."pkg" set hide = true`,
+		"UPDATE pgext.status SET recap_time = now()",
+		"TRUNCATE PGEXT.BIN",
+	} {
+		if _, err := stagedReloadSQL(source+invalid, "stage_pkg", "stage_bin"); err == nil {
+			t.Fatalf("accepted direct live reference: %s", invalid)
+		}
+	}
 	got, err := stagedReloadSQL(source, `"pgext"."stage_pkg"`, `"pgext"."stage_bin"`)
 	if err != nil {
 		t.Fatalf("stagedReloadSQL: %v", err)
@@ -59,17 +67,15 @@ UPDATE pgext.status SET recap_time = now();`
 	for _, want := range []string{
 		`TRUNCATE "pgext"."stage_pkg"`,
 		`INSERT INTO "pgext"."stage_pkg"`,
-		`UPDATE "pgext"."stage_pkg" AS pkg SET`,
+		`UPDATE "pgext"."stage_pkg" SET`,
 		`FROM "pgext"."stage_bin" b`,
-		`ANALYZE "pgext"."stage_pkg"`,
-		`FROM "pgext"."stage_pkg" AS s`,
-		`b.pg = pkg.pg`,
+		`LEFT JOIN "pgext"."stage_bin" b`,
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("staged SQL missing %q:\n%s", want, got)
 		}
 	}
-	if strings.Contains(got, recapStatusStatement) {
+	if liveMatrixTable.MatchString(got) || strings.Contains(got, ":pkg_table") || strings.Contains(got, ":bin_table") {
 		t.Fatalf("staged SQL updates live recap timestamp:\n%s", got)
 	}
 }

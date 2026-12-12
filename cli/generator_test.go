@@ -20,6 +20,7 @@ func TestCleanVersion(t *testing.T) {
 		// Epoch prefix handling
 		{"1:2.0.12-3.el8", "2.0.12"},
 		{"2:1.2.3", "1.2.3"},
+		{"101:1.2.3-1", "1.2.3"},
 
 		// Various delimiters
 		{"1.0.0-beta", "1.0.0"},

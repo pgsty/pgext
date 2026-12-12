@@ -46,7 +46,7 @@ type BinaryPackage struct {
 //   - "1:2.0.12-3.el8" -> "2.0.12"
 func cleanVersion(ver string) string {
 	// Remove epoch prefix (e.g., "1:2.0.12" → "2.0.12")
-	if idx := strings.Index(ver, ":"); idx > 0 && idx <= 2 {
+	if idx := strings.Index(ver, ":"); idx > 0 && strings.Trim(ver[:idx], "0123456789") == "" {
 		ver = ver[idx+1:]
 	}
 
@@ -168,13 +168,15 @@ func (g *BinGenerator) processVersion(pg int) (int, int, []RunFailure, error) {
 func (g *BinGenerator) collectDNF(pg int) ([]BinaryPackage, error) {
 	query := fmt.Sprintf(`
 		SELECT r.os, d.name, d.repo,
-		       d.version || COALESCE('-' || d.release, ''),
+		       COALESCE(NULLIF(NULLIF(d.epoch, ''), '0') || ':', '') || d.version || COALESCE('-' || d.release, ''),
 		       d.location_href, d.pkg_id,
 		       d.size_package, d.size_installed
 		FROM %s d
 		JOIN pgext.repository r ON d.repo = r.id
 		JOIN pgext.active_os o ON o.os = r.os
-		WHERE d.name LIKE '%%_%d%%'
+		-- Native names use _19, -19, postgresql19, pg19 or libpgfeutils19.
+		-- A package's own digits (e.g. pgaudit17_15) are not an ABI.
+		WHERE d.name ~ '(_|-|postgresql|pg|libpgfeutils)%d([^0-9]|$)'
 		  AND d.name NOT LIKE '%%-llvmjit%%'
 		  AND d.name NOT LIKE '%%-devel%%'
 	`, g.dnfTable, pg)
@@ -217,7 +219,7 @@ func (g *BinGenerator) collectAPT(pg int) ([]BinaryPackage, error) {
 		FROM %s a
 		JOIN pgext.repository r ON a.repo = r.id
 		JOIN pgext.active_os o ON o.os = r.os
-		WHERE (a.package LIKE '%%-%d%%' OR a.package = 'pgagent')
+		WHERE (a.package ~ '-%d([^0-9]|$)' OR a.package = 'pgagent')
 		  AND a.package NOT LIKE '%%-dbgsym%%'
 	`, g.aptTable, pg)
 
@@ -376,19 +378,4 @@ func RecapMatrixContext(ctx context.Context) error {
 	}
 	logrus.Infof("recap completed: %d package records in pgext.pkg", pkgCount)
 	return nil
-}
-
-// containsSQL checks if the content has actual SQL statements (not just comments).
-func containsSQL(content string) bool {
-	lines := strings.Split(content, "\n")
-	for _, line := range lines {
-		trimmed := strings.TrimSpace(line)
-		// Skip empty lines and comment lines
-		if trimmed == "" || strings.HasPrefix(trimmed, "--") {
-			continue
-		}
-		// Found a non-comment line
-		return true
-	}
-	return false
 }

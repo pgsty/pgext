@@ -277,6 +277,13 @@ func verifyUniverseSchema(ctx context.Context, pool *pgxpool.Pool) error {
 	if missing != "" {
 		return fmt.Errorf("pgext.universe uses an incompatible schema (missing: %s); load the current db/schema.sql before starting pgext serve", missing)
 	}
+	var hasVersionKey bool
+	if err := pool.QueryRow(ctx, "SELECT to_regprocedure('pgext.package_version_key(text,text)') IS NOT NULL").Scan(&hasVersionKey); err != nil {
+		return fmt.Errorf("check package version functions: %w", err)
+	}
+	if !hasVersionKey {
+		return fmt.Errorf("package version functions missing: run pgext schema and pgext parse before starting pgext serve")
+	}
 	return nil
 }
 

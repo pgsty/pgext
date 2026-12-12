@@ -16,6 +16,8 @@ pgext serve --site-url https://staging.example  # canonical/hreflang/sitemap 使
 启动后可用 `GET /api/v1/ext/pg_ngt/doc?lang=zh` 验证中文正文。
 已有 v1.9.2 数据库的实例请按[升级步骤](../releases/v1.10.0.md#upgrade-a-standalone-v192-database)更新。
 
+从 v1.10.0 升级时，请在启动新版服务前用新版 CLI 依次执行 `pgext schema` 和 `pgext parse`，详见[升级步骤](../README.md#upgrade-package-ordering-from-v1100)。
+
 首页统计来自当前数据库快照；可用 `GET /api/v1/meta` 查看计数，
 `GET /api/v1/bootstrap` 为前端提供同一组数据。
 
@@ -121,7 +123,7 @@ HTML 外壳 `web/index.html`（Go `html/template`）按 URL 填好 `<head>`（`s
 | `GET /api/v1/ext/{name}` | 单个扩展完整记录（规范 `universe` 字段 + 同包家族摘要 `family`） |
 | `GET /api/v1/ext/{name}/matrix` | 成员在各 PG × OS 下的可用性，按系统类型使用该扩展的 `rpm_pg` 或 `deb_pg`，返回 state/org/version/count |
 | `GET /api/v1/matrix` | 全局构建矩阵（`matrix-row.v2`）：`p/e/c` 每格一个状态字节（`G/P/M/N`），`v/i` 为行级版本字典与 base36 索引（gzip 后约 7 KiB，内存按快照缓存；前端以单张 canvas 一次绘制，/pg/{n} 与 /os/{target} 复用同一载荷切片渲染）。`?repo=pgdg\|pigsty` 返回单仓库 what-if 视图（与 `pgext.pkg_pgdg`/`pkg_pigsty` 视图同一逻辑）：行恰为该仓库实际交付的扩展包，AVAIL 格携带其自有最新版本（单一状态字母），其余现实有效槽位降级为 `M`，`stats.global` 附带现实矩阵的包数与可用槽位数供前端陈述缺口 |
-| `GET /api/v1/ext/{name}/files` | 按成员、PG 和 OS 匹配的二进制文件（`pgext.bin` ⋈ `repository`，含下载 URL 与 SHA256），可选 `?pg= &os=`；同名同目标按原始 `ver` 经 `pgext.version` 比较器降序排列，保留 epoch、预发布及发行修订信息 |
+| `GET /api/v1/ext/{name}/files` | 按成员、PG 和 OS 匹配的二进制文件（`pgext.bin` ⋈ `repository`，含下载 URL 与 SHA256），可选 `?pg= &os=`；同名同目标按原始 `ver` 经 `pgext.package_version_key` 按包格式降序排列，保留 epoch、预发布及发行修订信息 |
 | `GET /api/v1/ext/{name}/doc` | 用法文档 markdown（`pgext.doc`），`?lang=en\|zh` |
 | `GET /api/v1/ext/{name}/changelog` | 所属软件包的发布历史（`pgext.changelog`，由 RPM/DEB 发布说明经 `bin/changelog.py` 蒸馏）：`{pkg, ds, old, new, note_en, note_zh}` 按日期降序、包名升序排列；内核条目包括该成员所支持大版本的原生包名；库中无该表时返回空列表 |
 | `GET/POST /api/v1/ext/{name}/visit` | 页面访问计数：POST 自增并返回 `{visits, downloads}`，GET 只读。计数持久化于 `pgext.counter`：内存中累积增量，每分钟以累加式 UPDATE（`visit = visit + Δ`）落库后回读全局值，因此多进程共用一表不冲突；表不存在时退化为内存计数并在每次落盘周期重试。旧 `--visits-file` JSON 文件首次启动时一次性导入并改名 |

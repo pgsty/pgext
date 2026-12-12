@@ -190,6 +190,15 @@ const matrixGlobalQuery = `
 // ($1) existed — the SQL twin of pgext.pkg_pgdg / pkg_pigsty.
 func matrixRepoQuery(letter string) string {
 	return `
+		WITH binaries AS MATERIALIZED (
+			SELECT b.pg, b.os, b.name, b.ver, b.version, r.type
+			FROM pgext.bin b JOIN pgext.repository r ON r.id = b.repo
+			WHERE r.org = $1
+		), versions AS MATERIALIZED (
+			-- The same EVR can occur on many PG/OS targets. Compute its key once.
+			SELECT ver, type, pgext.package_version_key(ver, type) AS sort_key
+			FROM (SELECT DISTINCT ver, type FROM binaries) raw
+		)
 		SELECT p.pkg, e.name,
 		       jsonb_object_agg(` + matrixCellAggKey + `,
 		           CASE WHEN o.count > 0 THEN coalesce(o.version, '') || '@` + letter + `'
@@ -198,9 +207,8 @@ func matrixRepoQuery(letter string) string {
 		           END) AS cells
 		FROM pgext.pkg p` + matrixLeadJoin + `
 		LEFT JOIN (SELECT b.pg, b.os, b.name, count(*) AS count,
-		                  (array_agg(b.version ORDER BY b.ver::pgext.version USING OPERATOR (pgext.>)))[1] AS version
-		           FROM pgext.bin b JOIN pgext.repository r ON r.id = b.repo
-		           WHERE r.org = $1
+		                  (array_agg(b.version ORDER BY v.sort_key DESC NULLS LAST))[1] AS version
+		           FROM binaries b LEFT JOIN versions v USING (ver, type)
 		           GROUP BY b.pg, b.os, b.name) o
 		       ON o.pg = p.pg AND o.os = p.os AND o.name = p.name
 		GROUP BY e.id, p.pkg, e.name

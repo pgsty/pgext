@@ -5,10 +5,13 @@ import (
 	"database/sql"
 	"fmt"
 	"os"
+	"os/exec"
 	"reflect"
 	"strings"
 	"testing"
 	"time"
+
+	"pgext/db"
 )
 
 // TestPackageStagingIntegration validates CREATE LIKE column parity, INSERT
@@ -50,8 +53,8 @@ func TestPackageStagingIntegration(t *testing.T) {
 		}
 	}
 
-	// Use a catalog package so the org/version UPDATE actually matches a row.
-	// A live sentinel also detects an UPDATE that escaped the staging rewrite.
+	// Use a catalog package so the version selection matches a row.
+	// A live sentinel also detects writes outside the staging table.
 	fixture := selectRecapFixture(t, ctx)
 	if _, err := ExecSQLContext(ctx, fmt.Sprintf(`
 		INSERT INTO %s (pg, os, name, repo, ver, version)
@@ -593,6 +596,36 @@ func TestStandaloneRecapBuildsAfterCatalogLockIntegration(t *testing.T) {
 	assertPkgVersion(t, ctx, fixture, "2.0.0")
 }
 
+func TestStandaloneReloadRollbackIntegration(t *testing.T) {
+	setupDisposableIntegrationDB(t)
+	ctx := context.Background()
+	seedStagingIntegrationRows(t, ctx)
+	fixture := selectRecapFixture(t, ctx)
+	if _, err := ExecSQLContext(ctx, `INSERT INTO pgext.pkg(pg, os, pkg, version)
+		VALUES ($1, $2, $3, 'sentinel')`, fixture.pg, fixture.os, fixture.pkg); err != nil {
+		t.Fatal(err)
+	}
+	// Use ordinary psql autocommit, without depending on -1 or ON_ERROR_STOP.
+	// First force a failure after TRUNCATE, then simulate an unupgraded database.
+	for _, tc := range []struct{ stmt, want string }{
+		{"UPDATE pgext.pg SET active=false", "empty package matrix"},
+		{"DROP FUNCTION pgext.package_version_key(text, text) CASCADE", "pgext schema"},
+	} {
+		if _, err := ExecSQLContext(ctx, tc.stmt); err != nil {
+			t.Fatal(err)
+		}
+		cmd := exec.CommandContext(ctx, "psql", "-X", "-d", os.Getenv("PGEXT_TEST_PGURL"), "-f", "../db/reload.sql")
+		if out, err := cmd.CombinedOutput(); err == nil || !strings.Contains(string(out), tc.want) {
+			t.Fatalf("expected %q, got %v: %s", tc.want, err, out)
+		}
+		assertPkgVersion(t, ctx, fixture, "sentinel")
+		var unchanged bool
+		if err := QueryRowContext(ctx, "SELECT recap_time IS NULL FROM pgext.status WHERE id=0").Scan(&unchanged); err != nil || !unchanged {
+			t.Fatalf("failed reload advanced recap_time: %v", err)
+		}
+	}
+}
+
 func TestRecapMirroredPackageSupplierIntegration(t *testing.T) {
 	setupDisposableIntegrationDB(t)
 	ctx := context.Background()
@@ -605,7 +638,10 @@ func TestRecapMirroredPackageSupplierIntegration(t *testing.T) {
 		(18, 'u24.x86_64', 'postgresql-18-multicorn', 'u24.x86_64.pgdg', '3.2-1', '3.2'),
 		(18, 'u24.x86_64', 'postgresql-18-multicorn', 'u24.x86_64.pigsty', '3.2-1', '3.2'),
 		(17, 'el9.x86_64', 'multicorn2_17', 'el9.x86_64.pgdg17', '3.2-1', '3.2'),
-		(17, 'el9.x86_64', 'multicorn2_17', 'el9.x86_64.pigsty', '3.2-2', '3.2')`); err != nil {
+		(17, 'el9.x86_64', 'multicorn2_17', 'el9.x86_64.pigsty', '3.2-2', '3.2'),
+		(17, 'el9.x86_64', 'timescaledb-tsl_17', 'el9.x86_64.pgnf17', '2.0-1', '2.0'),
+		(17, 'el9.x86_64', 'pgvector_17', 'el9.x86_64.pgnf17', '0.8-1', '0.8'),
+		(19, 'el8.x86_64', 'pgvector_19', 'el8.x86_64.pigsty', '0.8-1', '0.8')`); err != nil {
 		t.Fatal(err)
 	}
 	if err := RecapMatrixContext(ctx); err != nil {
@@ -621,6 +657,34 @@ func TestRecapMirroredPackageSupplierIntegration(t *testing.T) {
 			WHERE pg = $1 AND os = $2 AND pkg = 'multicorn' AND state = 'AVAIL' AND count = 2`,
 			tc.pg, tc.os).Scan(&org); err != nil || org != tc.want {
 			t.Errorf("PG%d %s supplier = %q, want %q (err %v)", tc.pg, tc.os, org, tc.want, err)
+		}
+		err := QueryRowContext(ctx, `SELECT r.org FROM (`+namedTargetsSQL+`) p
+			JOIN pgext.bin b USING (pg, os, name) JOIN pgext.repository r ON r.id=b.repo
+			WHERE p.pg=$2 AND p.os=$3 ORDER BY `+db.BinaryOrderSQL+` LIMIT 1`,
+			"multicorn", tc.pg, tc.os).Scan(&org)
+		if err != nil || org != tc.want {
+			t.Errorf("PG%d %s first download = %q, want %q (%v)", tc.pg, tc.os, org, tc.want, err)
+		}
+	}
+	// PGNF normally hides a package, except TimescaleDB. An actual build
+	// overrides the EL8/PG19 N/A default for its own package only.
+	for _, tc := range []struct {
+		pg             int
+		os, pkg, state string
+		hide           bool
+	}{
+		{17, "el9.x86_64", "timescaledb", "AVAIL", false},
+		{17, "el9.x86_64", "pgvector", "AVAIL", true},
+		{19, "el8.x86_64", "pgvector", "AVAIL", false},
+		{19, "el8.x86_64", "timescaledb", "N/A", false},
+		{17, "el9.x86_64", "age", "MISS", false},
+	} {
+		var state string
+		var hide bool
+		err := QueryRowContext(ctx, "SELECT state, hide FROM pgext.pkg WHERE pg=$1 AND os=$2 AND pkg=$3",
+			tc.pg, tc.os, tc.pkg).Scan(&state, &hide)
+		if err != nil || state != tc.state || hide != tc.hide {
+			t.Errorf("%+v: got state=%s hide=%t (%v)", tc, state, hide, err)
 		}
 	}
 }

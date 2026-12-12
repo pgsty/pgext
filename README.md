@@ -207,6 +207,27 @@ English usage guide. For an existing v1.9.2 database, follow the
 pgext serve --db 'postgresql://postgres@%2Ftmp:5432/data' --listen :8080
 ```
 
+## Upgrade package ordering from v1.10.0
+
+Back up the standalone catalog and verify `PGURL` before upgrading. Run the
+new binary as the schema owner before starting the new web service.
+
+```bash
+: "${PGURL:?Set PGURL to the standalone database}"
+psql "$PGURL" -X -c 'SELECT current_database(), current_user' &&
+  pgext schema -d "$PGURL" &&
+  pgext parse -d "$PGURL"
+```
+
+`pgext schema` installs the native RPM and Debian version functions and
+refreshes the two repository views in place. Omit `--force` to preserve data.
+`pgext parse` rebuilds the binary and availability tables with RPM epochs
+from the repository cache. If the cache is missing or incomplete, use
+`pgext reload` to fetch it first. A standalone `recap` cannot recover lost
+epochs. By default, parsing stops if a previously populated active repository
+loses its cached index or returns no entries. Use `--best-effort` only when
+you intend to publish a partial catalog.
+
 ## Commands
 
 ```text

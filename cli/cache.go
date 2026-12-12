@@ -203,10 +203,7 @@ func LoadBinaries(ctx context.Context, extName string) ([]*Binary, error) {
 		     JOIN pgext.repository r ON b.repo = r.id
 		     JOIN pgext.os o ON p.os = o.os
 		WHERE p.ext = $1
-		ORDER BY b.pg DESC, o.os_major, o.os_arch DESC,
-		         b.ver::pgext.VERSION USING OPERATOR (pgext.>),
-		         r.org DESC, b.file DESC, b.repo DESC, b.href DESC
-	`, extName)
+		ORDER BY b.pg DESC, o.os_major, o.os_arch DESC, `+db.BinaryVersionOrderSQL, extName)
 	if err != nil {
 		return nil, err
 	}

@@ -139,7 +139,7 @@ func TestPackageStateIsTriState(t *testing.T) {
 		}
 	}
 	baseline := strings.Index(reloadSQL, "END::pgext.pkg_state AS state")
-	available := strings.Index(reloadSQL, "SET state = 'AVAIL' WHERE count > 0")
+	available := strings.Index(reloadSQL, "CASE WHEN b.name IS NULL THEN s.state ELSE 'AVAIL' END")
 	if baseline < 0 || available < 0 || baseline >= available {
 		t.Fatal("package recap must establish the N/A baseline before real packages override it to AVAIL")
 	}
