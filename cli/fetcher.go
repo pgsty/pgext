@@ -47,11 +47,12 @@ type FetchResult struct {
 
 // FetchOptions contains options for fetch operation.
 type FetchOptions struct {
-	Force      bool   // Force re-download all repos
-	Region     string // Region for mirror selection (default|china)
-	Parallel   int    // Number of parallel workers
-	Retry      int    // Number of retry attempts
-	BestEffort bool   // Allow a partial result when at least one repository succeeds
+	Timeout    time.Duration // Per HTTP request including the response body. Zero leaves it unbounded.
+	Force      bool          // Force re-download all repos
+	Region     string        // Region for mirror selection (default|china)
+	Parallel   int           // Number of parallel workers
+	Retry      int           // Number of retry attempts
+	BestEffort bool          // Allow a partial result when at least one repository succeeds
 }
 
 // Fetcher handles repository metadata fetching.
@@ -80,6 +81,7 @@ func NewFetcher(opts FetchOptions) *Fetcher {
 
 	return &Fetcher{
 		httpClient: &http.Client{
+			Timeout: opts.Timeout,
 			Transport: &http.Transport{
 				Proxy:               http.ProxyFromEnvironment,
 				MaxIdleConns:        100,
@@ -232,7 +234,7 @@ func (f *Fetcher) loadRepositories(ctx context.Context) ([]*RepoMetadata, error)
 		fallbackColumn = "r.default_meta"
 	}
 
-	query := fmt.Sprintf(`SELECT r.id,r.type,%s as url,COALESCE(%s, '') as mirror_url,d.etag,d.last_modified,d.size,d.extra,encode(sha256(d.data), 'hex')
+	query := fmt.Sprintf(`SELECT r.id,r.type,%s as url,COALESCE(%s, '') as mirror_url,d.etag,d.last_modified,octet_length(d.data),d.extra,encode(sha256(d.data), 'hex')
 		FROM pgext.repository r LEFT JOIN pgext.repo_data d ON r.id = d.id
 		WHERE %s IS NOT NULL AND `+activeRepositoryPredicate+` ORDER BY r.id `, urlColumn, fallbackColumn, urlColumn)
 
@@ -363,13 +365,22 @@ func (r *RepoMetadata) metadataURLs() []string {
 
 // fetchDEB fetches DEB repository metadata using conditional HTTP GET (304 Not Modified).
 func (f *Fetcher) fetchDEB(ctx context.Context, repo *RepoMetadata) *FetchResult {
-	resp, err := f.download(ctx, repo.MetadataURL, repo)
+	// Validators are useful only when there is a body that a 304 can reuse.
+	var cached *RepoMetadata
+	if !f.force && repo.CachedSize.Valid && repo.CachedSize.Int64 > 0 &&
+		((repo.CachedETag.Valid && repo.CachedETag.String != "") || repo.CachedTime.Valid) {
+		cached = repo
+	}
+	resp, err := f.download(ctx, repo.MetadataURL, cached)
 	if err != nil {
 		return &FetchResult{Repository: repo, Error: err}
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode == http.StatusNotModified {
+		if cached == nil {
+			return &FetchResult{Repository: repo, Error: fmt.Errorf("APT HTTP 304 without a reusable cache")}
+		}
 		return &FetchResult{Repository: repo, Updated: false}
 	}
 
@@ -378,6 +389,9 @@ func (f *Fetcher) fetchDEB(ctx context.Context, repo *RepoMetadata) *FetchResult
 		return &FetchResult{Repository: repo, Error: fmt.Errorf("read response: %w", err)}
 	}
 
+	if len(data) == 0 {
+		return &FetchResult{Repository: repo, Error: fmt.Errorf("empty APT index")}
+	}
 	etag := normalizeETag(resp.Header.Get("ETag"))
 	lastMod, _ := http.ParseTime(resp.Header.Get("Last-Modified"))
 	return &FetchResult{Repository: repo, Data: data, ETag: etag, LastMod: lastMod, Updated: true}

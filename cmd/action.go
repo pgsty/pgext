@@ -8,13 +8,17 @@ import (
 	"fmt"
 	"pgext/cli"
 	"strings"
+	"time"
 
 	"github.com/sirupsen/logrus"
 	"github.com/spf13/cobra"
 )
 
+var fetchTimeout time.Duration
+
 func runFetchAndParse(ctx context.Context, forceFetch, bestEffort bool) error {
 	fetcher := cli.NewFetcher(cli.FetchOptions{
+		Timeout:    fetchTimeout,
 		Force:      forceFetch,
 		Region:     region,
 		Parallel:   workers,
@@ -153,6 +157,7 @@ Use --force to ignore cache and re-download all repositories.`,
 	PreRunE: initDatabase,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		fetcher := cli.NewFetcher(cli.FetchOptions{
+			Timeout:    fetchTimeout,
 			Force:      force,
 			Region:     region,
 			Parallel:   workers,
@@ -288,6 +293,10 @@ to local paths:
 }
 
 func init() {
+	for _, command := range []*cobra.Command{initCmd, reloadCmd, fetchCmd} {
+		command.Flags().DurationVar(&fetchTimeout, "fetch-timeout", 0, "time limit per HTTP request, including download (e.g. 5m, 0 for unlimited)")
+	}
+
 	// reload command flags
 	reloadCmd.Flags().BoolVarP(&force, "force", "f", false, "force re-fetch all repositories")
 	reloadCmd.Flags().StringVarP(&region, "region", "r", "", "region: default or china/mirror")
