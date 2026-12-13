@@ -2,15 +2,16 @@
 
 Sources:
 
-- [Aiven Extras README at the reviewed commit](https://github.com/aiven/aiven-extras/blob/ed2a4a676034b1ca3edb767d5805c482262d3f9b/README.md)
-- [Control template at the reviewed commit](https://github.com/aiven/aiven-extras/blob/ed2a4a676034b1ca3edb767d5805c482262d3f9b/aiven_extras.control.in)
-- [Build version at the reviewed commit](https://github.com/aiven/aiven-extras/blob/ed2a4a676034b1ca3edb767d5805c482262d3f9b/Makefile)
+- [Aiven Extras README for 1.1.22](https://github.com/aiven/aiven-extras/blob/1.1.22/README.md)
+- [Control template for 1.1.22](https://github.com/aiven/aiven-extras/blob/1.1.22/aiven_extras.control.in)
+- [Build version for 1.1.22](https://github.com/aiven/aiven-extras/blob/1.1.22/Makefile)
+- [Installation SQL and default privileges](https://github.com/aiven/aiven-extras/blob/1.1.22/sql/aiven_extras.sql)
 
 `aiven_extras` is an Aiven-maintained collection of narrowly scoped wrappers for operations that normally require elevated PostgreSQL privileges. After a privileged operator installs it, eligible non-superusers can administer selected logical-replication objects, configure session-local `auto_explain`, adjust selected pgaudit settings, and run controlled dblink operations. It installs into the fixed `aiven_extras` schema and does not grant general superuser access.
 
 ### Logical Replication Workflow
 
-The calling role still needs `REPLICATION`. Use schema-qualified table names and restrict execution privileges on the wrappers to the operational roles that need them.
+Installation requires the server-side `dblink` library. Use a role with `REPLICATION` for the replication connection to the publisher. Qualify table names with their schemas and restrict wrapper grants to the roles that need them.
 
 ```sql
 CREATE EXTENSION aiven_extras;
@@ -38,7 +39,7 @@ Other exposed helpers include `claim_public_schema_ownership`, `dblink_record_ex
 
 ### Operational Notes
 
-- The current reviewed Makefile identifies version `1.1.20`, matching the catalog. Pin the provider package or source commit whose behavior you tested.
-- Publication and subscription wrappers are privileged interfaces, not a privilege bypass. Audit their grants and revoke `PUBLIC` execution where the deployment's role model requires it.
+- On a fresh install of `1.1.22` on PostgreSQL 15–18, `PUBLIC` has schema `USAGE` but cannot execute any `SECURITY DEFINER` function, including `auto_explain_load` and `pg_list_all_subscriptions`. Grant execution per function as needed.
+- On PostgreSQL 15 this restriction also covers the wrappers for creating, enabling and disabling subscriptions. On PostgreSQL 16–18 those three wrappers are executable by default and run as `SECURITY INVOKER`, so the caller needs the underlying privileges. Prefer native `CREATE SUBSCRIPTION`.
 - Subscription connection strings can contain credentials. Keep them out of logs, query history, and error-reporting pipelines, and prefer provider-supported secret handling.
 - Enabling plan analysis can add execution overhead and expose query text or values in logs. Use `auto_explain` selectively, especially with analysis enabled.

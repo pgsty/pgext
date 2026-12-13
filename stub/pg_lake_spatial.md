@@ -2,22 +2,23 @@
 
 Sources:
 
-- [3.7.0 pg_lake_spatial.control](https://github.com/Snowflake-Labs/pg_lake/blob/v3.7.0/pg_lake_spatial/pg_lake_spatial.control)
-- [3.7.0 v3.7.0](https://github.com/Snowflake-Labs/pg_lake/releases/tag/v3.7.0)
-
-- [Official spatial documentation](https://github.com/Snowflake-Labs/pg_lake/blob/v3.6.0/docs/spatial.md)
-- [Official control file](https://github.com/Snowflake-Labs/pg_lake/blob/v3.6.0/pg_lake_spatial/pg_lake_spatial.control)
-
-- [Upstream 3.6.0](https://github.com/Snowflake-Labs/pg_lake/releases/tag/v3.6.0)
-- [3.5 to 3.6 SQL](https://github.com/Snowflake-Labs/pg_lake/blob/v3.6.0/pg_lake_spatial/pg_lake_spatial--3.5--3.6.sql)
+- [pg_lake_spatial.control](https://github.com/Snowflake-Labs/pg_lake/blob/v3.7.4/pg_lake_spatial/pg_lake_spatial.control)
+- [docs/spatial.md](https://github.com/Snowflake-Labs/pg_lake/blob/v3.7.4/docs/spatial.md)
+- [pgduck_server](https://github.com/Snowflake-Labs/pg_lake/blob/v3.7.4/pgduck_server/README.md)
 
 `pg_lake_spatial` connects `pg_lake` analytics tables to PostGIS geometry and DuckDB spatial/GDAL readers. It can infer schemas from spatial files, query remote GeoParquet or GeoJSON directly, and load supported files into regular analytics tables. It requires both `pg_lake` and `postgis`.
+
+For PostgreSQL 16–19, release 3.7.4 packages the spatial module separately as `pg_lake_spatial_N` (RPM) or `postgresql-N-pg-lake-spatial` (DEB). Replace N with the PostgreSQL major. It depends on the same upstream version of the main package and on PostGIS. The SQL version is 3.7.
+
+Add `pg_extension_base` to `shared_preload_libraries` and restart PostgreSQL. Start the matching `pgduck_server`. For offline operation, populate the server’s extension cache with `spatial.duckdb_extension` for its DuckDB version and platform. The spatial subpackage does not bundle this plugin.
 
 ### Core Workflow
 
 Create the dependency chain, then define a foreign table whose columns are inferred from a remote file:
 
 ```sql
+CREATE EXTENSION IF NOT EXISTS pg_extension_updater CASCADE;
+CREATE EXTENSION IF NOT EXISTS pg_lake CASCADE;
 CREATE EXTENSION pg_lake_spatial CASCADE;
 
 CREATE FOREIGN TABLE world ()
@@ -40,11 +41,3 @@ The extension covers GeoParquet, GeoJSON/GeoJSONSeq, WKB/WKT, and formats readab
 GeoParquet support currently expects WKB geometry. GDAL assets may be downloaded and cached, so remote access needs working network/object-store credentials and predictable cache storage. Writing through GDAL is not supported. Analytics tables can report SRID `0`; clients such as QGIS may need an explicit SRID assignment.
 
 Spatial pushdown is incomplete. A fallback to PostGIS is correct but can add transfer and execution overhead, and joins between unlike table types can be less efficient. Verify plans and results for every important function, keep both dependencies at compatible versions, and benchmark with representative file sizes and coordinate systems.
-
-### Upstream 3.6.0
-
-Upstream 3.6.0 adds PostgreSQL 19 support and uses DuckDB 1.5.6. Deploy matching libraries and `pgduck_server`, keep `pg_extension_base` preloaded, restart loaded processes and apply the supplied SQL updates to version 3.6. This component's 3.5-to-3.6 SQL migration is empty; the matching runtime and its dependencies still need the coordinated release upgrade.
-
-### Upstream 3.7.0
-
-The current reviewed release is 3.7.0 and this component's control version is 3.7. Earlier version sections describe historical behavior and package examples. Upgrade the complete family with matching libraries and `pgduck_server`, restart processes holding old code, and apply the supplied extension updates to SQL version 3.7. This does not establish package availability.

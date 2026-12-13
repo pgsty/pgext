@@ -2,12 +2,12 @@
 
 来源：
 
-- [README.md](https://github.com/pgexperts/pgx-bm25/blob/e0e1820586a53b1683c616f16ee0e64efcebdfff/README.md)
-- [bm25_native--1.0.sql](https://github.com/pgexperts/pgx-bm25/blob/e0e1820586a53b1683c616f16ee0e64efcebdfff/bm25_native--1.0.sql)
-- [Makefile](https://github.com/pgexperts/pgx-bm25/blob/e0e1820586a53b1683c616f16ee0e64efcebdfff/Makefile)
-- [bm25_native.control](https://github.com/pgexperts/pgx-bm25/blob/e0e1820586a53b1683c616f16ee0e64efcebdfff/bm25_native.control)
+- [README.md](https://github.com/pgexperts/pgx-bm25/blob/v1.0.1/README.md)
+- [bm25_native--1.0.sql](https://github.com/pgexperts/pgx-bm25/blob/v1.0.1/bm25_native--1.0.sql)
+- [Makefile](https://github.com/pgexperts/pgx-bm25/blob/v1.0.1/Makefile)
+- [bm25_native.control](https://github.com/pgexperts/pgx-bm25/blob/v1.0.1/bm25_native.control)
 
-`bm25_native` 提供原生全文检索索引和 BM25 排序，索引存储在 PostgreSQL 索引页中，通过常规 WAL 与清理机制维护。v1.0.0 发布安装的 SQL 扩展版本为 1.0，正式支持 PostgreSQL 17 和 18。
+`bm25_native` 提供原生全文检索索引和 BM25 排序，索引存储在 PostgreSQL 索引页中，通过常规 WAL 与清理机制维护。v1.0.1 支持 PostgreSQL 17–19，安装的 SQL 扩展版本为 1.0。
 
 ### 核心用法
 
@@ -25,4 +25,4 @@ LIMIT 10;
 
 ### 运行边界
 
-应将 `@@@` 匹配条件与 `&@@` 排序一起使用，才能进行索引 top-k 检索；仅排序不会得到有用的排序索引扫描。`bm25_score` 读取当前排序扫描的分数；涉及多个扫描或分区子表时，应使用限定查询的重载，必要时再限定表身份。JSONB 查询构造函数包括 `bm25_term`、`bm25_boolean`、`bm25_phrase`、`bm25_wildcard` 和 `bm25_boost`。多列索引匹配与标量过滤的语义可能不同，行安全策略也可能触发这种差异；不支持的字段限定或短语过滤会报错。安装不受信任，安装后不允许迁移模式，PostgreSQL 19 的 CI 仍属实验验证。升级索引前应遵循对应版本的磁盘格式兼容与维护说明。
+应将 `@@@` 匹配条件与 `&@@` 排序一起使用，才能进行索引 top-k 检索；仅排序不会得到有用的排序索引扫描。`bm25_score` 读取当前排序扫描的分数；涉及多个扫描或分区子表时，应使用限定查询的重载，必要时再限定表身份。JSONB 查询构造函数包括 `bm25_term`、`bm25_boolean`、`bm25_phrase`、`bm25_wildcard` 和 `bm25_boost`。多列索引匹配与标量过滤的语义可能不同，行安全策略也可能触发这种差异；不支持的字段限定或短语过滤会报错。安装需要超级用户权限，安装后不能迁移模式。升级索引前应遵循对应版本的磁盘格式兼容与维护说明。

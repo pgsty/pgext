@@ -1,4 +1,9 @@
 ds,pkg,old_ver,new_ver,note_en,note_zh
+2026-12-12,fsm_core,1.4.0,1.4.1,PG15–19. Includes the upstream SQL upgrade from 1.4.0.,适用于 PG15–19，包含上游提供的 1.4.0 升级脚本。
+2026-12-12,pg_adhoc,19.0,19.1,Requires the matching pg_filedump 19.1 package.,元包精确依赖同一修订的 pg_filedump 19.1。
+2026-12-12,pg_filedump,19.0,19.1,Adds free space map and visibility map inspection with -F and -V.,新增 -F 和 -V 选项，可读取空闲空间映射和可见性映射。
+2026-12-12,pgdog,0.1.66,0.1.68,Adds SHOW CONNECTED_CLIENTS and fixes handling of non-ASCII session parameters.,新增 SHOW CONNECTED_CLIENTS 管理命令，修复非 ASCII 会话参数处理。
+2026-12-12,timescaledb,2.28.3,2.28.5,PG15 TSL branch only. Fixes scheduled jobs on PG15.20. PG16–19 remain on 2.32.3.,仅更新 PG15 的 TSL 分支，修复 PG15.20 上的后台任务调度。PG16–19 继续使用 2.32.3。
 2026-12-11,arrow,25.0.1,26.0.1,Apache Arrow and Arrow Compute runtime and development packages (ABI 2600),Apache Arrow 和 Arrow Compute 运行库及开发包（ABI 2600）
 2026-12-11,edtf_postgres,2.0.1,2.0.4,Upstream omits the 2.0.1 → 2.0.4 SQL upgrade script,上游缺少 2.0.1 → 2.0.4 的 SQL 升级脚本
 2026-12-11,groonga,16.1.8-1,16.1.8-2,Linked `libgroonga` to Arrow and Arrow Compute 26.0.1. Rebuilt the MeCab tokenizer,libgroonga` 链接 Arrow 和 Arrow Compute 26.0.1，重建 MeCab 分词器
