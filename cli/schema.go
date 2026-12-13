@@ -114,9 +114,12 @@ func ensureCatalogSchema(ctx context.Context, ddl string, csv db.CSVFile) (bool,
 		return false, 0, err
 	}
 	// Upgrade the comparator and dependent views as one operation. Avoid
-	// repeated DDL (and view locks) on databases that already have the key.
+	// repeated DDL (and view locks) when all required objects are present.
 	var upgrade bool
-	if err := tx.QueryRow(ctx, `SELECT to_regprocedure('pgext.package_version_key(text,text)') IS NULL`).Scan(&upgrade); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT to_regprocedure('pgext.package_version_key(text,text)') IS NULL
+		OR to_regprocedure('pgext.version_segment_key(text,boolean)') IS NULL
+		OR to_regclass('pgext.pkg_pgdg') IS NULL
+		OR to_regclass('pgext.pkg_pigsty') IS NULL`).Scan(&upgrade); err != nil {
 		return false, 0, err
 	}
 	if upgrade {

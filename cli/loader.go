@@ -86,7 +86,7 @@ func loadCSVData(table string, data []byte) error {
 	defer tx.Rollback(ctx)
 
 	// Preserve the previous identities long enough to detect an unmigrated
-	// PolarDB snapshot. The cache stores numeric IDs independently of Universe.
+	// release snapshot. The cache stores numeric IDs independently of Universe.
 	if table == "universe" {
 		if _, err := tx.Exec(ctx, `LOCK TABLE pgext.universe IN ACCESS EXCLUSIVE MODE;
 			CREATE TEMP TABLE previous_universe_ids ON COMMIT DROP AS SELECT id, name FROM pgext.universe`); err != nil {
@@ -115,7 +115,10 @@ func loadCSVData(table string, data []byte) error {
 	if table == "universe" {
 		var changed string
 		if err := tx.QueryRow(ctx, `WITH migrated AS (
-			SELECT id, name FROM pgext.universe WHERE name IN ('pase', 'polar_vfs', 'varbitx', 'pg_cron_preload')
+			SELECT id, name FROM pgext.universe WHERE name IN (
+				'pase', 'polar_vfs', 'varbitx', 'pg_cron_preload',
+				'bm25_native', 'pg_lock_tree', 'aiven_extras'
+			)
 		)
 		SELECT coalesce((
 			SELECT u.name FROM migrated u JOIN pg_temp.previous_universe_ids p USING (name) WHERE p.id <> u.id
@@ -126,7 +129,12 @@ func loadCSVData(table string, data []byte) error {
 			return fmt.Errorf("compare Universe identities: %w", err)
 		}
 		if changed != "" {
-			return fmt.Errorf("universe identity changed for %s: check the target and apply db/migrate-universe-ids-v1.9.1.sql before loading the snapshot", changed)
+			migration := "v1.9.1"
+			switch changed {
+			case "bm25_native", "pg_lock_tree", "aiven_extras":
+				migration = "v1.11.0"
+			}
+			return fmt.Errorf("universe identity changed for %s: check the target and apply db/migrate-universe-ids-%s.sql before loading the snapshot", changed, migration)
 		}
 	}
 	if err := updateStatusAfterLoad(ctx, tx, table); err != nil {

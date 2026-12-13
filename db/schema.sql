@@ -972,10 +972,17 @@ CREATE OPERATOR pgext.<> (LEFTARG = pgext.version, RIGHTARG = pgext.version, PRO
 CREATE OPERATOR pgext.>= (LEFTARG = pgext.version, RIGHTARG = pgext.version, PROCEDURE = pgext.version_ge, COMMUTATOR = OPERATOR(pgext.<=), NEGATOR = OPERATOR(pgext.<), RESTRICT = scalargesel, JOIN = scalargejoinsel);
 CREATE OPERATOR pgext.> (LEFTARG = pgext.version, RIGHTARG = pgext.version, PROCEDURE = pgext.version_gt, COMMUTATOR = OPERATOR(pgext.<), NEGATOR = OPERATOR(pgext.<=), RESTRICT = scalargtsel, JOIN = scalargtjoinsel);
 
--- B-tree operator class for indexing and sorting
-CREATE OPERATOR CLASS pgext.version_ops DEFAULT FOR TYPE pgext.version USING btree AS
-    OPERATOR 1 pgext.<, OPERATOR 2 pgext.<=, OPERATOR 3 pgext.=, OPERATOR 4 pgext.>=, OPERATOR 5 pgext.>,
-    FUNCTION 1 pgext.version_cmp(pgext.version, pgext.version);
+-- Optional compatibility class for clients that index pgext.version explicitly.
+-- Package queries and views use package_version_key on every installation.
+DO $legacy$
+BEGIN
+    IF current_setting('is_superuser')::boolean THEN
+        CREATE OPERATOR CLASS pgext.version_ops DEFAULT FOR TYPE pgext.version USING btree AS
+            OPERATOR 1 pgext.<, OPERATOR 2 pgext.<=, OPERATOR 3 pgext.=, OPERATOR 4 pgext.>=, OPERATOR 5 pgext.>,
+            FUNCTION 1 pgext.version_cmp(pgext.version, pgext.version);
+    END IF;
+END
+$legacy$;
 
 
 -----------------------------------

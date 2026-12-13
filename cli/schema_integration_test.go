@@ -114,6 +114,15 @@ func TestEnsureUniverseMigrationIntegration(t *testing.T) {
 		AND to_regclass('pgext.pkg_pgdg') IS NOT NULL AND to_regclass('pgext.pkg_pigsty') IS NOT NULL`).Scan(&upgraded); err != nil || !upgraded {
 		t.Fatalf("native package ordering migration failed: %v", err)
 	}
+	if _, err := ExecContext(ctx, "DROP VIEW pgext.pkg_pgdg"); err != nil {
+		t.Fatal(err)
+	}
+	if err := InitSchema(false); err != nil {
+		t.Fatal(err)
+	}
+	if err := QueryRowContext(ctx, "SELECT to_regclass('pgext.pkg_pgdg') IS NOT NULL").Scan(&upgraded); err != nil || !upgraded {
+		t.Fatalf("missing repository view was not restored: %v", err)
+	}
 	const sentinel = "universe migration no-op sentinel"
 	if _, err := ExecContext(ctx, `
 UPDATE pgext.universe SET comment = $1
@@ -323,5 +332,51 @@ func TestPolarDBUniverseIDMigrationIntegration(t *testing.T) {
 			OR name IN ('pase','polar_vfs','varbitx','pg_cron_preload'))`).Scan(&ok)
 	if err != nil || !ok {
 		t.Fatalf("PolarDB identity, baseline and documents: %t, %v", ok, err)
+	}
+}
+
+func TestPackagedIdentityMigrationIntegration(t *testing.T) {
+	setupDisposableIntegrationDB(t)
+	ctx := context.Background()
+	run := func(sql string) {
+		t.Helper()
+		if _, err := ExecSQLContext(ctx, sql); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const script = "db/migrate-universe-ids-v1.11.0.sql"
+	migrate := func(want string) {
+		t.Helper()
+		out, err := exec.CommandContext(ctx, "psql", "-X", "-v", "ON_ERROR_STOP=1", "-d", os.Getenv("PGEXT_TEST_PGURL"), "-f", "../"+script).CombinedOutput()
+		if (err == nil) != (want == "") || !strings.Contains(string(out), want) {
+			t.Fatalf("migration: %v, expected %q: %s", err, want, out)
+		}
+	}
+	run(`UPDATE pgext.universe u SET id=m.old_id, packaged=false
+		FROM (VALUES ('bm25_native',102155),('pg_lock_tree',102286),('aiven_extras',100950)) m(name,old_id)
+		WHERE u.name=m.name;
+		INSERT INTO pgext.doc(id,ext,pkg,en_doc,zh_doc)
+			SELECT id,name,pkg,'EN '||name,'ZH '||name FROM pgext.universe WHERE id IN (102155,102286,100950);
+		INSERT INTO pgext.gh_repo(url_norm,repo_owner,repo_name,api_url,extension_ids,extension_names,extension_count)
+			VALUES ('test/ids','test','ids','test',ARRAY[6100,100950,102155,102286],
+				ARRAY['aiven_extras','bm25_native','pg_lock_tree','pg_plan_guard'],4)`)
+	if err := LoadTable("universe", "", RegionDefault); err == nil || !strings.Contains(err.Error(), script) {
+		t.Fatalf("expected migration guidance, got %v", err)
+	}
+	run("UPDATE pgext.universe SET id=5320 WHERE name='vector'")
+	migrate("Unexpected or missing Universe identity for pg_lock_tree")
+	run("UPDATE pgext.universe SET id=(SELECT id FROM pgext.extension WHERE name='vector') WHERE name='vector'")
+	migrate("")
+	migrate("")
+	if err := LoadTable("universe", "", RegionDefault); err != nil {
+		t.Fatal(err)
+	}
+	var ok bool
+	err := QueryRowContext(ctx, `SELECT
+		(SELECT count(*)=3 FROM pgext.doc d JOIN pgext.universe u ON (u.name,u.id)=(d.ext,d.id)
+		 WHERE d.en_doc='EN '||u.name AND d.zh_doc='ZH '||u.name AND u.packaged)
+		AND (SELECT extension_ids=ARRAY[2195,5320,6100,7015] FROM pgext.gh_repo WHERE url_norm='test/ids')`).Scan(&ok)
+	if err != nil || !ok {
+		t.Fatalf("migrated identities, documents and cache: %t, %v", ok, err)
 	}
 }
