@@ -23,13 +23,13 @@ and integrations that still use it.
 
 ## The catalog today
 
-Catalog snapshot for **2026-12-11**. [PGEXT 1.10.0 release notes and upgrade instructions](releases/v1.10.0.md).
+Catalog snapshot for **2026-12-13**. [PGEXT 1.11.0 release notes and upgrade instructions](releases/v1.11.0.md).
 
 | Layer | Current scope |
 | --- | --- |
-| Extension directory | **2,938** entries, including packaged, source, and provider-specific extensions |
-| Packaged directory entries | **632** marked `packaged`, including PostgreSQL contrib and retained entries |
-| Package matrix | **462** distinct package families across **36,960** recorded target slots (33,723 available, 0 missing, 3,237 not applicable) |
+| Extension directory | **2,941** entries, including packaged, source, and provider-specific extensions |
+| Packaged directory entries | **636** marked `packaged`, including PostgreSQL contrib and retained entries |
+| Package matrix | **465** distinct package families across **37,200** recorded target slots (33,909 available, 0 missing, 3,291 not applicable) |
 | Categories | **16**, covering spatial data, vectors, search, analytics, operations, security, and more |
 | PostgreSQL targets | **15, 16, 17, 18, 19** |
 | Linux targets | **16** OS/architecture combinations: EL 8/9/10, Debian 12/13, Ubuntu 22.04/24.04/26.04; `x86_64` and `aarch64` |
@@ -42,8 +42,8 @@ Stable PGDG 19 APT and YUM (EL9/EL10) repositories are enabled by default.
 
 The broad directory lives in [`pgext.universe`](db/universe.csv); the packaged
 baseline lives in [`pgext.extension`](db/extension.csv). The latter has
-632 records. Of these, 73 are PostgreSQL contrib modules. The remaining
-extensions belong to 462 independent package families. The homepage
+636 records. Of these, 73 are PostgreSQL contrib modules. The remaining
+extensions belong to 465 independent package families. The homepage
 uses Universe's `packaged` flag, while its package and slot totals come from
 the active `pgext.pkg` matrix. A package can provide several extensions;
 matrix slots include missing and unsupported combinations, not just successful
@@ -76,10 +76,11 @@ filters, and server options.
 
 Download a binary for Linux or macOS (`amd64`/`arm64`), or a Linux `deb`/`rpm`
 package, from the [releases](https://github.com/pgsty/pgext/releases), and put
-`pgext` on your `PATH`. To build from source, use Go 1.27.5:
+`pgext` on your `PATH`. Homebrew users can run `brew install pgsty/infra/pgext`.
+To build from source, use Go 1.27.5.
 
 ```bash
-git clone --branch v1.10.0 --depth 1 https://github.com/pgsty/pgext.git
+git clone --branch v1.11.0 --depth 1 https://github.com/pgsty/pgext.git
 cd pgext
 make build
 ./pgext --version
@@ -126,6 +127,9 @@ Build commands choose metadata from `--catalog`, then
 then the embedded `db/extension.csv`. They run without PIG or `PGURL`.
 Recipes default to `~/rpmbuild` or `~/debbuild`; use `--spec-dir` to select a
 checkout, or `pgext env spec --from /path/to/recipes` to install one.
+Use the published recipe archives for this CLI. Development trees that split
+Percona, Babelfish or OrioleDB into a core, SDK and separate components
+require the native bundle targets in those trees.
 
 Preview a build without downloading, installing, or compiling. This also
 works on macOS with a local recipe checkout:
@@ -183,7 +187,7 @@ a role that can create the `pgext` schema. Initialization loads the catalog
 shipped with the binary, downloads repository indexes, and builds the package
 matrix. The English and Chinese usage guides ship in the source checkout.
 Run the following commands from the root of the matching checkout (for this
-release, `v1.10.0`), or point `PGEXT_SOURCE_DIR` at that directory.
+release, `v1.11.0`), or point `PGEXT_SOURCE_DIR` at that directory.
 
 ```bash
 createdb data
@@ -197,8 +201,14 @@ pgext serve
 
 Open [http://localhost:8432](http://localhost:8432). With the server running,
 `curl -f 'http://localhost:8432/api/v1/ext/pg_ngt/doc?lang=en'` returns the
-English usage guide. For an existing v1.9.2 database, follow the
-[standalone upgrade procedure](releases/v1.10.0.md#upgrade-a-standalone-v192-database).
+English usage guide. A regular database owner can initialize the catalog.
+Only a superuser installation creates the optional legacy B-tree operator
+class `pgext.version_ops`. The CLI and web application use the same package
+ordering functions with either role.
+
+For slow links or unattended jobs, `pgext init`, `fetch`, and `reload` accept
+`--fetch-timeout 5m`. The limit applies to each HTTP request through the end
+of the download. The default of zero keeps the request duration unlimited.
 
 `PGURL` selects the database. To override it and listen on port 8080, use
 `pgext serve --db` with the connection string of the existing database.
@@ -209,8 +219,13 @@ pgext serve --db 'postgresql://postgres@%2Ftmp:5432/data' --listen :8080
 
 ## Upgrade package ordering from v1.10.0
 
-Back up the standalone catalog and verify `PGURL` before upgrading. Run the
-new binary as the schema owner before starting the new web service.
+To install the **full v1.11.0 catalog** on v1.9.2 or v1.10.0, follow the
+[standalone catalog upgrade](releases/v1.11.0.md#upgrade-the-standalone-catalog).
+Migrate the three changed IDs before loading Universe.
+
+To keep your existing catalog and only upgrade package ordering, back up
+the database and verify `PGURL`. Run the **v1.11.0** binary as the schema
+owner before starting the new web service.
 
 ```bash
 : "${PGURL:?Set PGURL to the standalone database}"
@@ -273,8 +288,8 @@ Use `pgext matrix` for package availability and `pgext pkg` for the build
 pipeline. See the [1.8 upgrade notes](https://github.com/pgsty/pgext/blob/v1.8.0/docs/releases/v1.8.0.md) for repository
 migration, the API field changes, and optional cleanup of the legacy SQL view.
 
-`pgext info` queries the 632 packaged entries. The web catalog and
-`GET /api/v1/ext/{name}` cover all 2,938 entries, including `pg_ngt`.
+`pgext info` queries the 636 packaged entries. The web catalog and
+`GET /api/v1/ext/{name}` cover all 2,941 entries, including `pg_ngt`.
 
 ## Development
 
