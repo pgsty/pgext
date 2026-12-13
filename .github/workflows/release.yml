@@ -13,6 +13,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: pgext-release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
 jobs:
   resolve:
     name: Resolve release tag
@@ -49,6 +53,9 @@ jobs:
             echo "notes=--release-notes=releases/${TAG}.md" >> "${GITHUB_OUTPUT}"
           elif [ -f "docs/releases/${TAG}.md" ]; then
             echo "notes=--release-notes=docs/releases/${TAG}.md" >> "${GITHUB_OUTPUT}"
+          else
+            echo "Missing release notes for $TAG" >&2
+            exit 1
           fi
 
   verify:
@@ -73,8 +80,16 @@ jobs:
       - name: Confirm tag still points at the tested commit
         env:
           TAG: ${{ needs.resolve.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           test "$(git rev-parse "refs/tags/${TAG}^{commit}")" = "$(git rev-parse HEAD)"
+          status=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases/tags/$TAG")
+          if [[ "$status" != 404 ]]; then
+            echo "Cannot confirm $TAG is unpublished (HTTP $status)" >&2
+            exit 1
+          fi
 
       - name: Set up Go
         uses: actions/setup-go@v7

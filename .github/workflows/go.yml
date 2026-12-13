@@ -90,12 +90,32 @@ jobs:
           go run . schema
           go run . doc load --dry-run
 
-      - name: Check out the v1.10.0 schema
+      - name: Initialize a catalog as a non-superuser
+        env:
+          PGURL: postgresql://postgres:pgext_test@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/pgext_test_ci
+        run: |
+          set -euo pipefail
+          psql "$PGURL" -X -v ON_ERROR_STOP=1 -c "CREATE ROLE pgext_owner LOGIN PASSWORD 'pgext_test'" \
+            -c 'CREATE DATABASE pgext_test_owner OWNER pgext_owner'
+          export PGURL="${PGURL/postgres:/pgext_owner:}"
+          export PGURL="${PGURL%/*}/pgext_test_owner"
+          go run . schema
+          psql "$PGURL" -X -At -v ON_ERROR_STOP=1 <<'SQL' | grep -x t
+          SELECT NOT current_setting('is_superuser')::boolean
+             AND EXISTS (SELECT FROM pgext.universe)
+             AND pgext.package_version_key('1:1.0', 'rpm') > pgext.package_version_key('2.0', 'rpm')
+             AND NOT EXISTS (SELECT FROM pg_opclass WHERE opcnamespace='pgext'::regnamespace AND opcname='version_ops');
+          SQL
+
+      - name: Check out the v1.10.0 schema and catalog
         uses: actions/checkout@v7
         with:
           ref: 6f66d5d53be622fd7336d149dfd8af3c456d0ebe
           path: .pgext-v1.10.0
-          sparse-checkout: db/schema.sql
+          sparse-checkout: |
+            /db/schema.sql
+            /db/category.csv
+            /db/universe.csv
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
@@ -107,11 +127,23 @@ jobs:
           psql "$PGURL" -X -v ON_ERROR_STOP=1 -c 'CREATE DATABASE pgext_test_upgrade'
           export PGURL="${PGURL%/*}/pgext_test_upgrade"
           psql "$PGURL" -X -v ON_ERROR_STOP=1 -1 -f .pgext-v1.10.0/db/schema.sql \
-            -c "INSERT INTO pgext.counter (ext, visit) VALUES ('vector', 42)"
+            -c "\copy pgext.category FROM '.pgext-v1.10.0/db/category.csv' CSV HEADER" \
+            -c "\copy pgext.universe FROM '.pgext-v1.10.0/db/universe.csv' CSV HEADER" \
+            -c "INSERT INTO pgext.counter (ext, visit) VALUES ('vector', 42)" \
+            -c "INSERT INTO pgext.doc (id,ext,pkg,en_doc,zh_doc)
+                SELECT id,name,pkg,'EN','ZH' FROM pgext.universe WHERE name IN ('bm25_native','pg_lock_tree','aiven_extras')" \
+            -c "INSERT INTO pgext.gh_repo (url_norm,repo_owner,repo_name,api_url,extension_ids,extension_names,extension_count)
+                SELECT name,'test',name,name,ARRAY[id],ARRAY[name],1 FROM pgext.universe WHERE id IN (102155,102286,100950)"
           go run . schema
           go run . schema
+          psql "$PGURL" -X -v ON_ERROR_STOP=1 -f db/migrate-universe-ids-v1.11.0.sql
+          go run . load extension
+          go run . load universe
           psql "$PGURL" -X -At -v ON_ERROR_STOP=1 <<'SQL' | grep -x t
           SELECT (SELECT visit FROM pgext.counter WHERE ext = 'vector') = 42
+             AND (SELECT count(*)=3 FROM pgext.universe u JOIN pgext.doc d ON (d.ext,d.id)=(u.name,u.id)
+                  JOIN pgext.gh_repo g ON g.extension_names=ARRAY[u.name] AND g.extension_ids=ARRAY[u.id]
+                  WHERE u.packaged AND u.id IN (2195,5320,7015))
              AND pgext.package_version_key('1.0~rc1', 'deb') < pgext.package_version_key('1.0', 'deb')
              AND pgext.package_version_key('1:0.3', 'rpm') > pgext.package_version_key('0.4', 'rpm')
              AND pg_get_viewdef('pgext.pkg_pgdg'::regclass) LIKE '%package_version_key%'
