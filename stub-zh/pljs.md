@@ -2,16 +2,16 @@
 
 来源：
 
-- [README.md](https://github.com/plv8/pljs/blob/v1.0.6/README.md)
-- [pljs.control](https://github.com/plv8/pljs/blob/v1.0.6/pljs.control)
-- [pljs.sql](https://github.com/plv8/pljs/blob/v1.0.6/pljs.sql)
-- [docs/FUNCTIONS.md](https://github.com/plv8/pljs/blob/v1.0.6/docs/FUNCTIONS.md)
-- [docs/TYPES.md](https://github.com/plv8/pljs/blob/v1.0.6/docs/TYPES.md)
-- [docs/CHANGELOG.md](https://github.com/plv8/pljs/blob/v1.0.6/docs/CHANGELOG.md)
-- [src/pljs.c](https://github.com/plv8/pljs/blob/v1.0.6/src/pljs.c)
-- [.github/workflows/build_and_test.yml](https://github.com/plv8/pljs/blob/v1.0.6/.github/workflows/build_and_test.yml)
+- [README.md](https://api.pgxn.org/src/pljs/pljs-1.0.7/README.md)
+- [pljs.control](https://api.pgxn.org/src/pljs/pljs-1.0.7/pljs.control)
+- [pljs.sql](https://api.pgxn.org/src/pljs/pljs-1.0.7/pljs.sql)
+- [Makefile](https://api.pgxn.org/src/pljs/pljs-1.0.7/Makefile)
+- [FUNCTIONS.md](https://api.pgxn.org/src/pljs/pljs-1.0.7/docs/FUNCTIONS.md)
+- [TYPES.md](https://api.pgxn.org/src/pljs/pljs-1.0.7/docs/TYPES.md)
+- [CHANGELOG.md](https://api.pgxn.org/src/pljs/pljs-1.0.7/docs/CHANGELOG.md)
+- [pljs.c](https://api.pgxn.org/src/pljs/pljs-1.0.7/src/pljs.c)
 
-`pljs` 1.0.6 使用 QuickJS JavaScript 引擎运行 PostgreSQL 函数。上游 README 描述支持 PostgreSQL 14 及以后版本；本版明确新增 PostgreSQL 19 支持，CI 矩阵覆盖 16–19。升级已有函数前应检查下文的类型转换变化。
+`pljs` 1.0.7 使用 QuickJS JavaScript 引擎运行 PostgreSQL 函数。上游 README 描述支持 PostgreSQL 14 及以后版本；1.0.6 新增 PostgreSQL 19 支持，1.0.7 将测试矩阵扩展至 14、15。升级已有函数前应检查下文的类型转换变化。
 
 ### 创建函数
 
@@ -67,3 +67,8 @@ SELECT js_lookup(41);
 - 域遵循基础类型的转换并检查约束。JSON 域现在传入已解析值，布尔域传入布尔值；返回复合值或触发器列时也检查类型修饰符。
 
 替换旧安装前应测试受影响的函数及存储数据转换；修复转换器不会自动修复此前被错误转换的数据。
+
+
+### 1.0.7 版本
+
+1.0.7 修复 1.0.6 发行版的问题，改善大端平台处理，并将 PostgreSQL 14/15 加入测试矩阵。重新测试受影响的类型转换，部署匹配的库和 SQL 文件，替换仍使用旧库的会话。发行包生成新安装 SQL；应检查实际提供的更新路径，不能假定存在任意 ALTER EXTENSION 升级链。

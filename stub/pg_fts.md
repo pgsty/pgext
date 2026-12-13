@@ -2,17 +2,13 @@
 
 Sources:
 
-- [CHANGELOG.md](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.6/CHANGELOG.md)
-- [pg_fts.control](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.6/pg_fts.control)
-- [pg_fts--1.18.5--1.18.6.sql](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.6/pg_fts--1.18.5--1.18.6.sql)
-- [README.md](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.5/README.md)
-- [pg_fts.control](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.5/pg_fts.control)
-- [CHANGELOG.md](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.5/CHANGELOG.md)
-- [pg_fts--1.18.4--1.18.5.sql](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.5/pg_fts--1.18.4--1.18.5.sql)
-- [pg_fts--1.18.5.sql](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.5/pg_fts--1.18.5.sql)
-- [pg_fts--1.16.0--1.17.0.sql](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.5/pg_fts--1.16.0--1.17.0.sql)
+- [README.md](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.7/README.md)
+- [pg_fts.control](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.7/pg_fts.control)
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.7/CHANGELOG.md)
+- [pg_fts--1.18.7.sql](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.7/pg_fts--1.18.7.sql)
+- [pg_fts--1.18.6--1.18.7.sql](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.7/pg_fts--1.18.6--1.18.7.sql)
 
-`pg_fts` 1.18.6 provides full-text search with BM25/BM25F ranking and the dedicated fts inverted index. PostgreSQL 17, 18 and 19 are supported; 19 is tested against the 19.0 release. The control is trusted and relocatable, and basic use needs no shared preload. Correct first-query ranked planning has the preload requirement below.
+`pg_fts` 1.18.7 provides full-text search with BM25/BM25F ranking and the dedicated fts inverted index. PostgreSQL 17, 18 and 19 are supported; 19 is tested against the 19.0 release. The control is trusted and relocatable, and basic use needs no shared preload. Correct first-query ranked planning has the preload requirement below.
 
 ### Search and Rank
 
@@ -111,3 +107,8 @@ Version 1.18.5 stops `to_ftsquery()` and the `ftsquery` input function from embe
 ### Upgrade to 1.18.6
 
 The vendored sparsemap fixes in 1.18.6 preserve SQL objects, the disk format and scoring. Install the matching files, replace sessions holding the old library and apply `ALTER EXTENSION pg_fts UPDATE TO '1.18.6'`. The patch adds no REINDEX requirement.
+
+
+### Upgrade to 1.18.7
+
+Version 1.18.7 updates the vendored sparsemap to 5.10.0. From 1.18.6 there are no SQL-object, index-format or scoring changes and no new REINDEX requirement. Install matching files, replace sessions holding the old library and run `ALTER EXTENSION pg_fts UPDATE TO '1.18.7'`. Historical data repairs described above still apply.

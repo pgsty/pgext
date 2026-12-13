@@ -2,26 +2,14 @@
 
 Sources:
 
-- [pg_bolt--0.2.0--0.2.1.sql](https://github.com/craton-co/pg-bolt/blob/a3eeedcccb54d33e9c09e41e7f31f2470a8aa25d/sql/pg_bolt--0.2.0--0.2.1.sql)
-- [pg_bolt--0.2.1--0.2.2.sql](https://github.com/craton-co/pg-bolt/blob/a3eeedcccb54d33e9c09e41e7f31f2470a8aa25d/sql/pg_bolt--0.2.1--0.2.2.sql)
-- [ipc.rs](https://github.com/craton-co/pg-bolt/blob/a3eeedcccb54d33e9c09e41e7f31f2470a8aa25d/src/ipc.rs)
+- [README.md](https://github.com/craton-co/pg-bolt/blob/1befa53f953cd388a52a0b48bf0b5e3308b1b04d/README.md)
+- [pg_bolt.control](https://github.com/craton-co/pg-bolt/blob/1befa53f953cd388a52a0b48bf0b5e3308b1b04d/pg_bolt.control)
+- [LICENSE](https://github.com/craton-co/pg-bolt/blob/1befa53f953cd388a52a0b48bf0b5e3308b1b04d/LICENSE)
+- [pg_bolt--0.3.0.sql](https://github.com/craton-co/pg-bolt/blob/1befa53f953cd388a52a0b48bf0b5e3308b1b04d/sql/pg_bolt--0.3.0.sql)
+- [pg_bolt--0.2.2--0.3.0.sql](https://github.com/craton-co/pg-bolt/blob/1befa53f953cd388a52a0b48bf0b5e3308b1b04d/sql/pg_bolt--0.2.2--0.3.0.sql)
+- [CHANGELOG.md](https://github.com/craton-co/pg-bolt/blob/1befa53f953cd388a52a0b48bf0b5e3308b1b04d/CHANGELOG.md)
 
-- [Generated SQL packaging](https://github.com/craton-co/pg-bolt/blob/v0.2.2/Makefile)
-
-- [Release v0.2.2](https://github.com/craton-co/pg-bolt/releases/tag/v0.2.2)
-- [SQL bindings](https://github.com/craton-co/pg-bolt/blob/v0.2.2/src/lib.rs)
-
-- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.2/README.md)
-- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.2/pg_bolt.control)
-- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.2/sql/pg_bolt--0.2.2.sql)
-- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.2/Cargo.toml)
-- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.2/LICENSE)
-- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.2/docs/SQL_API.md)
-- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.2/docs/CONFIGURATION.md)
-- [Official source](https://github.com/craton-co/pg-bolt/blob/v0.2.2/docs/MVCC_AND_CACHE.md)
-- [Upgrade SQL](https://github.com/craton-co/pg-bolt/blob/v0.2.2/sql/pg_bolt--0.1.0--0.2.0.sql)
-
-`pg_bolt` 0.2.2 is an experimental GPU analytical-query extension over explicitly cached Arrow tables. Its source targets PostgreSQL 15–18 through pgrx 0.19. The upstream README reports host and CUDA testing but says live PostgreSQL pgrx tests were not run on the author's Windows host; treat compatibility as a declared source target, not validated production readiness.
+`pg_bolt` 0.3.0 is an experimental GPU analytical-query extension over explicitly cached Arrow tables. Its source targets PostgreSQL 15–18 through pgrx 0.19. The upstream README reports host and CUDA testing but says live PostgreSQL pgrx tests were not run on the author's Windows host; treat compatibility as a declared source target, not validated production readiness.
 
 ### Load and Query a Snapshot
 
@@ -52,7 +40,7 @@ SELECT bolt.status();
 
 Cached Arrow data is a snapshot. The upstream design tracks DML, DDL and transaction invalidation, but still lists cross-backend catalog/snapshot synchronization as follow-up work. Validate freshness, transaction visibility, permissions, RLS and fallback behavior against ordinary PostgreSQL queries before granting application access. The installation SQL does not revoke PUBLIC execution, so an administrator should review and restrict the SQL entry points for the intended roles.
 
-The source is Apache-2.0, while the linked craton-bolt dependency is AGPL-3.0-only; upstream documents different licensing for combined binaries.
+The extension source and compiled distributions use AGPL-3.0-only.
 
 ### Version 0.2.0
 
@@ -65,3 +53,8 @@ Version 0.2.2 fixes the shared-memory client and chunked streaming load path. Ke
 ```sql
 ALTER EXTENSION pg_bolt UPDATE TO '0.2.2';
 ```
+
+
+### Version 0.3.0
+
+Version 0.3.0 changes the worker IPC codec, large-load batching and rewritten-query cache; the SQL upgrade from 0.2.2 adds no objects. Install matching files, restart preloaded workers and run `ALTER EXTENSION pg_bolt UPDATE TO '0.3.0'`. This does not remove the explicit-cache and workload-validation requirements above. The current extension source and compiled distribution now use AGPL-3.0-only, as does the linked engine; the older Apache-only description no longer applies to this release.

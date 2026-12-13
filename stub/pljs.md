@@ -2,16 +2,16 @@
 
 Sources:
 
-- [README.md](https://github.com/plv8/pljs/blob/v1.0.6/README.md)
-- [pljs.control](https://github.com/plv8/pljs/blob/v1.0.6/pljs.control)
-- [pljs.sql](https://github.com/plv8/pljs/blob/v1.0.6/pljs.sql)
-- [docs/FUNCTIONS.md](https://github.com/plv8/pljs/blob/v1.0.6/docs/FUNCTIONS.md)
-- [docs/TYPES.md](https://github.com/plv8/pljs/blob/v1.0.6/docs/TYPES.md)
-- [docs/CHANGELOG.md](https://github.com/plv8/pljs/blob/v1.0.6/docs/CHANGELOG.md)
-- [src/pljs.c](https://github.com/plv8/pljs/blob/v1.0.6/src/pljs.c)
-- [.github/workflows/build_and_test.yml](https://github.com/plv8/pljs/blob/v1.0.6/.github/workflows/build_and_test.yml)
+- [README.md](https://api.pgxn.org/src/pljs/pljs-1.0.7/README.md)
+- [pljs.control](https://api.pgxn.org/src/pljs/pljs-1.0.7/pljs.control)
+- [pljs.sql](https://api.pgxn.org/src/pljs/pljs-1.0.7/pljs.sql)
+- [Makefile](https://api.pgxn.org/src/pljs/pljs-1.0.7/Makefile)
+- [FUNCTIONS.md](https://api.pgxn.org/src/pljs/pljs-1.0.7/docs/FUNCTIONS.md)
+- [TYPES.md](https://api.pgxn.org/src/pljs/pljs-1.0.7/docs/TYPES.md)
+- [CHANGELOG.md](https://api.pgxn.org/src/pljs/pljs-1.0.7/docs/CHANGELOG.md)
+- [pljs.c](https://api.pgxn.org/src/pljs/pljs-1.0.7/src/pljs.c)
 
-`pljs` 1.0.6 runs PostgreSQL functions in the QuickJS JavaScript engine. The upstream README describes PostgreSQL 14 and later; this release explicitly adds PostgreSQL 19 and its CI matrix covers 16–19. Review the conversion changes below before upgrading existing functions.
+`pljs` 1.0.7 runs PostgreSQL functions in the QuickJS JavaScript engine. The upstream README describes PostgreSQL 14 and later; PostgreSQL 19 support was added in 1.0.6, and 1.0.7 extends the test matrix to 14 and 15. Review the conversion changes below before upgrading existing functions.
 
 ### Create Functions
 
@@ -67,3 +67,8 @@ Review existing JavaScript for these behavior changes:
 - Domains follow their base conversions and enforce constraints. A domain over JSON now supplies a parsed value, and a domain over boolean supplies a boolean. Type modifiers are checked on returned composite/trigger columns.
 
 Test affected functions and stored data conversions before replacing an older installation; fixing a converter does not repair data previously altered by it.
+
+
+### Version 1.0.7
+
+Version 1.0.7 repairs issues in the 1.0.6 release, improves big-endian handling and adds PostgreSQL 14/15 to the test matrix. Retest affected conversions, deploy matching library/SQL files and replace sessions still using the old library. The distribution generates fresh installation SQL; inspect the installed update paths rather than assuming an arbitrary ALTER EXTENSION chain exists.

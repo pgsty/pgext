@@ -2,17 +2,14 @@
 
 来源：
 
-- [0.5.0 to 0.6.0 migration](https://github.com/univec-ai/postvec/blob/63746985c44ef84a4210b09fdac590fbb22c2392/postvec/sql/postvec--0.5.0--0.6.0.sql)
-- [postvec/README.md](https://github.com/univec-ai/postvec/blob/63746985c44ef84a4210b09fdac590fbb22c2392/postvec/README.md)
-- [postvec/postvec.control](https://github.com/univec-ai/postvec/blob/63746985c44ef84a4210b09fdac590fbb22c2392/postvec/postvec.control)
-- [postvec/Cargo.toml](https://github.com/univec-ai/postvec/blob/63746985c44ef84a4210b09fdac590fbb22c2392/postvec/Cargo.toml)
-- [README.md](https://github.com/univec-ai/postvec/blob/63746985c44ef84a4210b09fdac590fbb22c2392/README.md)
-- [postvec/src/api/search.rs](https://github.com/univec-ai/postvec/blob/63746985c44ef84a4210b09fdac590fbb22c2392/postvec/src/api/search.rs)
-- [postvec/src/api/registry.rs](https://github.com/univec-ai/postvec/blob/63746985c44ef84a4210b09fdac590fbb22c2392/postvec/src/api/registry.rs)
-- [postvec/src/api/status.rs](https://github.com/univec-ai/postvec/blob/63746985c44ef84a4210b09fdac590fbb22c2392/postvec/src/api/status.rs)
-- [postvec/sql/postvec--0.2.0--0.3.0.sql](https://github.com/univec-ai/postvec/blob/63746985c44ef84a4210b09fdac590fbb22c2392/postvec/sql/postvec--0.2.0--0.3.0.sql)
+- [README.md](https://github.com/univec-ai/postvec/blob/1374526922173c88d931a4dbabcce509a7ce4e89/README.md)
+- [README.md](https://github.com/univec-ai/postvec/blob/1374526922173c88d931a4dbabcce509a7ce4e89/postvec/README.md)
+- [postvec.control](https://github.com/univec-ai/postvec/blob/1374526922173c88d931a4dbabcce509a7ce4e89/postvec/postvec.control)
+- [Cargo.toml](https://github.com/univec-ai/postvec/blob/1374526922173c88d931a4dbabcce509a7ce4e89/postvec/Cargo.toml)
+- [postvec--0.6.0--0.7.0.sql](https://github.com/univec-ai/postvec/blob/1374526922173c88d931a4dbabcce509a7ce4e89/postvec/sql/postvec--0.6.0--0.7.0.sql)
+- [LICENSE](https://github.com/univec-ai/postvec/blob/1374526922173c88d931a4dbabcce509a7ce4e89/postvec/LICENSE)
 
-`postvec` 0.6.0 异步维护嵌入向量列，并融合词法与语义搜索。所核验发布为 postvec-v0.6.0-1；软件包后缀与扩展版本分别计数。
+`postvec` 0.7.0 异步维护嵌入向量列，并融合词法与语义搜索。所核验发布为 postvec-v0.7.0-1；软件包后缀与扩展版本分别计数。
 
 ### 启用与核心工作流
 
@@ -47,3 +44,10 @@ JOIN docs d ON d.id = s.pk_value::bigint ORDER BY s.rrf_score DESC;
 安装匹配的共享库与扩展文件并重启以载入预加载库，然后执行 `ALTER EXTENSION postvec UPDATE TO '0.6.0'`。从 0.5.0 到 0.6.0 的迁移获取扩展模式的咨询锁，没有声明额外模式变更。升级后检查工作进程健康状态、待处理任务及搜索结果。
 
 本地推理使用 `postvec.mode = 'embedded'`，独立服务端使用 `postvec.mode = 'grpc'`。可选的托管提供方会接收输入，凭据需配置在推理主机上。跨越更旧版本时还需应用中间迁移：0.3.0 加固触发器 `search_path` 并规范化主键，可能使回填重新入队。有歧义的历史键会保留在 `jobs_dead`，直到问题解决。
+
+
+### 0.7.0：比较模型
+
+`postvec.add_model` 为已管理的源列增加另一个模型；`postvec.compare` 比较排序结果，并可使用提供的相关性表进行评估。`postvec.promote` 选择主模型。按模型操作的接口包括 `postvec.search_model`、`postvec.search_with_vector_model`、`postvec.disable_model`、`postvec.create_vector_index_model` 和 `postvec.retry_dead_model`。
+
+安装匹配文件并重启预加载库后，执行 `ALTER EXTENSION postvec UPDATE TO '0.7.0'`。迁移调整注册表唯一性约束，使每个源列可以有多个活动模型，但只能有一个主模型。它还会重新启动受旧版文本键排序影响且符合条件的未完成列模式填充，保留已填充向量；随后应检查待处理和死信任务。新比较函数默认撤销 PUBLIC 执行权限。上文历史升级章节仅描述各自版本。
