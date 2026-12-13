@@ -760,7 +760,7 @@ def kernel_version(fmt: str, root: pathlib.Path, recipe: str, pg: int, platform:
                 return version
         versions = re.findall(r"(?m)^%global pgversion ([0-9.]+)[ \t]*$", override.sub("", spec))
     else:
-        versions = re.findall(r"(?m)^PG_VERSION\s*\?=\s*([0-9.]+)[ \t]*$",
+        versions = re.findall(r"(?m)^PG_VERSION[ \t]*[?:]?=[ \t]*([0-9.]+)[ \t]*$",
                               recipe_text(root / recipe / "versions.mk"))
     matches = [v for v in versions if re.fullmatch(rf"{pg}\.\d+", v)]
     if len(matches) != 1:
@@ -782,6 +782,11 @@ def source_list(
     conflicts = raw_values if len(raw_values) > 1 else []
 
     declared = list(dict.fromkeys(name for value in raw_values for name in value.split()))
+    if recipe in {"pgtde", "babelfish", "orioledb"}:
+        path = recipe_root / "SPECS" / f"{recipe}.spec" if fmt == "rpm" else recipe_root / recipe / "Makefile"
+        if re.search(r"(?m)^[ \t]*(?:Source[0-9]*:[ \t]+pg-sources\.json|include[ \t]+\.\./kernels/kernel\.mk)[ \t]*$",
+                     recipe_text(path)):
+            raise ValueError(f"{recipe} uses a split kernel recipe. Use the native bundle target or published recipes")
     # These DEBs each consume a single literal archive. The catalog also
     # records RPM inputs or the archive for the last published binary.
     if fmt == "deb" and recipe in {"first_last_agg", "pg_similarity", "pg_vectorsearch", "pgrdf"}:

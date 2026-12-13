@@ -56,6 +56,10 @@ func (j *Job) addLocal(name, path string) error {
 	return nil
 }
 
+// A split kernel needs a patched PostgreSQL tree, a separate SDK and
+// component locks. A leftover monolithic manifest cannot describe that build.
+var splitKernelRecipe = regexp.MustCompile(`(?m)^[ \t]*(?:Source[0-9]*:[ \t]+pg-sources\.json|include[ \t]+\.\./kernels/kernel\.mk)[ \t]*$`)
+
 func (e *Engine) recipeInputs(j *Job, raw []byte) error {
 	if j.Recipe == "" {
 		return nil
@@ -63,6 +67,12 @@ func (e *Engine) recipeInputs(j *Job, raw []byte) error {
 	dir := filepath.Dir(j.Recipe)
 	if j.Component != "" {
 		return e.mimusInputs(j, dir)
+	}
+	switch j.Package {
+	case "pgtde", "babelfish", "orioledb":
+		if splitKernelRecipe.Match(raw) {
+			return fmt.Errorf("split kernel recipe requires its native bundle target; use the published recipes from pgext env spec for this CLI")
+		}
 	}
 	switch j.Package {
 	case "pgedge", "ivorysql", "babelfish", "orioledb":
@@ -100,7 +110,7 @@ func (e *Engine) recipeInputs(j *Job, raw []byte) error {
 }
 
 var literalRPMGlobal = regexp.MustCompile(`(?m)^%global[ \t]+(\w+)[ \t]+([\w.+~-]+)[ \t]*$`)
-var perconaVersion = regexp.MustCompile(`(?m)^(?:PG_VERSION\s*\?=|%global pgversion)\s+([0-9.]+)[ \t]*$`)
+var perconaVersion = regexp.MustCompile(`(?m)^(?:PG_VERSION[ \t]*[?:]?=[ \t]*|%global pgversion[ \t]+)([0-9.]+)[ \t]*$`)
 var perconaManifest = regexp.MustCompile(`(?m)^Source\d*:[ \t]+(pgtde-%\{pgversion\}[^ \t\r\n]*\.sha256)`)
 
 func (e *Engine) perconaInputs(j *Job, raw []byte, dir string) error {

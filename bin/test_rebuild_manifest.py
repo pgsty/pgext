@@ -226,6 +226,19 @@ class PGDGSupplementPolicyTest(unittest.TestCase):
             sources, _ = manifest.source_list("deb", "pgtde-$v", "pgtde", [row], [19], "u24", root, root)
             self.assertEqual(sources, ["pgtde-19.0.sources.sha256", "kernel19.tar.gz", "pgtde-pg-config", "pgtde-sfcgal-config"])
 
+    def test_split_kernel_does_not_consume_legacy_sources(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = pathlib.Path(work)
+            (root / "pgtde").mkdir()
+            (root / "pgtde/versions.mk").write_text("PG_VERSION := 18.7\n")
+            self.assertEqual(manifest.kernel_version("deb", root, "pgtde", 18, "d12"), "18.7")
+            (root / "pgtde/Makefile").write_text("include ../kernels/kernel.mk\n")
+            (root / "SPECS").mkdir()
+            (root / "SPECS/pgtde.spec").write_text("Source91: pg-sources.json\n")
+            for fmt in ("deb", "rpm"):
+                with self.assertRaisesRegex(ValueError, "split kernel"):
+                    manifest.source_list(fmt, "", "pgtde", [], [18], "", root, root)
+
     def test_h3_companion_does_not_invent_gaps_in_lead_only_matrix(self):
         rows = [catalog_row("h3", "pg_h3"), catalog_row("h3_postgis", "pg_h3")]
         # The fixture models packages containing both h3 and h3_postgis.

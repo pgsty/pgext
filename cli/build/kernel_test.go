@@ -163,3 +163,28 @@ func TestGeneratedRPMSymbolPackageUsesParentVersion(t *testing.T) {
 		}
 	}
 }
+
+func TestSplitKernelDoesNotUseLegacySources(t *testing.T) {
+	root := t.TempDir()
+	e := testEngine(t)
+	e.Platform.Family = "deb"
+	j := &Job{Package: "pgtde", Recipe: filepath.Join(root, "Makefile"), PG: []int{18}}
+	put(t, filepath.Join(root, "versions.mk"), "PG_VERSION := 18.7\n")
+	put(t, filepath.Join(root, "pgtde-18.7.sources.sha256"), Hash([]byte("archive"))+"  legacy.tar.gz\n")
+	if err := e.recipeInputs(j, []byte("include versions.mk\n")); err != nil || !slices.Equal(j.Sources, []string{"legacy.tar.gz"}) {
+		t.Fatalf("literal assignment in a legacy recipe: %v, %+v", err, j)
+	}
+	for _, family := range []string{"deb", "rpm"} {
+		e.Platform.Family = family
+		raw := "include versions.mk\ninclude ../kernels/kernel.mk\n"
+		if family == "rpm" {
+			raw = "Source91: pg-sources.json\n"
+		}
+		for _, pkg := range []string{"pgtde", "babelfish", "orioledb"} {
+			j.Package = pkg
+			if err := e.recipeInputs(j, []byte(raw)); err == nil || !strings.Contains(err.Error(), "split kernel") {
+				t.Fatalf("%s %s: %v", family, pkg, err)
+			}
+		}
+	}
+}
