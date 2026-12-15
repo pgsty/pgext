@@ -1,11 +1,12 @@
-
-
-
 ## Usage
 
-Sources: [README](https://github.com/pgsql-io/multicorn2/blob/v3.2/README.md), [CHANGELOG](https://github.com/pgsql-io/multicorn2/blob/v3.2/CHANGELOG)
+Sources:
 
-Multicorn2 allows you to write Foreign Data Wrappers in Python. You implement a Python class that inherits from `multicorn.ForeignDataWrapper`, and Multicorn handles bridging it to PostgreSQL's FDW interface. Version 3.2 is tested with PostgreSQL 14-18 and Python 3.9-3.13, though upstream recommends Python 3.10-3.12 for near-term distro compatibility.
+- [README.md](https://github.com/ShaheedHaque/multicorn2/blob/91d26f01a3ab6da47770fe1a530d184e7ebe11ee/README.md)
+- [multicorn.control](https://github.com/ShaheedHaque/multicorn2/blob/91d26f01a3ab6da47770fe1a530d184e7ebe11ee/multicorn.control)
+- [CHANGELOG](https://github.com/ShaheedHaque/multicorn2/blob/91d26f01a3ab6da47770fe1a530d184e7ebe11ee/CHANGELOG)
+
+`multicorn` 3.2 lets PostgreSQL query foreign data using Python classes derived from `multicorn.ForeignDataWrapper`. Install the matching `python3-multicorn` package on Debian and Ubuntu. The linked fork preserves the 3.2 source at `91d26f01`. An official move has not been confirmed.
 
 ### Define a Python FDW Class
 
@@ -23,18 +24,6 @@ class MyFDW(ForeignDataWrapper):
     def execute(self, quals, columns):
         """Yield rows as dictionaries. quals contains WHERE pushdown info."""
         yield {"id": 1, "name": "example"}
-
-    def insert(self, new_values):
-        """Handle INSERT operations."""
-        pass
-
-    def update(self, old_values, new_values):
-        """Handle UPDATE operations."""
-        pass
-
-    def delete(self, old_values):
-        """Handle DELETE operations."""
-        pass
 ```
 
 ### Create Server and Foreign Table
@@ -91,4 +80,4 @@ Multicorn 3.2 adds basic OFFSET/LIMIT pushdown and LDAP paging support, and fixe
 
 ### Caveats
 
-Multicorn2 and PL/Python are incompatible in the same PostgreSQL database on Python 3.12 due to CPython limitations. They can be installed on the same system, but avoid enabling both in one database.
+Upstream warns about mixing Multicorn with PL/Python under Python 3.12. On PostgreSQL 19, the PGSTY DEB revision `3.2-2PGSTY` fixes Python initialization and passed tests with either load order. On PostgreSQL 15–18, use separate sessions. Calling PL/Python after a foreign table query terminated a PostgreSQL 15 backend in testing. Use separate sessions on PostgreSQL 19 RPM builds until both orders have been verified there.

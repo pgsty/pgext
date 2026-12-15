@@ -2,10 +2,10 @@
 
 Sources:
 
-- [README.md](https://github.com/appstonia/pg_qos/blob/fd3462b7fa81f8bb8aed2113a1f75bcf0e5dfe00/README.md)
-- [qos.control](https://github.com/appstonia/pg_qos/blob/fd3462b7fa81f8bb8aed2113a1f75bcf0e5dfe00/qos.control)
-- [qos--1.0--1.1.sql](https://github.com/appstonia/pg_qos/blob/fd3462b7fa81f8bb8aed2113a1f75bcf0e5dfe00/qos--1.0--1.1.sql)
-- [qos--1.1.sql](https://github.com/appstonia/pg_qos/blob/fd3462b7fa81f8bb8aed2113a1f75bcf0e5dfe00/qos--1.1.sql)
+- [README.md](https://github.com/procyberian/pg_qos/blob/fd3462b7fa81f8bb8aed2113a1f75bcf0e5dfe00/README.md)
+- [qos.control](https://github.com/procyberian/pg_qos/blob/fd3462b7fa81f8bb8aed2113a1f75bcf0e5dfe00/qos.control)
+- [qos--1.0--1.1.sql](https://github.com/procyberian/pg_qos/blob/fd3462b7fa81f8bb8aed2113a1f75bcf0e5dfe00/qos--1.0--1.1.sql)
+- [qos--1.1.sql](https://github.com/procyberian/pg_qos/blob/fd3462b7fa81f8bb8aed2113a1f75bcf0e5dfe00/qos--1.1.sql)
 
 `qos` 1.1 (distribution 1.1.0) applies per-role and per-database resource limits on PostgreSQL 15+. Merge `qos` into `shared_preload_libraries` and restart before creating its SQL objects as an administrator. CPU affinity limits require Linux.
 
@@ -30,3 +30,7 @@ SELECT * FROM qos_stat_rate;
 `qos_stat_rate` exposes live windows; the other `qos_stat` views expose activity and counters. `qos_prometheus_metrics()` renders Prometheus exposition text. Counters reset at server restart. Version 1.1 replaces the old nonfunctional `qos_get_stats()` with these views.
 
 Upgrading requires replacing the library and restarting PostgreSQL because the shared-memory layout changes, followed by `ALTER EXTENSION qos UPDATE TO '1.1'` in each database. New rate limits stay disabled until configured. These controls do not replace application admission limits or operating-system isolation.
+
+### Source and package versions
+
+The linked fork preserves the exact `pg_qos` 1.1.0 sources at `fd3462b7`. An official move has not been confirmed. The second PGSTY RPM revision removes a redundant library search path for EL10. The SQL version remains `1.1`.

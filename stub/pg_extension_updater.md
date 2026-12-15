@@ -2,8 +2,8 @@
 
 Sources:
 
-- [pg_extension_updater.control (3.7.4)](https://github.com/Snowflake-Labs/pg_lake/blob/v3.7.4/pg_extension_updater/pg_extension_updater.control)
-- [pg_lake 3.7.4](https://github.com/Snowflake-Labs/pg_lake/releases/tag/v3.7.4)
+- [pg_extension_updater.control (3.7.5)](https://github.com/Snowflake-Labs/pg_lake/blob/v3.7.5/pg_extension_updater/pg_extension_updater.control)
+- [pg_lake 3.7.5](https://github.com/Snowflake-Labs/pg_lake/releases/tag/v3.7.5)
 - [3.7.0 pg_extension_updater.control](https://github.com/Snowflake-Labs/pg_lake/blob/v3.7.0/pg_extension_updater/pg_extension_updater.control)
 - [3.7.0 v3.7.0](https://github.com/Snowflake-Labs/pg_lake/releases/tag/v3.7.0)
 
@@ -18,7 +18,7 @@ Sources:
 
 `pg_extension_updater` runs `ALTER EXTENSION ... UPDATE` for each extension whose installed version differs from its available default version when the database lifecycle worker starts. It is intended to reduce SQL/binary version mismatches after new extension files are deployed; it does not install missing extensions or replace release testing.
 
-Release `3.7.4` supports PostgreSQL 16–19. This component uses SQL version `3.7`.
+Release `3.7.5` supports PostgreSQL 16–19. This component uses SQL version `3.7`.
 
 ### Enable Automatic Updates
 
@@ -55,6 +55,6 @@ Creating it in `template1` causes new databases cloned from that template to con
 
 Upstream 3.6.0 adds PostgreSQL 19 support and uses DuckDB 1.5.6. Deploy matching libraries and `pgduck_server`, keep `pg_extension_base` preloaded, restart loaded processes and apply the supplied SQL updates to version 3.6. This component's 3.5-to-3.6 SQL migration is empty; the matching runtime and its dependencies still need the coordinated release upgrade.
 
-### Upgrading to 3.7.4
+### Upgrading to 3.7.5
 
-3.7.0 introduced SQL version 3.7. When upgrading from 3.7.3, replace the family libraries and `pgduck_server` together and restart processes holding the old code. Databases already on SQL 3.7 keep that revision. For older installations, apply the supplied SQL scripts in dependency order and check each component’s `extversion`.
+3.7.0 introduced SQL version 3.7. When upgrading from 3.7.4, replace the family libraries and `pgduck_server` together and restart processes holding the old code. Databases already on SQL 3.7 keep that revision. For older installations, apply the supplied SQL scripts in dependency order and check each component’s `extversion`.

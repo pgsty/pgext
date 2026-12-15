@@ -1,15 +1,19 @@
-
-
-
 ## 用法
 
 来源：
 
-- [README](https://github.com/relytcloud/pg_ducklake/blob/v1.0.3/README.md)
-- [Release 1.0.3](https://github.com/relytcloud/pg_ducklake/releases/tag/v1.0.3)
-- [Documentation](https://github.com/relytcloud/pg_ducklake/tree/v1.0.3/pg_ducklake/docs)
+- [README](https://github.com/relytcloud/pg_ducklake/blob/v1.1.0/README.md)
+- [Release 1.1.0](https://github.com/relytcloud/pg_ducklake/releases/tag/v1.1.0)
+- [Documentation](https://github.com/relytcloud/pg_ducklake/tree/v1.1.0/pg_ducklake/docs)
+- [pg_ducklake.control](https://github.com/relytcloud/pg_ducklake/blob/v1.1.0/pg_ducklake/pg_ducklake.control)
+- [pg_ducklake--1.0.3--1.1.0.sql](https://github.com/relytcloud/pg_ducklake/blob/v1.1.0/pg_ducklake/sql/pg_ducklake--1.0.3--1.1.0.sql)
+- [settings.md](https://github.com/relytcloud/pg_ducklake/blob/v1.1.0/pg_ducklake/docs/settings.md)
 
 `pg_ducklake` 为 PostgreSQL 增加 DuckLake 表。DuckLake 元数据存储在 PostgreSQL 中，表数据以 Parquet 格式存储并通过 DuckDB 查询，让 PostgreSQL SQL 客户端可以使用快照、时间旅行查询、分区、排序键和外部对象存储等湖仓功能。
+
+1.1.0 新增 PostgreSQL 19 支持，PGSTY 包覆盖 PostgreSQL 15–19。将 `pg_ducklake` 加入 `shared_preload_libraries`，重启 PostgreSQL 后再创建扩展。
+
+在 PostgreSQL 19 上同时预加载 `pg_duckdb` 1.2.3 和 `pg_ducklake` 1.1.0 时，PGSTY 测试中出现过间歇性的目录初始化失败。建议分实例运行。必须共用实例时，请先验证 `ducklake.threads = 1`。本批 40 次单线程测试均通过。
 
 ### 创建 DuckLake 表
 
@@ -35,14 +39,14 @@ SELECT * FROM events ORDER BY id;
 CREATE TABLE lake_events (
   id int,
   payload jsonb
-) WITH (
+) USING ducklake WITH (
   ducklake.table_path = 's3://my-bucket/prefix/'
-) USING ducklake;
+);
 ```
 
 ### 时间旅行查询
 
-每次提交都会创建快照。在修改前记录快照 ID，然后查询旧状态：
+在开启自动提交的 `psql` 中，先记下快照，再删除一行并读取旧值。按上例插入的两行数据，历史快照中的行数为 2，ID 之和为 3。
 
 ```sql
 SELECT max(snapshot_id) AS before_delete
@@ -50,7 +54,8 @@ FROM ducklake.ducklake_snapshot \gset
 
 DELETE FROM events WHERE id = 1;
 
-SELECT * FROM ducklake.time_travel('events'::regclass, :before_delete);
+SELECT count(*), sum(r['id']::integer)
+FROM ducklake.time_travel('events', :before_delete::bigint) AS r;
 ```
 
 ### 转换与加载数据
@@ -109,11 +114,13 @@ SELECT * FROM my_ducklake.public.events;
 
 ### 注意事项
 
-- 版本 1.0.0 支持 PostgreSQL 14-18。
-- README 列出的源码构建目标包括 Ubuntu 22.04-24.04 和 macOS。
 - 云凭据通过 `ducklake_secret` 外部服务器和逐用户映射存储；应像保护其他数据库密钥一样保护这些目录对象。
 - 对于从堆表到 DuckLake 的增量转换，上游指向单独的 `pg_duckpipe` 项目。
 
 ### 1.0.3 的正确性与快照修复
 
 1.0.3 修复 auto_explain 导致查询失败、INSERT 执行两次或进程崩溃的问题，并修复非 C 文本排序规则下的过滤、连接及 real 列裁剪。后台维护会将替换后的文件保留到 delete_older_than 允许删除，以保护旧快照读者。直接插入及 COPY FROM STDIN 现在正确保存 numeric、数组值并维护列统计信息。再次运行凭据辅助函数会替换同类型、同范围的 secret，避免旧副本遮蔽新凭据。
+
+### 升级到 1.1.0
+
+更换匹配的二进制文件并重启 PostgreSQL 后，在各个运行 1.0.3 的数据库中执行 `ALTER EXTENSION pg_ducklake UPDATE TO '1.1.0'`，然后核对原有数据和历史快照。升级脚本为使用 `r['id']` 等字段的表达式增加运算符，新版本也支持对 DuckLake 表执行 `TRUNCATE`。

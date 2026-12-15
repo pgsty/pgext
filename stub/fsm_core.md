@@ -2,8 +2,11 @@
 
 Sources:
 
-- [Official release source](https://github.com/pgfsm/fsm/releases/tag/fsm_core-v1.4.1)
-- [Official release source](https://github.com/pgfsm/fsm/releases/download/fsm_core-v1.4.1/fsm_core-1.4.1.zip)
+- [fsm_core 1.4.2](https://github.com/pgfsm/fsm/releases/tag/fsm_core-v1.4.2)
+- [fsm_core-1.4.2.zip](https://github.com/pgfsm/fsm/releases/download/fsm_core-v1.4.2/fsm_core-1.4.2.zip)
+- [README.md](https://github.com/pgfsm/fsm/blob/fsm_core-v1.4.2/packages/database-src/README.md)
+- [fsm_core 1.4.1](https://github.com/pgfsm/fsm/releases/tag/fsm_core-v1.4.1)
+- [fsm_core-1.4.1.zip](https://github.com/pgfsm/fsm/releases/download/fsm_core-v1.4.1/fsm_core-1.4.1.zip)
 
 - [fsm_core-v1.4.0](https://github.com/pgfsm/fsm/releases/tag/fsm_core-v1.4.0)
 - [20261203212416_fsm_core--1.3.1--1.4.0.sql](https://github.com/pgfsm/fsm/blob/fsm_core-v1.4.0/packages/database-src/supabase/migrations/20261203212416_fsm_core--1.3.1--1.4.0.sql)
@@ -14,7 +17,7 @@ Sources:
 - [fsm_core-1.3.1.zip](https://github.com/pgfsm/fsm/releases/download/fsm_core-v1.3.1/fsm_core-1.3.1.zip)
 
 
-`fsm_core` 1.4.1 stores finite-state-machine definitions, instances, transitions and event history in PostgreSQL. Its SQL interface loads validated JSON, creates instances by name and version, and submits events through `pgmq` queues.
+`fsm_core` 1.4.2 stores finite-state-machine definitions, instances, transitions and event history in PostgreSQL. Its SQL interface loads validated JSON, creates instances by name and version, and submits events through `pgmq` queues.
 
 ### Install and Configure
 
@@ -96,3 +99,14 @@ Back up the database, check `fsm_core.version()`, and apply the guarded 1.3.1-to
 ### Upgrade to 1.4.1
 
 Use the released PGXN SQL archive, whose control requires `ltree`, `pgmq` and `pg_cron`. The repository also contains a separate Rust implementation with a different dependency list; its template is not the contract of this SQL release. Apply the supplied 1.4.0-to-1.4.1 script only to that starting version, then verify `fsm_core.version()`. The script replaces event-archival and scheduling routines; rehearse against retained instance and queue data before production use.
+
+### Upgrade from 1.4.1 to 1.4.2
+
+This release updates event archiving, state entry and `fsm_core.macrostep_v2`. Upstream tested PostgreSQL 15–18. PGSTY also verified upgrades on PostgreSQL 19. Check `fsm_core.version()` first. For an extension-managed installation at 1.4.1, install the matching files and run the following in the target database.
+
+```sql
+ALTER EXTENSION fsm_core UPDATE TO '1.4.2';
+SELECT fsm_core.version();
+```
+
+For a standalone SQL installation, apply `fsm_core--1.4.1--1.4.2.sql` from the release archive only after the preceding steps. It checks the starting version before making changes.

@@ -2,11 +2,12 @@
 
 来源：
 
-- [上游 README](https://github.com/pgq/pgq-node/blob/f06df0f82f026b4067e2d0252dd02ff60f193c2a/README.rst)
-- [扩展控制文件](https://github.com/pgq/pgq-node/blob/f06df0f82f026b4067e2d0252dd02ff60f193c2a/pgq_node.control)
-- [安装 SQL](https://github.com/pgq/pgq-node/blob/f06df0f82f026b4067e2d0252dd02ff60f193c2a/structure/install.sql)
-- [节点表](https://github.com/pgq/pgq-node/blob/f06df0f82f026b4067e2d0252dd02ff60f193c2a/structure/tables.sql)
-- [节点信息函数](https://github.com/pgq/pgq-node/blob/f06df0f82f026b4067e2d0252dd02ff60f193c2a/functions/pgq_node.get_node_info.sql)
+- [pgq_node 3.5.1](https://github.com/pgq/pgq-node/releases/tag/v3.5.1)
+- [上游 README](https://github.com/pgq/pgq-node/blob/v3.5.1/README.rst)
+- [扩展控制文件](https://github.com/pgq/pgq-node/blob/v3.5.1/pgq_node.control)
+- [安装 SQL](https://github.com/pgq/pgq-node/blob/v3.5.1/structure/install.sql)
+- [节点表](https://github.com/pgq/pgq-node/blob/v3.5.1/structure/tables.sql)
+- [节点信息函数](https://github.com/pgq/pgq-node/blob/v3.5.1/functions/pgq_node.get_node_info.sql)
 
 `pgq_node` 管理级联 PgQ 队列的拓扑。`pgq` 管理队列、事件和消费者，`pgq_node` 记录根节点、分支节点、叶节点及其上游，并用 tick 跟踪订阅者处理事件的进度。
 
@@ -24,4 +25,6 @@ SELECT node_name, node_type, provider_node, global_watermark
 FROM pgq_node.get_node_info('orders');
 ```
 
-控制文件将安装模式固定为 `pg_catalog`，节点表和函数位于 `pgq_node` 模式。核心与节点扩展独立发布。节点包依赖 `pgq`，对核心发行版本号没有限制。节点版 3.5 已与核心 3.5、3.5.1、3.5.2 验证，打包覆盖 PostgreSQL 15–19。
+控制文件将安装模式固定为 `pg_catalog`，节点表和函数位于 `pgq_node` 模式。核心与节点扩展独立发布。节点包依赖 `pgq`，对核心发行版本号没有限制。
+
+3.5.1 为 `SECURITY DEFINER` 函数设置了 `search_path`。截至 2026-12-15，PostgreSQL 15–19 的 PGSTY RPM 为 3.5.1，PGDG DEB 为 3.5。请分别核对两个扩展的安装版本与发行方修订说明，确认是否包含修复。

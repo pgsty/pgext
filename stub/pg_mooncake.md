@@ -2,12 +2,14 @@
 
 Sources:
 
+- [PGSTY pg_mooncake](https://github.com/pgsty/pg_mooncake)
+- [pg_duckdb 1.2.3](https://github.com/duckdb/pg_duckdb/blob/v1.2.3/sql/pg_duckdb--1.2.2--1.2.3.sql)
 - [0.3.4 setup and upgrades](https://github.com/pgsty/pg_mooncake/blob/v0.3.4/README.md)
 - [0.3.4 SQL procedures](https://github.com/pgsty/pg_mooncake/blob/v0.3.4/src/functions.rs)
 - [0.3.4 dependency guard](https://github.com/pgsty/pg_mooncake/blob/v0.3.4/src/sql/bootstrap.sql)
 - [0.3.4 release](https://github.com/pgsty/pg_mooncake/releases/tag/v0.3.4)
 
-`pg_mooncake` 0.3.4 maintains read-only columnstore mirrors of PostgreSQL tables through logical replication into Arrow and Parquet/Iceberg storage. This PGSTY release supports PostgreSQL 15–19 and accepts `pg_duckdb` 1.2.1 or later. The reference build uses 1.2.2 with DuckDB 2.0.1 and Mooncake scanner 0.0.5.
+`pg_mooncake` maintains read-only columnstore mirrors of PostgreSQL tables through logical replication into Arrow and Parquet/Iceberg storage. The local PGSTY 0.3.5 candidate supports PostgreSQL 15–19 and requires `pg_duckdb` 1.2.3 or later with scanner 0.0.6. Match the scanner to the platform and embedded DuckDB version. The reference build uses DuckDB 2.0.1. The linked 0.3.4 release describes the previous public version.
 
 ### Configure and Enable
 
@@ -46,11 +48,18 @@ Write to the source table; the mirror is not writable. Use the `src_uri` argumen
 
 ### Durability and Upgrades
 
-Version 0.3.3 fixes snapshots that could acknowledge a source commit before Iceberg persisted it. From 0.3.1 or 0.3.2, install matching libraries and scanner, restart, refresh a cached older scanner from the configured repository, then reconnect before updating:
+The 0.3.5 package includes direct upgrades from 0.3.0 through 0.3.4. Complete the 0.3.0 WAL precautions below before switching binaries. Back up the databases and mirror storage. Install the matching packages, check `mooncake.extension_repository` and restart PostgreSQL. Update older `pg_duckdb` installations in each database, then refresh scanner 0.0.6 in each cache once sessions using the old scanner have exited. Skip the first statement when the dependency is already at 1.2.3 or a newer compatible version.
 
 ```sql
+ALTER EXTENSION pg_duckdb UPDATE TO '1.2.3';
 SELECT duckdb.raw_query(format('FORCE INSTALL mooncake FROM %L', current_setting('mooncake.extension_repository')));
-ALTER EXTENSION pg_mooncake UPDATE TO '0.3.4';
+```
+
+Reconnect before updating the mirror extension and checking both SQL versions.
+
+```sql
+ALTER EXTENSION pg_mooncake UPDATE TO '0.3.5';
+SELECT extname, extversion FROM pg_extension WHERE extname IN ('pg_mooncake', 'pg_duckdb');
 ```
 
 Take a fresh snapshot of every mirror before using it for backup or migration. From the WAL-based 0.3.0, first stop source writers, compare every mirror against its source, and verify snapshots under the old binaries. Stop PostgreSQL cleanly and preserve complete storage backups and the old `_wal` offline before starting the new worker. Follow the tagged per-database procedure; a new snapshot cannot recover old WAL already lost. Rebuild unverifiable mirrors from authoritative sources.
@@ -61,6 +70,10 @@ For physical backups or streaming standbys, set `mooncake.data_directory` outsid
 
 Before renaming or dropping a database with mirrors, drop its mirrors, commit and run `SELECT mooncake._reconcile_drops()` while the worker is available. Existing leaf partitions receive full replica identity during setup; later partition changes require separate handling. Monitor slot lag and retained WAL, and verify cleanup before discarding source data.
 
-### Dependency Compatibility in 0.3.4
+### Exporting rows in 0.3.5
 
-The version guard now accepts `pg_duckdb` 1.2.1 and later; 1.2.1 and 1.2.2 are tested with DuckDB 2.0.1 and scanner 0.0.5. For a newer dependency, verify its PostgreSQL interfaces and provide scanner 0.0.5 built for its DuckDB engine and platform. Update the dependency's SQL extension to match its library. Direct SQL upgrades are provided from 0.3.0–0.3.3; the earlier WAL, snapshot and scanner-cache maintenance requirements still apply.
+The local candidate supports direct `COPY TO` from a mirror. Restore exported rows into a writable table with compatible columns. Mirrors reject `COPY FROM`. For disaster recovery, restore the sources and recreate the mirrors.
+
+```sql
+COPY trades_analytics (id, symbol, price) TO STDOUT WITH (FORMAT csv, HEADER);
+```

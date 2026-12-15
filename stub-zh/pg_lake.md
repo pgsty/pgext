@@ -2,6 +2,7 @@
 
 来源：
 
+- [Release 3.7.4](https://github.com/Snowflake-Labs/pg_lake/releases/tag/v3.7.4)
 - [Release 3.7.2](https://github.com/Snowflake-Labs/pg_lake/releases/tag/v3.7.2)
 - [Release 3.7.3](https://github.com/Snowflake-Labs/pg_lake/releases/tag/v3.7.3)
 - [Control 3.7.3](https://github.com/Snowflake-Labs/pg_lake/blob/v3.7.3/pg_lake/pg_lake.control)
@@ -28,12 +29,12 @@
 
 - [Upstream 3.6.0](https://github.com/Snowflake-Labs/pg_lake/releases/tag/v3.6.0)
 - [3.5 to 3.6 SQL](https://github.com/Snowflake-Labs/pg_lake/blob/v3.6.0/pg_lake/pg_lake--3.5--3.6.sql)
-- [Release 3.7.4](https://github.com/Snowflake-Labs/pg_lake/releases/tag/v3.7.4)
-- [Control 3.7.4](https://github.com/Snowflake-Labs/pg_lake/blob/v3.7.4/pg_lake/pg_lake.control)
+- [Release 3.7.5](https://github.com/Snowflake-Labs/pg_lake/releases/tag/v3.7.5)
+- [Control 3.7.5](https://github.com/Snowflake-Labs/pg_lake/blob/v3.7.5/pg_lake/pg_lake.control)
 
 `pg_lake` 是 Snowflake PostgreSQL 湖仓套件的顶层扩展。它会安装查询对象存储文件和创建事务型 Iceberg 表所需的表访问、Iceberg、COPY、查询引擎、扩展基础设施和映射组件。PostgreSQL 扩展负责查询规划与事务协调，独立的本地 `pgduck_server` 进程则使用 DuckDB 执行向量化计算。
 
-3.7.4 软件包支持 PostgreSQL 16–19，八个随包扩展的 SQL 版本均为 `3.7`。扩展库和查询服务器须使用同一发行版本。
+3.7.5 软件包支持 PostgreSQL 16–19，八个随包扩展的 SQL 版本均为 `3.7`。扩展库和查询服务器须使用同一发行版本。
 
 ### 启动打包版服务栈
 
@@ -167,7 +168,7 @@ SELECT count(*) FROM external_events;
 
 ### 升级服务栈
 
-把库和 `pgduck_server` 一并升至 3.7.4，重启加载旧库的进程。已有 3.7.3 安装保留 SQL 版本 3.7。从更早的 SQL 版本升级时，按依赖顺序将已安装的组件更新到 3.7，再在各库核对版本。
+把库和 `pgduck_server` 一并升至 3.7.5，重启加载旧库的进程。已有 3.7.4 安装保留 SQL 版本 3.7。从更早的 SQL 版本升级时，按依赖顺序将已安装的组件更新到 3.7，再在各库核对版本。
 
 ```sql
 ALTER EXTENSION pg_lake UPDATE TO '3.7';
@@ -215,3 +216,7 @@ ORDER BY extname;
 ### 上游 3.7.4
 
 3.7.4 拒绝 COPY TO 查询中嵌套的 `SELECT INTO`。各家族扩展仍使用自身的 SQL 版本，本次十个组件的 control 均为 3.7；应部署匹配的库与查询服务器，而不是请求不存在的 SQL 版本 3.7.4。
+
+### 上游 3.7.5
+
+3.7.5 在推断外表列之前检查权限，限制数据文件合并时的内存用量，并允许后续合并在某轮失败后继续运行。SQL 版本仍为 `3.7`。请一并更新 `pgduck_server` 和所有已安装组件，包括可选的 `pg_lake_spatial` 子包。

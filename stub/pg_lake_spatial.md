@@ -2,13 +2,13 @@
 
 Sources:
 
-- [pg_lake_spatial.control](https://github.com/Snowflake-Labs/pg_lake/blob/v3.7.4/pg_lake_spatial/pg_lake_spatial.control)
-- [docs/spatial.md](https://github.com/Snowflake-Labs/pg_lake/blob/v3.7.4/docs/spatial.md)
-- [pgduck_server](https://github.com/Snowflake-Labs/pg_lake/blob/v3.7.4/pgduck_server/README.md)
+- [pg_lake_spatial.control](https://github.com/Snowflake-Labs/pg_lake/blob/v3.7.5/pg_lake_spatial/pg_lake_spatial.control)
+- [docs/spatial.md](https://github.com/Snowflake-Labs/pg_lake/blob/v3.7.5/docs/spatial.md)
+- [pgduck_server](https://github.com/Snowflake-Labs/pg_lake/blob/v3.7.5/pgduck_server/README.md)
 
 `pg_lake_spatial` connects `pg_lake` analytics tables to PostGIS geometry and DuckDB spatial/GDAL readers. It can infer schemas from spatial files, query remote GeoParquet or GeoJSON directly, and load supported files into regular analytics tables. It requires both `pg_lake` and `postgis`.
 
-For PostgreSQL 16–19, release 3.7.4 packages the spatial module separately as `pg_lake_spatial_N` (RPM) or `postgresql-N-pg-lake-spatial` (DEB). Replace N with the PostgreSQL major. It depends on the same upstream version of the main package and on PostGIS. The SQL version is 3.7.
+For PostgreSQL 16–19, release 3.7.5 packages the spatial module separately as `pg_lake_spatial_N` (RPM) or `postgresql-N-pg-lake-spatial` (DEB). Replace N with the PostgreSQL major. It depends on the same upstream version of the main package and on PostGIS. The SQL version is 3.7.
 
 Add `pg_extension_base` to `shared_preload_libraries` and restart PostgreSQL. Start the matching `pgduck_server`. For offline operation, populate the server’s extension cache with `spatial.duckdb_extension` for its DuckDB version and platform. The spatial subpackage does not bundle this plugin.
 

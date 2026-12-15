@@ -2,6 +2,7 @@
 
 Sources:
 
+- [Release 3.7.4](https://github.com/Snowflake-Labs/pg_lake/releases/tag/v3.7.4)
 - [Release 3.7.2](https://github.com/Snowflake-Labs/pg_lake/releases/tag/v3.7.2)
 - [Release 3.7.3](https://github.com/Snowflake-Labs/pg_lake/releases/tag/v3.7.3)
 - [Control 3.7.3](https://github.com/Snowflake-Labs/pg_lake/blob/v3.7.3/pg_lake/pg_lake.control)
@@ -28,12 +29,12 @@ Sources:
 
 - [Upstream 3.6.0](https://github.com/Snowflake-Labs/pg_lake/releases/tag/v3.6.0)
 - [3.5 to 3.6 SQL](https://github.com/Snowflake-Labs/pg_lake/blob/v3.6.0/pg_lake/pg_lake--3.5--3.6.sql)
-- [Release 3.7.4](https://github.com/Snowflake-Labs/pg_lake/releases/tag/v3.7.4)
-- [Control 3.7.4](https://github.com/Snowflake-Labs/pg_lake/blob/v3.7.4/pg_lake/pg_lake.control)
+- [Release 3.7.5](https://github.com/Snowflake-Labs/pg_lake/releases/tag/v3.7.5)
+- [Control 3.7.5](https://github.com/Snowflake-Labs/pg_lake/blob/v3.7.5/pg_lake/pg_lake.control)
 
 `pg_lake` is the top-level extension for Snowflake's PostgreSQL lakehouse stack. It installs the table, Iceberg, copy, query-engine, extension-base, and map components needed to query object-store files and create transactional Iceberg tables. The PostgreSQL extensions orchestrate planning and transactions while a separate local `pgduck_server` process executes vectorized work with DuckDB.
 
-Package 3.7.4 supports PostgreSQL 16–19. All eight extensions in the package use SQL version `3.7`. Install the extension libraries and query server from the same release.
+Package 3.7.5 supports PostgreSQL 16–19. All eight extensions in the package use SQL version `3.7`. Install the extension libraries and query server from the same release.
 
 ### Start the Packaged Stack
 
@@ -167,7 +168,7 @@ SELECT count(*) FROM external_events;
 
 ### Upgrade the Stack
 
-Deploy the 3.7.4 libraries and `pgduck_server` together and restart processes holding old code. A 3.7.3 installation already has SQL version 3.7. From an earlier SQL revision, update installed components in dependency order to 3.7, then check their versions in each database.
+Deploy the 3.7.5 libraries and `pgduck_server` together and restart processes holding old code. A 3.7.4 installation already has SQL version 3.7. From an earlier SQL revision, update installed components in dependency order to 3.7, then check their versions in each database.
 
 ```sql
 ALTER EXTENSION pg_lake UPDATE TO '3.7';
@@ -215,3 +216,7 @@ Version 3.7.2 fixes Iceberg UPDATE/DELETE broken by PostgreSQL 18.7, corrects DE
 ### Upstream 3.7.4
 
 Version 3.7.4 rejects nested `SELECT INTO` inside COPY TO queries. Family members keep their independent SQL versions; the ten reviewed controls remain 3.7. Deploy matching libraries and query server rather than requesting a nonexistent SQL version 3.7.4.
+
+### Upstream 3.7.5
+
+Version 3.7.5 checks permissions before inferring foreign table columns, limits memory used by compaction and lets later rounds run after a failed round. The SQL version stays at `3.7`. Update `pgduck_server` and all installed components, including the optional `pg_lake_spatial` package, together.

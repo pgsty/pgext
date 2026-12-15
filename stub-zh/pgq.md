@@ -2,12 +2,12 @@
 
 来源：
 
-- [PgQ 3.5.2 README](https://github.com/pgq/pgq/blob/v3.5.2/README.rst)
-- [控制文件与安装权限](https://github.com/pgq/pgq/blob/v3.5.2/pgq.control)
-- [批次获取 API](https://github.com/pgq/pgq/blob/v3.5.2/functions/pgq.next_batch.sql)
-- [批次事件 API](https://github.com/pgq/pgq/blob/v3.5.2/functions/pgq.get_batch_events.sql)
-- [重试 API](https://github.com/pgq/pgq/blob/v3.5.2/functions/pgq.event_retry.sql)
-- [3.5.2 版发布说明](https://github.com/pgq/pgq/releases/tag/v3.5.2)
+- [PgQ 3.5.3 README](https://github.com/pgq/pgq/blob/v3.5.3/README.rst)
+- [控制文件与安装权限](https://github.com/pgq/pgq/blob/v3.5.3/pgq.control)
+- [批次获取 API](https://github.com/pgq/pgq/blob/v3.5.3/functions/pgq.next_batch.sql)
+- [批次事件 API](https://github.com/pgq/pgq/blob/v3.5.3/functions/pgq.get_batch_events.sql)
+- [重试 API](https://github.com/pgq/pgq/blob/v3.5.3/functions/pgq.event_retry.sql)
+- [3.5.3 版发布说明](https://github.com/pgq/pgq/releases/tag/v3.5.3)
 
 PgQ 是一个 PostgreSQL 扩展，提供通用的高性能无锁队列，带有简单的 SQL 函数 API。它使用生产者-消费者模型，基于批次进行事件处理。
 
@@ -114,6 +114,6 @@ PgQ 需要在后台运行心跳守护进程（`pgqd`），用于创建批次边�
 
 ### 版本与访问边界
 
-上游 `3.5.2` 支持 PostgreSQL 10 至 19；3.5.2 新增 PostgreSQL 19 支持，未记载 SQL API 变化。使用级联队列时，还需安装同一 PostgreSQL 主版本的独立扩展 `pgq_node`。控制文件要求由超级用户安装，且不允许迁移模式。API 使用 `pgq` 模式；应逐一检查应用角色的队列管理与消费权限。
+上游 `3.5.3` 支持 PostgreSQL 10–19，为 `SECURITY DEFINER` 函数设置了 `search_path`。截至 2026-12-15，PGDG 对 PostgreSQL 15–19 提供的 DEB 为 3.5.3，RPM 为 3.5.2。使用旧版包时，请查阅发行方修订说明，确认是否已回移这项修复。使用级联队列时，还需安装同一 PostgreSQL 主版本的独立扩展 `pgq_node`。控制文件要求由超级用户安装，且不允许迁移模式。API 使用 `pgq` 模式；应逐一检查应用角色的队列管理与消费权限。
 
 只有 `pgq.finish_batch` 成功后，消费者位置才会前进。尽可能让事件处理与确认在同一事务内完成；外部副作用无法加入数据库事务时，应处理重复投递。

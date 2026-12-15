@@ -2,8 +2,11 @@
 
 来源：
 
-- [Official release source](https://github.com/pgfsm/fsm/releases/tag/fsm_core-v1.4.1)
-- [Official release source](https://github.com/pgfsm/fsm/releases/download/fsm_core-v1.4.1/fsm_core-1.4.1.zip)
+- [fsm_core 1.4.2](https://github.com/pgfsm/fsm/releases/tag/fsm_core-v1.4.2)
+- [fsm_core-1.4.2.zip](https://github.com/pgfsm/fsm/releases/download/fsm_core-v1.4.2/fsm_core-1.4.2.zip)
+- [README.md](https://github.com/pgfsm/fsm/blob/fsm_core-v1.4.2/packages/database-src/README.md)
+- [fsm_core 1.4.1](https://github.com/pgfsm/fsm/releases/tag/fsm_core-v1.4.1)
+- [fsm_core-1.4.1.zip](https://github.com/pgfsm/fsm/releases/download/fsm_core-v1.4.1/fsm_core-1.4.1.zip)
 
 - [fsm_core-v1.4.0](https://github.com/pgfsm/fsm/releases/tag/fsm_core-v1.4.0)
 - [20261203212416_fsm_core--1.3.1--1.4.0.sql](https://github.com/pgfsm/fsm/blob/fsm_core-v1.4.0/packages/database-src/supabase/migrations/20261203212416_fsm_core--1.3.1--1.4.0.sql)
@@ -14,7 +17,7 @@
 - [fsm_core-1.3.1.zip](https://github.com/pgfsm/fsm/releases/download/fsm_core-v1.3.1/fsm_core-1.3.1.zip)
 
 
-`fsm_core` 1.4.1 在 PostgreSQL 中保存有限状态机定义、实例、转换和事件历史。其 SQL 接口用于加载经过校验的 JSON、按名称和版本创建实例，并通过 `pgmq` 队列提交事件。
+`fsm_core` 1.4.2 在 PostgreSQL 中保存有限状态机定义、实例、转换和事件历史。其 SQL 接口用于加载经过校验的 JSON、按名称和版本创建实例，并通过 `pgmq` 队列提交事件。
 
 ### 安装与配置
 
@@ -96,3 +99,14 @@ SELECT fsm_core.send_event_to_fsm_queue_with_event_logs_v2(
 ### 升级至 1.4.1
 
 使用已发布的 PGXN SQL 归档，其控制文件要求 `ltree`、`pgmq` 与 `pg_cron`。仓库还包含依赖列表不同的 Rust 实现，不能用它的模板替代这一 SQL 发行版的契约。仅对正确起始版本应用所提供的 1.4.0 到 1.4.1 脚本，再核对 `fsm_core.version()`。脚本替换事件归档和调度例程，上线前应使用保留的实例与队列数据演练。
+
+### 从 1.4.1 升级到 1.4.2
+
+本版更新了事件归档、状态进入和 `fsm_core.macrostep_v2`。上游测试了 PostgreSQL 15–18，PGSTY 还验证了 PostgreSQL 19 上的升级。先查询 `fsm_core.version()`。对于通过扩展管理的 1.4.1，安装对应文件后在目标数据库中执行以下语句。
+
+```sql
+ALTER EXTENSION fsm_core UPDATE TO '1.4.2';
+SELECT fsm_core.version();
+```
+
+使用独立 SQL 脚本安装时，按顺序完成前序升级，再执行发行归档中的 `fsm_core--1.4.1--1.4.2.sql`。它会在修改前检查起始版本。

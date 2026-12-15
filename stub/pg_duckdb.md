@@ -2,28 +2,25 @@
 
 Sources:
 
-- [Release 1.2.2](https://github.com/duckdb/pg_duckdb/releases/tag/v1.2.2)
-- [Control 1.2.2](https://github.com/duckdb/pg_duckdb/blob/v1.2.2/pg_duckdb.control)
+- [README.md](https://github.com/duckdb/pg_duckdb/blob/v1.2.3/README.md)
+- [pg_duckdb.control](https://github.com/duckdb/pg_duckdb/blob/v1.2.3/pg_duckdb.control)
+- [sql/pg_duckdb--1.2.2--1.2.3.sql](https://github.com/duckdb/pg_duckdb/blob/v1.2.3/sql/pg_duckdb--1.2.2--1.2.3.sql)
+- [docs/settings.md](https://github.com/duckdb/pg_duckdb/blob/v1.2.3/docs/settings.md)
+- [docs/foreign_tables.md](https://github.com/duckdb/pg_duckdb/blob/v1.2.3/docs/foreign_tables.md)
+- [docs/transactions.md](https://github.com/duckdb/pg_duckdb/blob/v1.2.3/docs/transactions.md)
+- [docs/gotchas_and_syntax.md](https://github.com/duckdb/pg_duckdb/blob/v1.2.3/docs/gotchas_and_syntax.md)
 
-- [README.md](https://github.com/duckdb/pg_duckdb/blob/v1.2.1/README.md)
-- [pg_duckdb.control](https://github.com/duckdb/pg_duckdb/blob/v1.2.1/pg_duckdb.control)
-- [settings.md](https://github.com/duckdb/pg_duckdb/blob/v1.2.1/docs/settings.md)
-- [functions.md](https://github.com/duckdb/pg_duckdb/blob/v1.2.1/docs/functions.md)
-- [transactions.md](https://github.com/duckdb/pg_duckdb/blob/v1.2.1/docs/transactions.md)
-- [gotchas_and_syntax.md](https://github.com/duckdb/pg_duckdb/blob/v1.2.1/docs/gotchas_and_syntax.md)
-- [v1.2.1](https://github.com/duckdb/pg_duckdb/releases/tag/v1.2.1)
+`pg_duckdb` 1.2.3 embeds DuckDB 2.0.1 for analytical queries over PostgreSQL tables and external files. Install files matching the server major; upstream provides PostgreSQL 14–19 support. It requires cluster preload and is not relocatable.
 
-`pg_duckdb` embeds DuckDB's analytical engine in PostgreSQL and can query ordinary PostgreSQL tables and external files. Release 1.2.1 embeds DuckDB 2.0.1; upstream lists PostgreSQL 14–18. It is not relocatable and needs cluster preload.
+### Enable and Query
 
-### Enable and Compare a Query
-
-Add the library to the existing setting, then restart PostgreSQL:
+Add the library to the existing setting and restart PostgreSQL:
 
 ```ini
 shared_preload_libraries = 'pg_duckdb'
 ```
 
-As a superuser, install it and inspect an analytical query:
+As a superuser, install it and inspect a representative query:
 
 ```sql
 CREATE EXTENSION pg_duckdb;
@@ -35,18 +32,30 @@ SELECT category, sum(amount) FROM orders GROUP BY category;
 SET duckdb.force_execution = false;
 ```
 
-Ordinary queries use PostgreSQL unless forced; DuckDB-only functions or remote storage operations choose DuckDB automatically. Inspect the plan and benchmark representative data. `read_parquet`, `read_csv` and `read_json` read external data, while `duckdb.create_simple_secret` configures storage credentials. Keep secrets out of shared SQL history and verify the access boundary before granting execution.
+DuckDB-only functions and remote operations can select DuckDB automatically. `read_parquet`, `read_csv` and `read_json` read external files; `duckdb.create_simple_secret` configures storage credentials.
 
-### Privileges and Configuration
+### Foreign Tables in 1.2.3
 
-`duckdb.postgres_role` selects the role allowed to execute DuckDB, manage secrets and use MotherDuck data; by default only superusers may do so. A configured role can be created during installation. Grant membership deliberately because it exposes shared DuckDB secrets and data. Local filesystem access is restricted separately through PostgreSQL server-file roles and DuckDB filesystem settings. Community extension loading is an explicit administrator choice.
+The SQL upgrade creates a `duckdb` foreign server and grants its usage to PUBLIC. Read-only foreign tables support Parquet, CSV and JSON, with a required location and optional format/reader options:
 
-### Transaction and Compatibility Limits
+```sql
+CREATE FOREIGN TABLE external_orders (
+  category text,
+  amount double precision
+) SERVER duckdb OPTIONS (location 's3://example-bucket/orders.parquet');
+SELECT * FROM external_orders;
+```
 
-A transaction may not write both PostgreSQL and DuckDB tables, or mix DDL for both engines. Keep `duckdb.unsafe_allow_mixed_transactions` disabled: bypassing the rule can commit one side only and lose consistency. Execution inside PostgreSQL functions is also disabled by default; the unsafe setting for it has known crash risks.
+An empty column list requests schema inference and accesses the location during creation; explicitly declared columns avoid that inference access. File access and secrets are resolved for the querying role. SQL table privileges alone do not grant remote credentials. Restrict both database privileges and the external storage permissions.
 
-Version 1.2.1 supports nested fixed-length arrays and improves numeric and floating conversions. It fixes parallel-worker memory reads, cancellation cleanup and secret-bearing log/statistics handling. These fixes do not remove the need to restrict credentials and review type/query compatibility. Install matching libraries, follow preload restart requirements, and update the SQL extension in each database before relying on new behavior.
+### Configuration and Boundaries
 
-### Release 1.2.2
+`duckdb.postgres_role` controls who may execute DuckDB and manage its secrets; by default only superusers may do so. Local filesystem access also depends on PostgreSQL server-file roles and DuckDB settings. Grant membership deliberately and keep secrets out of shared query history.
 
-Version 1.2.2 embeds DuckDB 2.0.1, adds PostgreSQL 19 release artifacts and adjusts CA-bundle loading. Install the matching server-major files and follow the extension's existing preload and SQL-upgrade procedure; remote-object credentials and TLS configuration still require deliberate administration.
+`duckdb.async_threads` controls asynchronous I/O separately from worker threads: the default is -1 and zero disables its pool. `duckdb.ieee_floating_point_ops` defaults to false. On PostgreSQL 15 and later, the reserved settings prefix rejects unknown DuckDB settings; obsolete startup options can prevent a session from starting.
+
+A transaction must not write both PostgreSQL and DuckDB tables or mix DDL for both engines. Keep `duckdb.unsafe_allow_mixed_transactions` disabled; partial commits can otherwise break consistency. DuckDB execution inside PostgreSQL functions remains disabled by default because its unsafe mode can crash.
+
+### Upgrade
+
+Install matching libraries, follow preload restart requirements, then update the extension in each database. Version 1.2.3 renames the type `duckdb.json` to `duckdb.any_json`; review dependent SQL. An existing foreign server named `duckdb` blocks the upgrade: resolve that name conflict before running the SQL update. Package availability and upstream release availability are separate.

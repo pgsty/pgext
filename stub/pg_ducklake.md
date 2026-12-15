@@ -1,15 +1,19 @@
-
-
-
 ## Usage
 
 Sources:
 
-- [README](https://github.com/relytcloud/pg_ducklake/blob/v1.0.3/README.md)
-- [Release 1.0.3](https://github.com/relytcloud/pg_ducklake/releases/tag/v1.0.3)
-- [Documentation](https://github.com/relytcloud/pg_ducklake/tree/v1.0.3/pg_ducklake/docs)
+- [README](https://github.com/relytcloud/pg_ducklake/blob/v1.1.0/README.md)
+- [Release 1.1.0](https://github.com/relytcloud/pg_ducklake/releases/tag/v1.1.0)
+- [Documentation](https://github.com/relytcloud/pg_ducklake/tree/v1.1.0/pg_ducklake/docs)
+- [pg_ducklake.control](https://github.com/relytcloud/pg_ducklake/blob/v1.1.0/pg_ducklake/pg_ducklake.control)
+- [pg_ducklake--1.0.3--1.1.0.sql](https://github.com/relytcloud/pg_ducklake/blob/v1.1.0/pg_ducklake/sql/pg_ducklake--1.0.3--1.1.0.sql)
+- [settings.md](https://github.com/relytcloud/pg_ducklake/blob/v1.1.0/pg_ducklake/docs/settings.md)
 
 `pg_ducklake` adds DuckLake tables to PostgreSQL. DuckLake metadata lives in PostgreSQL while table data is stored in Parquet and queried through DuckDB, giving PostgreSQL SQL clients access to lakehouse features such as snapshots, time travel, partitioning, sort keys, and external object storage.
+
+Version 1.1.0 adds PostgreSQL 19 support. PGSTY packages cover PostgreSQL 15–19. Add `pg_ducklake` to `shared_preload_libraries` and restart PostgreSQL before creating the extension.
+
+On PostgreSQL 19, preloading both `pg_duckdb` 1.2.3 and `pg_ducklake` 1.1.0 caused intermittent catalog initialization failures in PGSTY tests. Prefer separate instances. If both must run in one instance, test `ducklake.threads = 1` before deployment. All 40 single-thread trials passed.
 
 ### Create A DuckLake Table
 
@@ -35,14 +39,14 @@ Set a table path explicitly when data should live outside the default path:
 CREATE TABLE lake_events (
   id int,
   payload jsonb
-) WITH (
+) USING ducklake WITH (
   ducklake.table_path = 's3://my-bucket/prefix/'
-) USING ducklake;
+);
 ```
 
 ### Time Travel
 
-Each commit creates a snapshot. Capture a snapshot id before a change, then query the older state:
+In `psql` with autocommit enabled, capture the snapshot before deleting a row. For the two rows above the historical count is 2 and the sum is 3.
 
 ```sql
 SELECT max(snapshot_id) AS before_delete
@@ -50,7 +54,8 @@ FROM ducklake.ducklake_snapshot \gset
 
 DELETE FROM events WHERE id = 1;
 
-SELECT * FROM ducklake.time_travel('events'::regclass, :before_delete);
+SELECT count(*), sum(r['id']::integer)
+FROM ducklake.time_travel('events', :before_delete::bigint) AS r;
 ```
 
 ### Convert And Load Data
@@ -109,11 +114,13 @@ SELECT * FROM my_ducklake.public.events;
 
 ### Caveats
 
-- Version 1.0.0 supports PostgreSQL 14-18.
-- The README lists Ubuntu 22.04-24.04 and macOS as source-build targets.
 - Cloud credentials are stored through a `ducklake_secret` foreign server and per-user mappings; protect those catalog objects like other database secrets.
 - For incremental heap-to-DuckLake conversion, upstream points to the separate `pg_duckpipe` project.
 
 ### 1.0.3 Correctness and Snapshot Fixes
 
 Version 1.0.3 fixes auto_explain interactions that could fail queries, execute INSERT twice or crash, and fixes filtering and joins on non-C text collations plus pruning of real columns. Background maintenance retains replaced files until delete_older_than permits deletion, protecting older readers. Direct inserts and COPY FROM STDIN now preserve numeric/array values and update column statistics correctly. Re-running a secret helper replaces a secret of the same type and scope, rather than leaving a duplicate that shadows new credentials.
+
+### Upgrade to 1.1.0
+
+After installing the matching binaries and restarting PostgreSQL, run `ALTER EXTENSION pg_ducklake UPDATE TO '1.1.0'` in each database running 1.0.3. Verify existing rows and snapshot reads. The upgrade adds operators for expressions using fields such as `r['id']` and the new release supports `TRUNCATE` on DuckLake tables.
