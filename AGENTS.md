@@ -4,11 +4,11 @@
 
 The sibling `~/pgsty/pgext.cloud` checkout owns the Hugo site at `doc.pgext.cloud`. From this CLI checkout, `make gen` runs the current source generator. `pgext gen site` selects the destination with `-D, --dir`, then `PGEXT_SITE_DIR`, then the default checkout. Build with the site's Makefile and follow its `AGENTS.md` and `go.mod` for Hugo and OINK requirements and warning review.
 
-Daily discovery and Universe/doc propagation run from `~/pgsty/pgext` using its catalog and bilingual stubs. Their PGEXT application checks target the Go service at `pgext.cloud`. Static-site generation is a separate maintenance task.
+Daily maintenance follows [Daily Discovery Mode](#daily-discovery-mode) and [Daily Universe Propagation](#daily-universe-propagation) in this checkout. The PGEXT API runs at `pgext.cloud`. Static-site generation is separate.
 
 ## Review Execution
 
-The user revoked automatic Claude / Claude Code / Opus review on 2026-10-01 because the account is unavailable. Do not invoke, retry, or probe Claude based on earlier conversations, run ledgers, or legacy instructions; resume only if the user explicitly requests it again. The current agent performs source verification, metadata and documentation review, tests, and acceptance checks. Claude review is not a completion requirement, and its absence must not block routine discovery, intake, or propagation or produce repeated account-error notifications. All existing quality checks below remain required.
+The current agent verifies sources, reviews metadata and documentation, and runs the checks for the work in scope. The user revoked automatic Claude / Claude Code / Opus review on 2026-10-01. Do not invoke, probe or retry these tools unless the user explicitly requests it.
 
 ## Project Structure & Module Organization
 
@@ -91,7 +91,7 @@ Reporting views:
 
 ## End-to-End New Extension Intake SOP
 
-Use this workflow whenever the user asks to “新收录一个扩展”, add or index a new extension, put a project into `pgext.universe`, or when an explicitly authorized discovery run finds an unlisted extension. This is an end-to-end workflow: every accepted new extension must finish Universe curation, bilingual stub creation, and `pgext.doc` synchronization. It is broader than a stub-only request and explicitly authorizes both `stub/` and `stub-zh/` for the accepted extension.
+Use Phases 0–4 for an actual new admission requested by the user or verified during authorized discovery. They cover both `stub/` and `stub-zh/`. A routine comparison or destination repair reuses the accepted source and skips intake.
 
 ### Completion Contract
 
@@ -137,13 +137,7 @@ Use an explicit column list and fill every field from evidence or a deliberate c
 
 Perform the insert in a transaction with `LOCK TABLE pgext.universe IN SHARE ROW EXCLUSIVE MODE`, keep the self/family `lead_ext` foreign key valid, and re-check uniqueness, category/family references, dependency names, required non-null fields, and row count before commit. After commit, query the full row vertically and compare it field-by-field with the evidence notes.
 
-Export through the confirmed local socket using the Make-safe percent-encoded URI:
-
-```bash
-make PGURL='postgresql://postgres@%2Ftmp:5432/data' dump
-```
-
-`make dump` rewrites several tracked CSVs. Confirm that the intended result is exactly the new/updated Universe row and that other CSVs did not drift. Never discard unrelated user changes to make the diff look clean.
+For a Universe change, export only `COPY (SELECT * FROM pgext.universe ORDER BY id) TO STDOUT WITH (FORMAT csv, HEADER)` through the confirmed source socket. Stage the output, verify the diff and replace `db/universe.csv` only if its baseline has not changed. Reserve `make dump` for a separate export of all seven catalogs.
 
 ### Phase 3: Create the English and Chinese Stubs
 
@@ -176,41 +170,35 @@ bin/load-stub --pgurl 'host=/tmp port=5432 dbname=data user=postgres'
 ```
 
 - Postflight must prove: `pgext.doc` count equals `pgext.universe`; no `en_doc` or `zh_doc` is null/blank; the target `id`, `ext`, `pkg`, and URL metadata match Universe; there are no catalog foreign-key remnants; and the stored English/Chinese bodies exactly equal the two files, preferably by both direct comparison and content hash.
-- Report source validation, Universe/CSV diff, stub lint, dry-run, committed `pgext.doc` load, tests, and any blocked candidates separately. Do not call a row `DONE` if only research, drafting, or dry-run completed.
+- Record validation, CSV diff, lint, tests, dry-run, load and any blocked candidates in the batch log. Mark an admission `DONE` only after local acceptance.
 
 ### Daily Discovery Mode
 
-Use this mode only for an explicitly authorized recurring discovery task. Each run must browse live sources and use local Universe state for deduplication.
+The `postgresql` heartbeat runs a short discovery pass and a catalog diff. These daily rules supersede earlier run logs and publication recipes. Budget **15 minutes** for the whole run. Reserve time for propagation, bound network and lock waits, and keep a cursor for unfinished work. Finish or roll back open transactions before stopping. Never leave workers running or resume a paused run from `tmp/`.
 
-- Check PGXN recent releases/distributions, PostgreSQL.org news and community announcements, the latest Postgres Weekly issue/archive, GitHub repository/code/release search, and general web search. Rotate focused queries such as `"PostgreSQL extension"`, `"Postgres extension"`, `"CREATE EXTENSION"`, `"pg extension"`, `filename:*.control PostgreSQL`, and recent release variants so the run is not limited to one search ranking.
-- Cover at least the interval since the last successful run with a 24-hour overlap; when no prior run state is available, inspect the last seven days. Record source URLs and publication/release dates. Search results are discovery hints only—admission still requires exact upstream control/META/SQL and official documentation evidence.
-- Deduplicate every candidate against `pgext.universe` by canonical name, package, repository, homepage, control URL, and PGXN URL before doing deep work. Existing entries, version-only updates, non-extension tools, mirrors, and forks without a distinct extension identity are not new intake.
-- For multiple candidates, create a dated ledger under `tmp/` using the statuses in the Batch Execution and Tracking section. Process every clearly admissible candidate through Phases 0–4; leave ambiguous candidates blocked with attempted URLs and a concrete reason rather than inserting speculative metadata.
-- If no new extension qualifies, make no database or file changes and report the time window, sources checked, candidate names, and why each was already present or rejected. If candidates are accepted, report exact rows/files/counts and all validation layers.
-- A discovery run may update the local database and working tree through this SOP, but it must not commit, push, build packages, regenerate/publish the site, or publish repositories unless the automation prompt or user explicitly authorizes those additional layers.
+- Read `tmp/universe-discovery-state.json`. Scan from 24 hours before the last successful scan through this run's start. If no checkpoint exists, cover the last seven days. Use recent feeds, dated queries and changes since the last observation.
+- Check PGXN releases and distributions, pgrx dependents on GitHub and crates.io, PostgreSQL news and announcements, Postgres Weekly, GitHub repository/code/release search and rotating web queries. Treat changes in sibling `rpm` and `deb` as leads. Avoid crawling all known repositories, cloning projects or refreshing popularity metrics.
+- Deduplicate against Universe by name, pkg, repository, homepage, control and PGXN URL before fetching primary evidence. Verify exact upstream identity and version. Log ambiguous candidates with the URL and reason. Revisit them only on new evidence.
+- Batch actual additions through the intake SOP once. For existing entries, change only verified material facts and affected bilingual usage. Run the source doc checks and load once if the corpus or its mapped metadata changes. With no source changes, skip exports, lint, tests and reloads. Still compare destinations.
 
 ### Daily Universe Propagation
 
-The user authorized recurring database propagation on 2026-09-21 and expanded it on 2026-10-22 to include `pgext.doc`. After local validation, synchronize a fixed pair of `data.pgext.universe` and `data.pgext.doc` snapshots to all five destinations below. On 2026-10-22 the user also explicitly authorized the Center native publication, derived search/sitemap updates, and a restart of `pg.center` when changes require it, for this run and future runs. This does not authorize code deployment, site/package builds, commits, pushes, or importing unrelated catalog/business changes.
+Read `data` as `postgres` on `/tmp:5432`. Local PGEXT uses that same database. Sync **only `pgext.universe` and `pgext.doc`**. Leave `pgext.extension` (the packaged baseline), categories, package facts, counters and cloud data alone.
 
-| Destination | Connection / runtime |
+| Connection | Databases |
 | --- | --- |
-| PGEXT production | `ssh pg`, PostgreSQL socket `/var/run/postgresql:5432`, database `pgext`; running `pgext` service |
-| PGWeb local | `/tmp:5432`, database `pgweb`; `/Users/vonng/pgsty/pgweb` |
-| PGWeb production | `ssh pg`, database `pgweb`; `/data/app/pgsql.cc`, service `pgsql.cc` |
-| Center local | `/tmp:5432`, database `center`; `/Users/vonng/pgsty/pg.center` |
-| Center production | `ssh pg`, database `center`; Go service `pg.center`, currently `/data/app/pg.center-v2/current`, OS user `center2` |
+| Local `/tmp:5432` | `pgweb`, `center` |
+| `ssh pg` with `/var/run/postgresql:5432` | `pgext`, `pgweb`, `center` |
 
-- Local PGEXT uses authoritative `/tmp:5432 data`; do not invent a separate local `pgext` target. Reconfirm service checkout, database identity, schema/column contract, and connection each run. The retained `/data/app/pgweb`, `center_old`, and Django Center commands are not active destinations. For Center read systemd `WorkingDirectory`, `User`, and `ExecStart`, and current Go documentation; use its actual private runtime and maintenance environments (currently `/etc/pg.center-v2.env` and `/etc/pg.center-v2-maintenance.env`) without logging secrets.
-- Validate/load local bilingual stubs with the intake SOP, then export both source tables in one consistent snapshot through the explicit socket. Require Universe to match `db/universe.csv` and docs to match the exact English/Chinese files, with one complete doc per canonical Universe ID/name. Inspect both tables in every target even without new intake; equality is a no-op, including local source reload and service restart.
-- Before a changed target is written, take a current custom-format backup of both tables; Center also needs a consistent full database backup covering native receipts and derived publication state. Inspect archives, restore the affected schema/data to an unused local temporary database, and compare against target preflight. Preserve existing table OIDs, owners, ACLs, indexes, constraints, dependencies and sequences; sequences never move backwards.
-- PGWeb Universe uses `tools/ext/sync_catalog.py` / `pgweb.ext.sync.import_snapshot`. PGEXT uses explicit-column staged upserts; PGEXT/PGWeb docs use guarded explicit-column upserts. Lock the affected tables, verify backup/source drift, dry-run then apply, updating only different rows. PGWeb `pgext.doc` replicas were explicitly restored on 2026-10-22; they store bilingual documentation without changing the existing link-based frontend or its search schema. Do not run obsolete removal migrations or discard these replicas based on historical no-doc guidance.
-- Center must use its current Go native contract: freeze each target's complete native snapshot while changing only Universe/doc, and prove every other relation retains that target's content. Prepare native import, `knowledge.extension`, search generation and sitemap together; verify all source-head and receipt guards and complete rollback dry-run before publishing through `import-pgext --complete --publication ... --write`. Do not bypass native receipts with permanent direct SQL or old Django importers. A complete native transport is allowed only with the other catalog facts preserved, not copied from `data`. If ordinary `prepare-pgext` would recompute unrelated package facts or violate current types/permissions, use the native snapshot package in a scoped, rolled-back preparation as in the 2026-10-22 reference; do not change privileges or deploy application code merely to force preparation through.
-- Do not automatically delete target-only rows, renumber name/ID conflicts, migrate mismatched schemas, or overwrite concurrent target changes. Record the exact discrepancy and stop the affected target; preserve completed-target evidence for retry.
-- After import, compare every row/field and normalized hash of both tables with the source. On PGWeb, run only `manage.py index_docs --extensions` when Universe changed; a doc-only replica update needs no reindex. Check extension search names and unchanged non-extension content. On Center verify native receipt, projection, active search generation and unchanged other-domain/cloud documents; install the matching sitemap, switch only `CENTER_SITEMAP_DIR`, and restart only `pg.center` with its existing binary when required. This recurring restart is authorized; unchanged targets must not restart. Verify readiness, both-language doc APIs, extension details/search and sitemap. PGEXT/PGWeb use ordinary cache refresh without restart.
-- The source synchronization scope is `pgext.universe` plus `pgext.doc`. Center's necessary derived projection/search/receipt/sitemap publication is included. Preserve `pgext.extension`, categories, package facts, counters and other business content; no unrelated refresh, code release or package publication.
-- Record source coverage/local acceptance and per-target propagation separately under `tmp/`. Advance the discovery watermark only after complete source coverage and local acceptance; mark propagation complete only after every destination and application check passes. A local-only success is not full completion. Retry failed destinations against the latest validated source on the next run, and notify on a new intake/material update, completed drift repair, failure, or required decision; otherwise remain quiet.
-- References: `tmp/universe_sync_20260921T024439Z/` for original Universe propagation, and `tmp/catalog_docs_sync_20261022T111414Z/` for paired snapshots, document replicas and native Center publication. When adapting helpers, use a new run directory and fresh counts/schema/cluster/service identity; never reuse old snapshots, target baselines, fixed counts or completion records.
+1. Read both tables in one `REPEATABLE READ READ ONLY` snapshot. Require Universe to match `db/universe.csv`, and doc IDs, names, metadata and both nonempty bodies to match Universe and the bilingual files. Reuse acceptance when the source and file hashes match. Never propagate a partial intake.
+2. Confirm each database and column layout. Compare by `id`, canonical name and a digest covering every field, including both doc bodies. Transfer only changed rows. Skip matching targets except for explicitly recorded unfinished checks. Stop just the affected target on extra rows, ID/name conflicts, schema differences or concurrent edits. Never prune or renumber automatically.
+3. For PGEXT and PGWeb, use the diff as the preview. Save only changed rows' old values and new IDs for rollback. In one short transaction lock the pair, recheck drift and apply explicit-column upserts by ID with `IS DISTINCT FROM`. Preserve table objects and never move sequences backwards. Check both tables against the source before commit and verify the changed IDs afterwards.
+4. **PGWeb** (`~/pgsty/pgweb` or production `/data/app/pgsql.cc`) uses `pgweb.ext.sync.import_snapshot` with `prune=False` for the Universe delta inside that transaction. Stop before inserts if its `setval` would rewind the sequence. For doc-only changes skip the importer and indexing. Run `manage.py index_docs --extensions` once per affected target only when search inputs change. Check a changed entry on existing PGEXT or PGWeb endpoints without waiting for caches.
+5. **Center** currently requires a complete native publication to keep receipts, projection, search and sitemap consistent. Compare both Center databases read-only. Record differences as `pending_publication` against the latest accepted source. Never bypass the Go publisher with SQL or Django. A full publication is a separate, explicitly requested operation.
+
+**Daily limits.** No database dumps, restore drills, temporary clusters, full catalog transports, site-wide indexing, sitemap switches or service restarts. Do not launch local servers or generate new pipelines per run. Preserve workspace edits and keep credentials private. No commits, pushes, builds or deployments.
+
+**State and cleanup.** Keep one compact dated log under `tmp/` with source URLs, dates, candidate decisions and per-target changes or blockers. Clean up disposable files and remove rollback copies per verified target. Keep the small checkpoint and any unresolved recovery data. Advance the scan watermark only after coverage and source acceptance. Track propagation separately. Pending or failed targets preclude full completion. Report material changes, repairs, new failures or decisions briefly. Stay quiet on no change or the same blocker.
 
 ## Extension Stub Documentation Workflow
 
@@ -220,9 +208,9 @@ The versioned operational SOP is [docs/stub-documentation-sop.md](https://github
 
 ### Scope and Naming
 
-- Process only the extensions named by the user. Do not opportunistically scan or rewrite unrelated stubs unless a full-catalog refresh was explicitly requested.
+- Limit edits to the requested names or the verified additions and material updates in an authorized discovery batch. Leave unrelated stubs alone.
 - Resolve the canonical PostgreSQL extension name before writing. Use the user-supplied target list plus repository metadata (`db/extension.csv` for the packaged baseline and the current universe metadata for broader catalog entries). The canonical extension name, not necessarily the package name, determines `stub/<extension>.md`; record package-to-extension mappings instead of guessing.
-- English output goes only to `stub/<extension>.md` unless the user explicitly requests Chinese synchronization, invokes the End-to-End New Extension Intake SOP above, or requests generated site pages. Do not edit `stub-zh/`, `~/pgsty/pgext.cloud/content/e/`, catalog CSV/SQL, or package metadata as an unrelated side effect.
+- For a standalone English request, write only `stub/<extension>.md`. Bilingual requests, intake and daily usage changes cover both languages. Keep site generation and package changes separate.
 - Read an existing stub before refreshing it. For a version update, change only facts or examples with a material user-facing upstream delta. If there is no material change, leave the file intact and report `reviewed upstream <version>, no material stub delta`.
 - Distinguish upstream feature changes from Pigsty packaging, rebuild, platform-matrix, or catalog-only changes.
 
