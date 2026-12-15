@@ -14,27 +14,28 @@ pgext serve --site-url https://staging.example  # canonical/hreflang/sitemap 使
 首次启动前用 `pgext init` 初始化目录和包矩阵。在与二进制版本相同的源码目录内，依次运行
 `pgext doc load --dry-run` 和 `pgext doc load`，将中英文用法写入同一个数据库。
 启动后可用 `GET /api/v1/ext/pg_ngt/doc?lang=zh` 验证中文正文。
-从 v1.9.2 或 v1.10.0 更新到完整的 v1.11.0 目录时，请先备份数据库，按[独立目录升级步骤](../releases/v1.11.0.md#upgrade-the-standalone-catalog)迁移三个扩展的 ID，再加载新目录。
+从 v1.11.0 升级到 v1.11.1 无需迁移扩展 ID。要更新目录和双语文档，请按[独立目录更新步骤](../releases/v1.11.1.md#refresh-a-standalone-catalog)操作。
+从 v1.9.2 或 v1.10.0 更新完整目录时，请先备份数据库，按[迁移步骤](../releases/v1.11.0.md#upgrade-the-standalone-catalog)迁移三个扩展的 ID，再加载新目录。
 
-如需保留 v1.10.0 目录，请在启动新版服务前用 v1.11.0 CLI 依次执行 `pgext schema` 和 `pgext parse`，详见[升级步骤](../README.md#upgrade-package-ordering-from-v1100)。
+如需保留 v1.10.0 目录，请在启动新版服务前用 v1.11.1 CLI 依次执行 `pgext schema` 和 `pgext parse`，详见[升级步骤](../README.md#upgrade-package-ordering-from-v1100)。
 
 首页统计来自当前数据库快照；可用 `GET /api/v1/meta` 查看计数，
 `GET /api/v1/bootstrap` 为前端提供同一组数据。
 
 ## 首页数字口径
 
-以下是 **2026-12-13** 发布目录和包矩阵的快照。各实例的实时计数可通过 `GET /api/v1/meta` 查看。
+以下是 **2026-12-16** 发布目录和包矩阵的快照。各实例的实时计数可通过 `GET /api/v1/meta` 查看。
 
 | 指标 | 当前值 | 计算口径 |
 | --- | ---: | --- |
-| 收录在册扩展 | 2,941 | `pgext.universe` 条目数 |
+| 收录在册扩展 | 2,956 | `pgext.universe` 条目数 |
 | 已打包扩展 | 636 | Universe 中 `packaged = true` 的条目，包含 contrib 与保留条目 |
 | 矩阵软件包 | 465 | `pgext.pkg` 中处于活跃 PG/OS 目标的 `DISTINCT pkg` |
 | Linux 目标 | 16 | `pgext.active_os` 条目；8 个系统版本 × 2 种架构（EL8 覆盖 PG 15–18） |
 | PG 大版本 | 5 | `pgext.active_pg` 条目；PG 15–19 |
 | 矩阵槽位 | 37,200 | `pgext.pkg` 中处于活跃 PG/OS 目标的记录数，包含 `AVAIL`、`MISS`、`N/A` |
 
-其中 33,909 个槽位为 `AVAIL`，0 个为 `MISS`，3,291 个为 `N/A`。
+其中 33,923 个槽位为 `AVAIL`，0 个为 `MISS`，3,277 个为 `N/A`。
 软件包族与扩展不是一一对应，contrib 随 PostgreSQL 交付，也不等于矩阵中的独立扩展包。
 首页和筛选器按 `pgext.universe.packaged` 计数，扩展名与 `pgext.extension` 的已打包目录一致。
 636 个扩展包含 73 个 contrib 模块，其余扩展归属 465 个独立包族。随 `polardb-17` 交付的 15 个组件在
