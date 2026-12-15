@@ -1,40 +1,85 @@
 ds,pkg,old_ver,new_ver,note_en,note_zh
-2026-12-12,fsm_core,1.4.0,1.4.1,PG15–19. Includes the upstream SQL upgrade from 1.4.0.,适用于 PG15–19，包含上游提供的 1.4.0 升级脚本。
-2026-12-12,pg_adhoc,19.0,19.1,Requires the matching pg_filedump 19.1 package.,元包精确依赖同一修订的 pg_filedump 19.1。
-2026-12-12,pg_filedump,19.0,19.1,Adds free space map and visibility map inspection with -F and -V.,新增 -F 和 -V 选项，可读取空闲空间映射和可见性映射。
-2026-12-12,pgdog,0.1.66,0.1.68,Adds SHOW CONNECTED_CLIENTS and fixes handling of non-ASCII session parameters.,新增 SHOW CONNECTED_CLIENTS 管理命令，修复非 ASCII 会话参数处理。
-2026-12-12,timescaledb,2.28.3,2.28.5,PG15 TSL branch only. Fixes scheduled jobs on PG15.20. PG16–19 remain on 2.32.3.,仅更新 PG15 的 TSL 分支，修复 PG15.20 上的后台任务调度。PG16–19 继续使用 2.32.3。
-2026-12-11,arrow,25.0.1,26.0.1,Apache Arrow and Arrow Compute runtime and development packages (ABI 2600),Apache Arrow 和 Arrow Compute 运行库及开发包（ABI 2600）
-2026-12-11,edtf_postgres,2.0.1,2.0.4,Upstream omits the 2.0.1 → 2.0.4 SQL upgrade script,上游缺少 2.0.1 → 2.0.4 的 SQL 升级脚本
-2026-12-11,groonga,16.1.8-1,16.1.8-2,Linked `libgroonga` to Arrow and Arrow Compute 26.0.1. Rebuilt the MeCab tokenizer,libgroonga` 链接 Arrow 和 Arrow Compute 26.0.1，重建 MeCab 分词器
-2026-12-11,groonga-bin,,16.0.5-1,Upstream Groonga CLI for Debian 12,Debian 12 的 Groonga 官方命令行工具
-2026-12-11,groonga-token-filter-stem,,16.0.5-1,Upstream Groonga stemming filter for Debian 12,Debian 12 的 Groonga 官方词干过滤器
-2026-12-11,ivorysql-18-contrib,5.6-4,5.6-5,"Bundled PGroonga 4.1.1 and PostGIS raster security fixes. EL8 5.6-3 → 5.6-4; Bundled PGroonga 4.1.1 and PostGIS raster security fixes; RPM 5.6-5, DEB 5.6-4",内置 PGroonga 升至 4.1.1，修复 PostGIS 栅格安全问题（EL8 为 5.6-3 → 5.6-4）；内置 PGroonga 升至 4.1.1，修复 PostGIS 栅格安全问题；RPM 5.6-5，DEB 5.6-4
-2026-12-11,mimus-19-anon,,3.4.0-1,PostgreSQL Anonymizer,PostgreSQL 数据脱敏
-2026-12-11,mimus-19-babelfish,,7.0.0-1,T-SQL and the TDS protocol,T-SQL 与 TDS 协议
-2026-12-11,mimus-19-credcheck,,6.0-1,Credential policy checks,凭据策略检查
-2026-12-11,mimus-19-cron,,1.6.8-1,In-database job scheduling,数据库内作业调度
-2026-12-11,mimus-19-documentdb,,1.2-1,DocumentDB document engine,DocumentDB 文档引擎
-2026-12-11,mimus-19-lolor,,1.2.3-1,Logical replication of large objects,大对象逻辑复制
-2026-12-11,mimus-19-mysql,,1.0-1,MySQL wire protocol,MySQL 协议
-2026-12-11,mimus-19-pg-stat-monitor,,2.4.1-1,Statement statistics,SQL 语句统计
-2026-12-11,mimus-19-pgaudit,,19.0-1,Audit logging,审计日志
-2026-12-11,mimus-19-pgtde,,2.3.0-1,Transparent data encryption,透明数据加密
-2026-12-11,mimus-19-postgis,,3.7.0-1,PostGIS geometry and topology,PostGIS 几何与拓扑
-2026-12-11,mimus-19-set-user,,4.3.0-1,Audited role switching,带审计的角色切换
-2026-12-11,mimus-19-snowflake,,2.6.1-1,Snowflake ID generation,Snowflake ID 生成
-2026-12-11,mimus-19-spock,,5.0.15-1,Spock logical replication,Spock 逻辑复制
-2026-12-11,mimus-19-vchord,,1.5.0-1,VectorChord vector indexes,VectorChord 向量索引
-2026-12-11,mimus-19-wal2json,,2.7-1,JSON output for logical decoding,逻辑解码 JSON 输出
-2026-12-11,mobilitydb,1.3.3-1,1.3.3-2,Added the MIT notice for bundled PostGIS geohash code; Documented the CC BY-SA 3.0 manual license and updated bundled code notices,补入内置 PostGIS geohash 代码的 MIT 许可声明；补记手册的 CC BY-SA 3.0 许可，更新内置代码的许可声明
-2026-12-11,pg_cardano,1.2.3,1.3.0,Added a Cardano transaction decoder,新增 Cardano 交易解码器
-2026-12-11,pgclone,4.9.0,4.10.0,"PG15–18 on EL8 only; Added the PostgreSQL JIT package version constraint; RPM 4.10.0, DEB 4.10.0-2",仅 EL8 的 PG15–18；补入 PostgreSQL JIT 包的版本约束；RPM 4.10.0，DEB 4.10.0-2
-2026-12-11,pgnodemx,2.0.1-1,2.0.1-2,Added the PostgreSQL license to PG19 packages on EL9/10,EL9/10 的 PG19 包补入 PostgreSQL 许可证
-2026-12-11,pgroonga,4.1.0,4.1.1,Groonga 16.1.8 / Arrow 26 on PG15–19 (EL8 through PG18); Groonga 16.1.8 / Arrow 26 (Groonga 16.0.5 / Arrow 24 on Debian 12),PG15–19 使用 Groonga 16.1.8 / Arrow 26（EL8 至 PG18）；Groonga 16.1.8 / Arrow 26，Debian 12 使用 Groonga 16.0.5 / Arrow 24
-2026-12-11,pgtde-18,18.7-3,18.7-4,Rebuilt the Percona server with contrib. EL8 18.6-2 → 18.6-3; Rebuilt the Percona server with contrib,Percona 内核随 contrib 重建，EL8 为 18.6-2 → 18.6-3；Percona 内核随 contrib 重建
-2026-12-11,pgtde-18-contrib,18.7-3,18.7-4,Bundled PostGIS raster fixes for CVE-2026-144604 and CVE-2026-144605. EL8 18.6-2 → 18.6-3; Bundled PostGIS raster fixes for CVE-2026-144604 and CVE-2026-144605,修复内置 PostGIS 栅格漏洞 CVE-2026-144604 和 CVE-2026-144605，EL8 为 18.6-2 → 18.6-3；修复内置 PostGIS 栅格漏洞 CVE-2026-144604 和 CVE-2026-144605
-2026-12-11,pgtde-19,19.0-3,19.0-4,Rebuilt the Percona server with contrib (EL9/10); Rebuilt the Percona server with contrib,Percona 内核随 contrib 重建（EL9/10）；Percona 内核随 contrib 重建
-2026-12-11,pgtde-19-contrib,19.0-3,19.0-4,Bundled PostGIS raster fixes for CVE-2026-144604 and CVE-2026-144605 (EL9/10); Bundled PostGIS raster fixes for CVE-2026-144604 and CVE-2026-144605,修复内置 PostGIS 栅格漏洞 CVE-2026-144604 和 CVE-2026-144605（EL9/10）；修复内置 PostGIS 栅格漏洞 CVE-2026-144604 和 CVE-2026-144605
+2026-12-15,fsm_core,1.4.1,1.4.2,PG15–19. Includes the SQL upgrade from 1.4.1,支持 PG15–19，包含从 1.4.1 升级的 SQL 脚本
+2026-12-15,groonga,16.1.8-2,16.1.9-1,"EL9/10 candidate from the upstream Package workflow, built with Arrow 26.0.1",EL9/10 候选包采用上游 Package 工作流源码，使用 Arrow 26.0.1 构建
+2026-12-15,ivorysql-18-contrib,5.6-5,5.6-6,Rebuilt bundled PGroonga with Groonga 16.1.9,使用 Groonga 16.1.9 重建内置的 PGroonga
+2026-12-15,multicorn,3.2-1,3.2-2,Fix Python initialization on PG19. Install the matching python3-multicorn package on PG15–19,修复 PG19 上的 Python 初始化问题，PG15–19 需配套安装同版 python3-multicorn
+2026-12-15,pg_ducklake,1.0.3,1.1.0,Adds PG19. Use a separate instance from pg_duckdb on PG19,新增 PG19 支持，PG19 上建议与 pg_duckdb 分实例运行
+2026-12-15,pg_lake,3.7.4,3.7.5,PG16–19. Update pgduck_server and the separate pg_lake_spatial package together. SQL version stays at 3.7,支持 PG16–19，同步更新 pgduck_server 和独立的 pg_lake_spatial 子包，SQL 版本仍为 3.7
+2026-12-15,pg_qos,1.1.0-1,1.1.0-2,Remove redundant PGXS RUNPATH for EL10 compatibility,移除多余的 PGXS RUNPATH，兼容 EL10
+2026-12-15,pgq_node,3.5,3.5.1,PG15–19. Sets search_path for security definer functions. DEB stays on PGDG 3.5,支持 PG15–19，为定义者权限函数设置 search_path，DEB 沿用 PGDG 3.5
+2026-12-15,pgroonga,4.1.1-1,4.1.1-2,"Rebuilt with Groonga 16.1.9 for PG15–19, including pgroonga_database",使用 Groonga 16.1.9 重建 PG15–19 包，包含 pgroonga_database
+2026-12-14,mimus-19,19.0.1-7,19.0.2-10,Fix Babelfish index creation and selective pg_dump scope,修复 Babelfish 独立建索引和选择性 pg_dump 的导出范围
+2026-12-14,mimus-19-anon,3.4.0-7,3.4.0-10,Rebuilt with the Mimus 19.0.2 SDK,使用 Mimus 19.0.2 SDK 重建
+2026-12-14,mimus-19-babelfish,7.0.0-7,7.0.0-10,Fix guest membership handling when mapping a login,修复映射登录时的 guest 成员清理
+2026-12-14,mimus-19-contrib,19.0.1-7,19.0.2-10,PostgreSQL contrib modules for Mimus 19.0.2,Mimus 19.0.2 配套的 PostgreSQL contrib 模块
+2026-12-14,mimus-19-credcheck,6.0-7,6.0-10,Rebuilt with the Mimus 19.0.2 SDK,使用 Mimus 19.0.2 SDK 重建
+2026-12-14,mimus-19-cron,1.6.8-7,1.6.8-10,Rebuilt with the Mimus 19.0.2 SDK,使用 Mimus 19.0.2 SDK 重建
+2026-12-14,mimus-19-dev,19.0.1-7,19.0.2-10,Headers and PGXS for the new SDK,新内核的头文件和 PGXS
+2026-12-14,mimus-19-devel,19.0.1-7,19.0.2-10,Headers and PGXS for the new SDK,新内核的头文件和 PGXS
+2026-12-14,mimus-19-documentdb,1.2-7,1.2-10,Rebuilt with the Mimus 19.0.2 SDK,使用 Mimus 19.0.2 SDK 重建
+2026-12-14,mimus-19-lolor,1.2.3-7,1.2.3-10,Rebuilt with the Mimus 19.0.2 SDK,使用 Mimus 19.0.2 SDK 重建
+2026-12-14,mimus-19-mysql,1.0-7,1.0-10,Rebuilt with the Mimus 19.0.2 SDK,使用 Mimus 19.0.2 SDK 重建
+2026-12-14,mimus-19-pg-stat-monitor,2.4.1-7,2.4.1-10,Rebuilt with the Mimus 19.0.2 SDK,使用 Mimus 19.0.2 SDK 重建
+2026-12-14,mimus-19-pgaudit,19.0-7,19.0-10,Rebuilt with the Mimus 19.0.2 SDK,使用 Mimus 19.0.2 SDK 重建
+2026-12-14,mimus-19-pgtde,2.3.0-7,2.3.0-10,Rebuilt with the Mimus 19.0.2 SDK,使用 Mimus 19.0.2 SDK 重建
+2026-12-14,mimus-19-postgis,3.7.0-7,3.7.0-10,Rebuilt with the Mimus 19.0.2 SDK,使用 Mimus 19.0.2 SDK 重建
+2026-12-14,mimus-19-set-user,4.3.0-7,4.3.0-10,Rebuilt with the Mimus 19.0.2 SDK,使用 Mimus 19.0.2 SDK 重建
+2026-12-14,mimus-19-snowflake,2.6.1-7,2.6.1-10,Rebuilt with the Mimus 19.0.2 SDK,使用 Mimus 19.0.2 SDK 重建
+2026-12-14,mimus-19-spock,5.0.15-7,5.0.15-10,Rebuilt with the Mimus 19.0.2 SDK,使用 Mimus 19.0.2 SDK 重建
+2026-12-14,mimus-19-vchord,1.5.0-7,1.5.0-10,Rebuilt with the Mimus 19.0.2 SDK,使用 Mimus 19.0.2 SDK 重建
+2026-12-14,mimus-19-vector,1.0.0-7,1.0.0-10,Rebuilt with the Mimus 19.0.2 SDK,使用 Mimus 19.0.2 SDK 重建
+2026-12-14,mimus-19-wal2json,2.7-7,2.7-10,Rebuilt with the Mimus 19.0.2 SDK,使用 Mimus 19.0.2 SDK 重建
+2026-12-14,pg_duckdb,1.2.2,1.2.3,PG15–19 with DuckDB 2.0.1,支持 PG15–19，内嵌 DuckDB 2.0.1
+2026-12-14,pg_fts,1.18.6,1.18.7,PG17–19. No reindex needed when upgrading from 1.18.6,支持 PG17–19，从 1.18.6 升级无需重建索引
+2026-12-14,pg_mooncake,0.3.4,0.3.5,Local candidate for PG15–19. Requires pg_duckdb 1.2.3 or later and scanner 0.0.6,本地候选包支持 PG15–19，依赖 pg_duckdb 1.2.3 及以上版本和扫描器 0.0.6
+2026-12-14,pljs,1.0.6,1.0.7,PG15–19. Debian and Ubuntu use PGDG packages,支持 PG15–19，Debian 和 Ubuntu 沿用 PGDG 包
+2026-12-13,arrow,25.0.1,26.0.1,"Arrow and Arrow Compute, ABI 2600",Arrow 与 Arrow Compute，ABI 2600
+2026-12-13,babelfish-17,5.7.0-2,5.7.0-3,"PG17.11, requires matching -core",PG17.11，依赖同版 -core
+2026-12-13,babelfish-18,6.2.0-3,6.2.0-4,"PG18.6, requires matching -core",PG18.6，依赖同版 -core
+2026-12-13,babelfish-19,7.0.0~alpha1-1,7.0.0~alpha1-2,"PG19.0, requires matching -core",PG19.0，依赖同版 -core
+2026-12-13,edtf_postgres,2.0.1,2.0.4,No SQL upgrade script from 2.0.1,缺少从 2.0.1 升级的 SQL 脚本
+2026-12-13,fsm_core,1.4.0,1.4.1,"PG15–19, includes upgrade SQL",PG15–19，附升级脚本
+2026-12-13,groonga,16.1.8-1,16.1.8-2,"Linked Arrow 26, rebuilt MeCab tokenizer",链接 Arrow 26，重建 MeCab 分词器
+2026-12-13,groonga-bin,,16.0.5-1,Groonga CLI for Debian 12,Debian 12 命令行工具
+2026-12-13,groonga-token-filter-stem,,16.0.5-1,Stemmer for Debian 12,Debian 12 词干过滤器
+2026-12-13,ivorysql-18-contrib,5.6-4,5.6-5,"PGroonga 4.1.1, PostGIS raster fixes (EL8 5.6-3 → 5.6-4); PGroonga 4.1.1, PostGIS raster fixes; RPM 5.6-5, DEB 5.6-4",PGroonga 4.1.1，修复 PostGIS 栅格漏洞（EL8 5.6-3 → 5.6-4）；PGroonga 4.1.1，修复 PostGIS 栅格漏洞；RPM 5.6-5，DEB 5.6-4
+2026-12-13,mimus-19,19.0.1-1,19.0.1-7,PG19.0 with the official Mimus patch and io_uring,PG19.0 + Mimus 正式补丁，启用 io_uring
+2026-12-13,mimus-19-anon,3.4.0-1,3.4.0-7,Data masking,数据脱敏
+2026-12-13,mimus-19-babelfish,7.0.0-1,7.0.0-7,T-SQL and TDS,T-SQL 与 TDS 协议
+2026-12-13,mimus-19-contrib,19.0.1-1,19.0.1-7,PostgreSQL contrib modules,PG contrib 模块
+2026-12-13,mimus-19-credcheck,6.0-1,6.0-7,Credential policies,凭据策略
+2026-12-13,mimus-19-cron,1.6.8-1,1.6.8-7,Job scheduling,定时任务
+2026-12-13,mimus-19-dev,19.0.1-1,19.0.1-7,Headers and PGXS,头文件与 PGXS
+2026-12-13,mimus-19-devel,19.0.1-1,19.0.1-7,Headers and PGXS,头文件与 PGXS
+2026-12-13,mimus-19-documentdb,1.2-1,1.2-7,Fixed logical backups,修复逻辑备份
+2026-12-13,mimus-19-lolor,1.2.3-1,1.2.3-7,Logical replication of large objects,大对象逻辑复制
+2026-12-13,mimus-19-mysql,1.0-1,1.0-7,"pg_mysql 1.0, fixed UPDATE order and row counts",pg_mysql 1.0，修复 UPDATE 赋值顺序与影响行数
+2026-12-13,mimus-19-pg-stat-monitor,2.4.1-1,2.4.1-7,SQL statistics,SQL 统计
+2026-12-13,mimus-19-pgaudit,19.0-1,19.0-7,Audit logging,审计日志
+2026-12-13,mimus-19-pgtde,2.3.0-1,2.3.0-7,"TDE backup, rewind and upgrade tools",TDE 备份、回退与升级工具
+2026-12-13,mimus-19-postgis,3.7.0-1,3.7.0-7,Geometry and topology,几何与拓扑
+2026-12-13,mimus-19-set-user,4.3.0-1,4.3.0-7,Audited role switching,角色切换审计
+2026-12-13,mimus-19-snowflake,2.6.1-1,2.6.1-7,Snowflake IDs,雪花 ID
+2026-12-13,mimus-19-spock,5.0.15-1,5.0.15-7,Stale snapshots can block node addition; Node addition can fail and cleanup can stall,快照过期可能导致扩容失败；扩容可能失败，节点清理可能阻塞
+2026-12-13,mimus-19-vchord,1.5.0-1,1.5.0-7,VectorChord indexes,VectorChord 向量索引
+2026-12-13,mimus-19-vector,1.0.0-1,1.0.0-7,pgvector search,pgvector 向量检索
+2026-12-13,mimus-19-wal2json,2.7-1,2.7-7,Logical decoding to JSON,逻辑解码输出 JSON
+2026-12-13,mobilitydb,1.3.3-1,1.3.3-2,Added MIT notice for PostGIS geohash; Updated manual and bundled code licenses,补入 PostGIS geohash 的 MIT 声明；补充手册与内嵌代码许可
+2026-12-13,orioledb-16,1.10.3-2,1.10.3-3,"PG16.15, rebuilt with matching SDK",PG16.15，使用同版 SDK 重建
+2026-12-13,orioledb-17,1.10.3-2,1.10.3-3,"PG17.11, rebuilt with matching SDK",PG17.11，使用同版 SDK 重建
+2026-12-13,orioledb-18,1.10.3-2,1.10.3-3,"PG18.6, rebuilt with matching SDK",PG18.6，使用同版 SDK 重建
+2026-12-13,pg_adhoc,19.0,19.1,Requires matching pg_filedump 19.1,依赖同版 pg_filedump 19.1
+2026-12-13,pg_cardano,1.2.3,1.3.0,Cardano transaction decoder,Cardano 交易解码
+2026-12-13,pg_filedump,19.0,19.1,"Free space and visibility maps (-F, -V)",空闲空间与可见性映射（-F、-V）
+2026-12-13,pgclone,4.9.0,4.10.0,"EL8 only, PG15–18; JIT version constraint; RPM 4.10.0, DEB 4.10.0-2",仅 EL8，PG15–18；补充 JIT 包版本约束；RPM 4.10.0，DEB 4.10.0-2
+2026-12-13,pgdog,0.1.66,0.1.68,"SHOW CONNECTED_CLIENTS, non-ASCII parameter fix",新增 SHOW CONNECTED_CLIENTS，修复非 ASCII 参数
+2026-12-13,pgnodemx,2.0.1-1,2.0.1-2,Added PostgreSQL license for PG19 on EL9/10,EL9/10 的 PG19 包补入 PostgreSQL 许可证
+2026-12-13,pgroonga,4.1.0,4.1.1,"Groonga 16.1.8, Arrow 26 (EL8 up to PG18); Groonga 16.1.8 / Arrow 26 (Debian 12 uses 16.0.5 / 24)",Groonga 16.1.8、Arrow 26（EL8 至 PG18）；Groonga 16.1.8 / Arrow 26（Debian 12 用 16.0.5 / 24）
+2026-12-13,pgtde-18,18.7-3,18.7-5,"pg_tde 2.2.2, separate -core and -core-contrib (EL8 18.6-2 → 18.6-3); pg_tde 2.2.2, separate -core and -core-contrib",pg_tde 2.2.2，拆分 -core 和 -core-contrib（EL8 18.6-2 → 18.6-3）；pg_tde 2.2.2，拆分 -core 和 -core-contrib
+2026-12-13,pgtde-18-contrib,18.7-3,18.7-5,Fixed PostGIS CVE-2026-144604 and CVE-2026-144605 (EL8 18.6-2 → 18.6-3); Fixed PostGIS CVE-2026-144604 and CVE-2026-144605,修复 PostGIS CVE-2026-144604、CVE-2026-144605（EL8 18.6-2 → 18.6-3）；修复 PostGIS CVE-2026-144604、CVE-2026-144605
+2026-12-13,pgtde-19,19.0-3,19.0-5,"pg_tde 2.3.0, separate -core and -core-contrib",pg_tde 2.3.0，拆分 -core 和 -core-contrib
+2026-12-13,pgtde-19-contrib,19.0-3,19.0-5,Fixed PostGIS CVE-2026-144604 and CVE-2026-144605,修复 PostGIS CVE-2026-144604、CVE-2026-144605
+2026-12-13,timescaledb,2.28.3,2.28.5,"PG15 TSL only, fixed job scheduling on PG15.20",仅 PG15 TSL，修复 PG15.20 任务调度
 2026-12-09,babelfish-17,5.7.0-1,5.7.0-2,"PG17.11, EL9/10; PG17.11",PG17.11，EL9/10；PG17.11
 2026-12-09,babelfish-18,6.2.0-2,6.2.0-3,"PG18.6, EL9/10; PG18.6",PG18.6，EL9/10；PG18.6
 2026-12-09,babelfish-19,,7.0.0~alpha1-1,"PG19.0, PGSTY alpha port, EL9/10; PG19.0, PGSTY alpha port",PG19.0，PGSTY 移植预览版，EL9/10；PG19.0，PGSTY 移植预览版
