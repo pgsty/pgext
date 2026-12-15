@@ -2,28 +2,18 @@
 
 来源：
 
-- [Official release source](https://github.com/pranshu05/pgQuant/releases/tag/v0.7.2)
+- [README.md](https://github.com/pranshu05/pgQuant/blob/v0.7.5/README.md)
+- [Cargo.toml](https://github.com/pranshu05/pgQuant/blob/v0.7.5/Cargo.toml)
+- [pgquant.control](https://github.com/pranshu05/pgQuant/blob/v0.7.5/pgquant.control)
+- [src/lib.rs](https://github.com/pranshu05/pgQuant/blob/v0.7.5/src/lib.rs)
+- [docs/returns.md](https://github.com/pranshu05/pgQuant/blob/v0.7.5/docs/returns.md)
+- [docs/risk.md](https://github.com/pranshu05/pgQuant/blob/v0.7.5/docs/risk.md)
+- [docs/volatility.md](https://github.com/pranshu05/pgQuant/blob/v0.7.5/docs/volatility.md)
+- [docs/covariance.md](https://github.com/pranshu05/pgQuant/blob/v0.7.5/docs/covariance.md)
+- [docs/factors.md](https://github.com/pranshu05/pgQuant/blob/v0.7.5/docs/factors.md)
+- [docs/optimization.md](https://github.com/pranshu05/pgQuant/blob/v0.7.5/docs/optimization.md)
 
-- [Official source](https://github.com/pranshu05/pgQuant/blob/v0.7.2/docs/optimization.md)
-- [Official source](https://github.com/pranshu05/pgQuant/blob/v0.7.1/Cargo.toml)
-- [Official source](https://github.com/pranshu05/pgQuant/blob/v0.7.1/pgquant.control)
-
-- [docs/optimization.md](https://github.com/pranshu05/pgQuant/blob/2e9ccbef42a5e121224831b02854005e4736f457/docs/optimization.md)
-- [Cargo.toml](https://github.com/pranshu05/pgQuant/blob/2e9ccbef42a5e121224831b02854005e4736f457/Cargo.toml)
-- [src/lib.rs](https://github.com/pranshu05/pgQuant/blob/2e9ccbef42a5e121224831b02854005e4736f457/src/lib.rs)
-
-- [docs/factors.md](https://github.com/pranshu05/pgQuant/blob/cbb28e372b248cff7c28f0b989f478180b1d99e9/docs/factors.md)
-- [docs/volatility.md](https://github.com/pranshu05/pgQuant/blob/cbb28e372b248cff7c28f0b989f478180b1d99e9/docs/volatility.md)
-- [docs/covariance.md](https://github.com/pranshu05/pgQuant/blob/cbb28e372b248cff7c28f0b989f478180b1d99e9/docs/covariance.md)
-- [pgquant.control](https://github.com/pranshu05/pgQuant/blob/cbb28e372b248cff7c28f0b989f478180b1d99e9/pgquant.control)
-- [README.md](https://github.com/pranshu05/pgQuant/blob/cbb28e372b248cff7c28f0b989f478180b1d99e9/README.md)
-- [Cargo.toml](https://github.com/pranshu05/pgQuant/blob/cbb28e372b248cff7c28f0b989f478180b1d99e9/Cargo.toml)
-- [src/lib.rs](https://github.com/pranshu05/pgQuant/blob/cbb28e372b248cff7c28f0b989f478180b1d99e9/src/lib.rs)
-- [docs/returns.md](https://github.com/pranshu05/pgQuant/blob/cbb28e372b248cff7c28f0b989f478180b1d99e9/docs/returns.md)
-- [docs/risk.md](https://github.com/pranshu05/pgQuant/blob/cbb28e372b248cff7c28f0b989f478180b1d99e9/docs/risk.md)
-- [Portfolio optimization](https://github.com/pranshu05/pgQuant/blob/cbb28e372b248cff7c28f0b989f478180b1d99e9/docs/optimization.md)
-
-`pgquant` 0.7.2 在 PostgreSQL 中计算投资组合收益率、波动率、协方差、风险价值和预期损失，也提供因子构建、仅做多及无约束均值–方差优化，以及 Black–Litterman 模型。
+`pgquant` 0.7.5 在 PostgreSQL 中计算投资组合收益率、波动率、协方差、风险价值和预期损失，也提供因子构建、仅做多及无约束均值–方差优化，以及 Black–Litterman 模型。
 
 ### 核心用法
 
@@ -82,3 +72,9 @@ SELECT pgquant_risk_parity_optimize(
 ### 0.7.2 协方差修正
 
 0.7.2 修正了 Ledoit–Wolf 收缩协方差使用的方差缩放因子。升级后应重新计算相关协方差及投资组合结果；调用成功不代表数值与 0.7.1 等价。
+
+### 0.7.5 的基准与绩效指标
+
+`pgquant_beta` 和 `pgquant_alpha` 接收按日期对齐的有限资产收益与基准收益数组，要求基准方差非零。Alpha 是每期回归截距，仅当两组输入都是超额收益时才是 Jensen alpha。`pgquant_max_drawdown` 接收按时间排序的简单收益率，拒绝非有限值和小于 -1 的收益率。
+
+`pgquant_sharpe` 使用样本标准差。`pgquant_sortino` 度量低于无风险利率的下行偏差，并以全部观测数求平均。两者均接收每期无风险利率和正的年化系数；分母无定义时会报错。这些函数无法检测输入数组中的日期错位。

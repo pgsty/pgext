@@ -2,8 +2,9 @@
 
 来源：
 
-- [Azure Database for PostgreSQL 官方指南](https://learn.microsoft.com/en-us/azure/postgresql/extensions/how-to-use-pgdiskann)
-- [Microsoft Research DiskANN 官方项目](https://www.microsoft.com/en-us/research/project/project-akupara-approximate-nearest-neighbor-search-for-large-scale-semantic-search/)
+- [Official Azure Database for PostgreSQL guide](https://learn.microsoft.com/en-us/azure/postgresql/extensions/how-to-use-pgdiskann)
+- [Official Microsoft Research DiskANN project](https://www.microsoft.com/en-us/research/project/project-akupara-approximate-nearest-neighbor-search-for-large-scale-semantic-search/)
+- [Azure PostgreSQL 19 extension list](https://learn.microsoft.com/en-us/azure/postgresql/extensions/concepts-extensions-by-engine?pivots=postgresql-19)
 
 `pg_diskann` 是 Azure Database for PostgreSQL Flexible Server 为 `vector` 列提供 DiskANN 近似最近邻索引的扩展。它由云服务商托管，并非有公开目录源码的 PostgreSQL 扩展；可用性、受支持版本和运维限制均由 Azure 控制。
 
@@ -48,4 +49,8 @@ WITH (
 
 ### 运维边界
 
-构建索引可能消耗大量内存、存储和时间；Azure 文档把 `maintenance_work_mem`、表级 `parallel_workers` 和服务器工作进程上限列为构建控制项。修改 `max_worker_processes` 需要重启。不要为了强制索引而全局关闭 `enable_seqscan`：局部设置也会影响同一事务中的所有表，并可能掩盖规划或召回问题。使用版本特定选项前，应在目标 Azure 区域确认实际提供的扩展版本是否与目录中的 `0.6.5` 一致；索引重建、备份恢复、副本、故障转移和升级行为也必须通过 Azure 支持的流程测试。
+构建索引可能消耗大量内存、存储和时间；Azure 文档把 `maintenance_work_mem`、表级 `parallel_workers` 和服务器工作进程上限列为构建控制项。修改 `max_worker_processes` 需要重启。不要为了强制索引而全局关闭 `enable_seqscan`：局部设置也会影响同一事务中的所有表，并可能掩盖规划或召回问题。使用版本特定选项前，应在目标 Azure 区域确认实际提供的扩展版本是否与目录中的 `0.6.6` 一致；索引重建、备份恢复、副本、故障转移和升级行为也必须通过 Azure 支持的流程测试。
+
+### PostgreSQL 19 可用性
+
+Azure 的 PostgreSQL 19 扩展列表列出了 `pg_diskann` 版本 `0.6.6`。这是云厂商提供的可用性信息；升级前仍需检查实际服务器版本及区域发布进度，历史 PostgreSQL 主版本的兼容性另行保留。

@@ -2,9 +2,10 @@
 
 来源：
 
-- [Azure Storage 扩展概览](https://learn.microsoft.com/en-us/azure/postgresql/extensions/concepts-storage-extension)
-- [Azure Storage 扩展配置](https://learn.microsoft.com/en-us/azure/postgresql/extensions/how-to-configure-azure-storage-extension)
-- [Azure Storage 函数参考](https://learn.microsoft.com/en-us/azure/postgresql/extensions/reference-azure-storage-extension)
+- [Azure Storage extension overview](https://learn.microsoft.com/en-us/azure/postgresql/extensions/concepts-storage-extension)
+- [Azure Storage extension configuration](https://learn.microsoft.com/en-us/azure/postgresql/extensions/how-to-configure-azure-storage-extension)
+- [Azure Storage function reference](https://learn.microsoft.com/en-us/azure/postgresql/extensions/reference-azure-storage-extension)
+- [Azure PostgreSQL 19 extension list](https://learn.microsoft.com/en-us/azure/postgresql/extensions/concepts-extensions-by-engine?pivots=postgresql-19)
 
 `azure_storage` 是 Microsoft 托管的扩展，可通过 SQL 在 Azure Database for PostgreSQL Flexible Server 与 Azure Blob Storage 之间移动数据。它支持列出、导入和导出 Blob；这不是供自托管 PostgreSQL 使用的可移植扩展。
 
@@ -47,3 +48,7 @@ FROM azure_storage.blob_get(
 ### 注意事项
 
 格式和压缩方式既可从 Blob 后缀推断，也可显式指定。支持的格式包括 CSV、TSV、文本类文件、PostgreSQL binary 与 Parquet；可用压缩算法取决于编码器。账户密钥属于敏感凭据，因此应优先使用托管身份，并轮换所有 Shared Keys。网络访问、容器存在、角色允许列表与 Azure IAM 是彼此独立的前置条件。加载库及修改服务器级设置可能需要重启。
+
+### PostgreSQL 19 可用性
+
+Azure 的 PostgreSQL 19 扩展列表列出了 `azure_storage` 版本 `1.11`。这是云厂商提供的可用性信息；升级前仍需检查实际服务器版本及区域发布进度，历史 PostgreSQL 主版本的兼容性另行保留。

@@ -2,9 +2,10 @@
 
 来源：
 
-- [Azure AI 扩展概览](https://learn.microsoft.com/en-us/azure/postgresql/azure-ai/generative-ai-azure-overview)
-- [Azure AI 扩展函数](https://learn.microsoft.com/en-us/azure/postgresql/azure-ai/generative-ai-azure-ai-functions)
-- [Azure Database for PostgreSQL 产品页](https://azure.microsoft.com/en-us/products/postgresql/)
+- [Azure AI extension overview](https://learn.microsoft.com/en-us/azure/postgresql/azure-ai/generative-ai-azure-overview)
+- [Azure AI extension functions](https://learn.microsoft.com/en-us/azure/postgresql/azure-ai/generative-ai-azure-ai-functions)
+- [Azure Database for PostgreSQL product page](https://azure.microsoft.com/en-us/products/postgresql/)
+- [Azure PostgreSQL 19 extension list](https://learn.microsoft.com/en-us/azure/postgresql/extensions/concepts-extensions-by-engine?pivots=postgresql-19)
 
 `azure_ai` 是 Azure Database for PostgreSQL Flexible Server 上由 Microsoft 托管的扩展。它通过 `azure_ai`、`azure_openai`、`azure_cognitive` 和 `azure_ml` schema，从 SQL 访问 Azure OpenAI、Azure AI Language 与 Azure Machine Learning。它属于服务商功能，而不是可移植的开源扩展，因此实际可用性取决于 Azure 区域和服务器配置。
 
@@ -33,4 +34,8 @@ SELECT azure_ai.version();
 - 应把提示词、源数据行、嵌入和模型响应视为离开数据库边界的数据。使用前要评估数据驻留、私有网络、访问策略和个人身份信息。
 - 不要通过宽泛的 `SELECT` 权限、查询日志或诊断输出暴露已保存的订阅密钥。托管身份可减少密钥分发，但仍需正确限定 Azure 权限。
 - 模型输出具有非确定性，也可能受到不可信提示内容影响。将结果用于安全敏感或不可逆工作流前必须验证。
-- 目录版本 `2.0.0` 不保证所有 Azure 区域提供相同接口；应核对服务器报告的版本、支持模型、配额和预览状态。
+- 目录版本 `2.5.6` 不保证所有 Azure 区域提供相同接口；应核对服务器报告的版本、支持模型、配额和预览状态。
+
+### PostgreSQL 19 可用性
+
+Azure 的 PostgreSQL 19 扩展列表列出了 `azure_ai` 版本 `2.5.6`。这是云厂商提供的可用性信息；升级前仍需检查实际服务器版本及区域发布进度，历史 PostgreSQL 主版本的兼容性另行保留。

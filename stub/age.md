@@ -1,9 +1,11 @@
-
-
-
 ## Usage
 
-Sources: [Apache AGE repository](https://github.com/apache/age), [PG17 v1.7.0 branch](https://github.com/apache/age/tree/PG17/v1.7.0-rc0), [PG18 v1.7.0 branch](https://github.com/apache/age/tree/PG18/v1.7.0-rc0)
+Sources:
+
+- [Apache AGE repository](https://github.com/apache/age)
+- [PG17 v1.7.0 branch](https://github.com/apache/age/tree/PG17/v1.7.0-rc0)
+- [PG18 v1.7.0 branch](https://github.com/apache/age/tree/PG18/v1.7.0-rc0)
+- [Azure PostgreSQL 19 extension list](https://learn.microsoft.com/en-us/azure/postgresql/extensions/concepts-extensions-by-engine?pivots=postgresql-19)
 
 Apache AGE brings graph database capabilities to PostgreSQL using the openCypher query language. It enables hybrid querying that combines SQL and Cypher, property indexes on vertices and edges, and the ability to query multiple graphs.
 
@@ -78,6 +80,6 @@ $$) AS c(name agtype, id agtype)
 ON t.graph_id = c.id;
 ```
 
-### Version Notes
+### Provider Compatibility
 
-Apache AGE 1.7.0 is published through PostgreSQL-major-specific branches for PostgreSQL 17 and 18. The README surface remains the same graph/Cypher workflow, with support focused on the newer PostgreSQL majors rather than PG14-16.
+Azure's PostgreSQL 19 list offers `age` 1.8.1 and requires its library in `shared_preload_libraries`. This establishes Azure-specific PostgreSQL 19 availability, not availability of an upstream or Pigsty package for that major. Use the provider's extension allowlist, preload and restart procedure on Azure. For self-managed PostgreSQL, select the matching upstream branch and package; the session workflow above remains separate.

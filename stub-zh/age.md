@@ -1,9 +1,11 @@
-
-
-
 ## 用法
 
-来源：[Apache AGE repository](https://github.com/apache/age)、[PG17 v1.7.0 branch](https://github.com/apache/age/tree/PG17/v1.7.0-rc0)、[PG18 v1.7.0 branch](https://github.com/apache/age/tree/PG18/v1.7.0-rc0)
+来源：
+
+- [Apache AGE repository](https://github.com/apache/age)
+- [PG17 v1.7.0 branch](https://github.com/apache/age/tree/PG17/v1.7.0-rc0)
+- [PG18 v1.7.0 branch](https://github.com/apache/age/tree/PG18/v1.7.0-rc0)
+- [Azure PostgreSQL 19 extension list](https://learn.microsoft.com/en-us/azure/postgresql/extensions/concepts-extensions-by-engine?pivots=postgresql-19)
 
 Apache AGE 为 PostgreSQL 带来了图数据库能力，使用 openCypher 查询语言。它支持 SQL 与 Cypher 的混合查询、顶点和边上的属性索引，以及多图查询。
 
@@ -78,6 +80,6 @@ $$) AS c(name agtype, id agtype)
 ON t.graph_id = c.id;
 ```
 
-### 版本说明
+### 云厂商兼容性
 
-Apache AGE 1.7.0 通过按 PostgreSQL major 区分的分支发布，覆盖 PostgreSQL 17 和 18。README 层面的 graph/Cypher workflow 保持一致，支持范围重点转向较新的 PostgreSQL major，而不再覆盖 PG14-16。
+Azure 的 PostgreSQL 19 列表提供 `age` 1.8.1，并要求将其库加入 `shared_preload_libraries`。这证明的是 Azure 环境的 PostgreSQL 19 可用性，不代表该主版本已有上游或 Pigsty 软件包。Azure 环境应遵循厂商的扩展允许列表、预加载与重启流程；自建 PostgreSQL 则应选择匹配的上游分支和软件包，上述会话使用流程另行适用。

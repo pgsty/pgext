@@ -2,28 +2,18 @@
 
 Sources:
 
-- [Official release source](https://github.com/pranshu05/pgQuant/releases/tag/v0.7.2)
+- [README.md](https://github.com/pranshu05/pgQuant/blob/v0.7.5/README.md)
+- [Cargo.toml](https://github.com/pranshu05/pgQuant/blob/v0.7.5/Cargo.toml)
+- [pgquant.control](https://github.com/pranshu05/pgQuant/blob/v0.7.5/pgquant.control)
+- [src/lib.rs](https://github.com/pranshu05/pgQuant/blob/v0.7.5/src/lib.rs)
+- [docs/returns.md](https://github.com/pranshu05/pgQuant/blob/v0.7.5/docs/returns.md)
+- [docs/risk.md](https://github.com/pranshu05/pgQuant/blob/v0.7.5/docs/risk.md)
+- [docs/volatility.md](https://github.com/pranshu05/pgQuant/blob/v0.7.5/docs/volatility.md)
+- [docs/covariance.md](https://github.com/pranshu05/pgQuant/blob/v0.7.5/docs/covariance.md)
+- [docs/factors.md](https://github.com/pranshu05/pgQuant/blob/v0.7.5/docs/factors.md)
+- [docs/optimization.md](https://github.com/pranshu05/pgQuant/blob/v0.7.5/docs/optimization.md)
 
-- [Official source](https://github.com/pranshu05/pgQuant/blob/v0.7.2/docs/optimization.md)
-- [Official source](https://github.com/pranshu05/pgQuant/blob/v0.7.1/Cargo.toml)
-- [Official source](https://github.com/pranshu05/pgQuant/blob/v0.7.1/pgquant.control)
-
-- [docs/optimization.md](https://github.com/pranshu05/pgQuant/blob/2e9ccbef42a5e121224831b02854005e4736f457/docs/optimization.md)
-- [Cargo.toml](https://github.com/pranshu05/pgQuant/blob/2e9ccbef42a5e121224831b02854005e4736f457/Cargo.toml)
-- [src/lib.rs](https://github.com/pranshu05/pgQuant/blob/2e9ccbef42a5e121224831b02854005e4736f457/src/lib.rs)
-
-- [docs/factors.md](https://github.com/pranshu05/pgQuant/blob/cbb28e372b248cff7c28f0b989f478180b1d99e9/docs/factors.md)
-- [docs/volatility.md](https://github.com/pranshu05/pgQuant/blob/cbb28e372b248cff7c28f0b989f478180b1d99e9/docs/volatility.md)
-- [docs/covariance.md](https://github.com/pranshu05/pgQuant/blob/cbb28e372b248cff7c28f0b989f478180b1d99e9/docs/covariance.md)
-- [pgquant.control](https://github.com/pranshu05/pgQuant/blob/cbb28e372b248cff7c28f0b989f478180b1d99e9/pgquant.control)
-- [README.md](https://github.com/pranshu05/pgQuant/blob/cbb28e372b248cff7c28f0b989f478180b1d99e9/README.md)
-- [Cargo.toml](https://github.com/pranshu05/pgQuant/blob/cbb28e372b248cff7c28f0b989f478180b1d99e9/Cargo.toml)
-- [src/lib.rs](https://github.com/pranshu05/pgQuant/blob/cbb28e372b248cff7c28f0b989f478180b1d99e9/src/lib.rs)
-- [docs/returns.md](https://github.com/pranshu05/pgQuant/blob/cbb28e372b248cff7c28f0b989f478180b1d99e9/docs/returns.md)
-- [docs/risk.md](https://github.com/pranshu05/pgQuant/blob/cbb28e372b248cff7c28f0b989f478180b1d99e9/docs/risk.md)
-- [Portfolio optimization](https://github.com/pranshu05/pgQuant/blob/cbb28e372b248cff7c28f0b989f478180b1d99e9/docs/optimization.md)
-
-`pgquant` 0.7.2 computes portfolio returns, volatility, covariance, value at risk and expected shortfall in PostgreSQL. It also supports factor construction, long-only and unconstrained mean-variance optimization, and Black–Litterman models.
+`pgquant` 0.7.5 computes portfolio returns, volatility, covariance, value at risk and expected shortfall in PostgreSQL. It also supports factor construction, long-only and unconstrained mean-variance optimization, and Black–Litterman models.
 
 ### Core Workflow
 
@@ -82,3 +72,9 @@ SELECT pgquant_risk_parity_optimize(
 ### 0.7.2 Covariance Correction
 
 Version 0.7.2 corrects the variance scaling factor used for Ledoit–Wolf shrinkage covariance. Recompute derived covariance and portfolio results when adopting it; a successful call alone does not imply numerical equivalence with 0.7.1.
+
+### Benchmark and Performance Metrics in 0.7.5
+
+`pgquant_beta` and `pgquant_alpha` consume finite asset/benchmark arrays aligned by date, with nonzero benchmark variance. Alpha is a per-period regression intercept; it is Jensen alpha only when both inputs are excess returns. `pgquant_max_drawdown` consumes time-ordered simple returns, rejecting nonfinite values and returns below -1.
+
+`pgquant_sharpe` uses sample standard deviation. `pgquant_sortino` measures downside deviations below the risk-free rate, averaged over all observations. Both take a per-period risk-free rate and a positive annualization factor; undefined denominators raise errors. These functions cannot detect mismatched dates in input arrays.
