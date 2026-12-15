@@ -343,6 +343,7 @@ based on the availability data in the pgext database.`,
 			}
 		}
 
+		cli.WarnIfPackageCatalogStale(cmd.Context())
 		var failedOS []string
 		for _, osName := range osList {
 			if verbose {

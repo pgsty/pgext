@@ -10,19 +10,16 @@ import (
 	"pgext/db"
 )
 
-func TestPackagePatternUsesExtensionTemplates(t *testing.T) {
-	g := &PigstyConfigGenerator{}
-	ext := &ExtensionData{
-		Name:   "babelfishpg_common",
-		RPMPkg: "babelfish_$v",
-		DEBPkg: "babelfishpg-$v-babelfish",
+func TestCategoryWithoutTemplateUsesOnlyKnownPackages(t *testing.T) {
+	g := &PigstyConfigGenerator{osCode: "d13"}
+	exts := map[string]*ExtensionData{
+		"rpm_only": {ID: 1, Alias: "rpm_only", Category: "FDW", RPMPkg: "rpm_only_$v", Available: map[int]bool{18: true}},
+		"example": {ID: 2, Alias: "example", Category: "FDW", Available: map[int]bool{18: true},
+			VersionPackages: map[int]string{18: "custom-package"}},
 	}
-
-	if got := g.getRPMPackagePattern(ext); got != "babelfish_$v" {
-		t.Fatalf("getRPMPackagePattern() = %q, want %q", got, "babelfish_$v")
-	}
-	if got := g.getDEBPackagePattern(ext); got != "babelfishpg-$v-babelfish" {
-		t.Fatalf("getDEBPackagePattern() = %q, want %q", got, "babelfishpg-$v-babelfish")
+	got := g.generateCategoryPackages(exts, []string{"fdw"})[18]["fdw"]
+	if got == nil || got.Visible != "custom-package" {
+		t.Fatalf("unexpected category packages: %+v", got)
 	}
 }
 
@@ -35,11 +32,30 @@ func TestGetPackageNameForCategoryUsesTemplate(t *testing.T) {
 		DEBPkg: "babelfishpg-$v-babelfish",
 	}
 
+	if rpmGen.packagePattern(ext) != ext.RPMPkg || debGen.packagePattern(ext) != ext.DEBPkg {
+		t.Fatal("package patterns must preserve the catalog templates")
+	}
 	if got := rpmGen.getPackageNameForCategory(ext, 17); got != "babelfish_17" {
 		t.Fatalf("RPM package = %q, want %q", got, "babelfish_17")
 	}
 	if got := debGen.getPackageNameForCategory(ext, 17); got != "babelfishpg-17-babelfish" {
 		t.Fatalf("DEB package = %q, want %q", got, "babelfishpg-17-babelfish")
+	}
+}
+
+func TestExtensionMappingRespectsUnavailablePlatform(t *testing.T) {
+	g := &PigstyConfigGenerator{osCode: "el9"}
+	got := g.generateExtensionMappings(map[string]*ExtensionData{
+		"pg_strom": {
+			Alias: "pg_strom", RPMPkg: "pg_strom_$v", RPMPG: []int{18, 17},
+			Available: map[int]bool{18: false, 17: false},
+		},
+	})
+	if len(got) != 1 || got[0].Package != "pg_strom_$v" || len(got[0].PGVers) != 0 {
+		t.Fatalf("expected the template without any available versions, got %+v", got)
+	}
+	if comment := g.getFuncMap()["formatPGVersions"].(func([]int) string)(got[0].PGVers); comment != "N/A" {
+		t.Errorf("version comment = %q, want N/A", comment)
 	}
 }
 
@@ -219,6 +235,40 @@ func TestGenerateExtensionMappingsTreatsHunspellAsRegularPackage(t *testing.T) {
 			}
 			if !reflect.DeepEqual(mappings[0].PGVers, []int{18, 17}) {
 				t.Fatalf("mapping versions = %v, want %v", mappings[0].PGVers, []int{18, 17})
+			}
+		})
+	}
+}
+
+func TestIndividualAliasesIndependentOfCategoryVisibility(t *testing.T) {
+	for _, tc := range []struct {
+		os, hidden, fallback string
+	}{
+		{"el9", "private_name_$v", "other_ext_$v"},
+		{"d13", "postgresql-$v-private-name", "postgresql-$v-other-ext"},
+	} {
+		t.Run(tc.os, func(t *testing.T) {
+			g := NewPigstyConfigGenerator(nil, tc.os+".x86_64", false)
+			exts := map[string]*ExtensionData{
+				"hidden_ext": {
+					ID: 1, Alias: "hidden_ext", Category: "FDW",
+					RPMPkg: "private_name_$v", DEBPkg: "postgresql-$v-private-name",
+					Available: map[int]bool{18: true}, VersionHidden: map[int]bool{18: true},
+				},
+				"other_ext": {
+					ID: 2, Alias: "other_ext", Category: "FDW", Available: map[int]bool{18: false},
+				},
+			}
+			got := g.generateExtensionMappings(exts)
+			if len(got) != 2 || got[0].Package != tc.hidden || got[1].Package != tc.fallback {
+				t.Fatalf("individual aliases = %+v", got)
+			}
+			if !reflect.DeepEqual(got[0].PGVers, []int{18}) || len(got[1].PGVers) != 0 {
+				t.Fatalf("unexpected version annotations: %+v", got)
+			}
+			group := g.generateCategoryPackages(exts, []string{"fdw"})[18]["fdw"]
+			if group == nil || group.Visible != "" || group.Hidden != strings.ReplaceAll(tc.hidden, "$v", "18") {
+				t.Fatalf("category must list only the hidden build in its comment: %+v", group)
 			}
 		})
 	}
@@ -796,33 +846,26 @@ func TestDefaultDownloadGroupsExcludeOptInPackages(t *testing.T) {
 	}
 }
 
-func TestKafkaStackAliasIncludesMonitoringPackages(t *testing.T) {
-	tests := []struct {
-		name     string
-		rendered string
-		want     string
-	}{
-		{
-			name:     "rpm",
-			rendered: renderRPMTemplateForTest(t, "el9.x86_64", "el9"),
-			want:     "kafka kafka-exporter jmx-exporter",
-		},
-		{
-			name:     "deb",
-			rendered: renderDEBTemplateForTest(t, "u24.x86_64", "u24"),
-			want:     "kafka kafka-exporter jmx-exporter",
-		},
+func TestKafkaPackageAliases(t *testing.T) {
+	runtimes := map[string]string{
+		"el8": "java-17-openjdk-headless", "el9": "java-17-openjdk-headless", "el10": "java-21-openjdk-headless",
+		"d12": "openjdk-17-jre-headless", "d13": "openjdk-21-jre-headless",
+		"u22": "openjdk-17-jre-headless", "u24": "openjdk-17-jre-headless", "u26": "openjdk-17-jre-headless",
 	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := renderedPackageAliasValue(tt.rendered, "kafka-stack"); got != tt.want {
-				t.Fatalf("kafka-stack alias = %q, want %q", got, tt.want)
+	for _, platform := range db.SupportedOSPlatforms() {
+		t.Run(platform, func(t *testing.T) {
+			code, _, _ := strings.Cut(platform, ".")
+			rendered := renderConfigTemplateForTest(t, platform, code)
+			if got := renderedPackageAliasValue(rendered, "java-runtime"); got == "" || got != runtimes[code] {
+				t.Errorf("java-runtime = %q, want %q", got, runtimes[code])
 			}
-			if got := renderedPackageAliasValue(tt.rendered, "kafka"); got != "" {
+			if got := renderedPackageAliasValue(rendered, "kafka-stack"); got != "kafka kafka-exporter jmx-exporter" {
+				t.Errorf("unexpected kafka-stack alias %q", got)
+			}
+			if got := renderedPackageAliasValue(rendered, "kafka"); got != "" {
 				t.Fatalf("rendered config still exposes legacy kafka alias: %q", got)
 			}
-			if got := renderedPackageAliasValue(tt.rendered, "jmx-exporter"); got != "" {
+			if got := renderedPackageAliasValue(rendered, "jmx-exporter"); got != "" {
 				t.Fatalf("rendered config exposes standalone jmx-exporter alias: %q", got)
 			}
 		})

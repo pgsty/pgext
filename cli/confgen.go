@@ -219,9 +219,12 @@ func (g *PigstyConfigGenerator) loadExtensionData(ctx context.Context) (map[stri
 			extensions[name] = ext
 		}
 
-		if pg.Valid && state.Valid && state.String == "AVAIL" {
+		if pg.Valid && state.Valid {
 			pgVersion := int(pg.Int32)
-			ext.Available[pgVersion] = true
+			ext.Available[pgVersion] = state.String == "AVAIL"
+			if !ext.Available[pgVersion] {
+				continue
+			}
 			if pkgName.Valid && pkgName.String != "" {
 				ext.VersionPackages[pgVersion] = pkgName.String
 			}
@@ -359,6 +362,9 @@ func (g *PigstyConfigGenerator) generateCategoryPackages(extensions map[string]*
 					continue
 				}
 				pkgName := g.getPackageNameForCategory(ext, pgVer)
+				if pkgName == "" {
+					continue
+				}
 				if ext.VersionHidden[pgVer] {
 					hiddenPackages = append(hiddenPackages, pkgName)
 				} else {
@@ -383,7 +389,9 @@ func (g *PigstyConfigGenerator) getExtensionMappingVersions(ext *ExtensionData) 
 			versions = append(versions, pg)
 		}
 	}
-	if len(versions) > 0 {
+	// Use declared versions only when the platform has no matrix data.
+	// Explicit N/A or MISS rows must not turn into advertised versions.
+	if len(ext.Available) > 0 {
 		return versions
 	}
 	declared := ext.DEBPG
@@ -410,17 +418,12 @@ func (g *PigstyConfigGenerator) generateExtensionMappings(extensions map[string]
 			continue
 		}
 		seenAliases[ext.Alias] = struct{}{}
-
-		pkgPattern := g.getDEBPackagePattern(ext)
-		if g.isRPM() {
-			pkgPattern = g.getRPMPackagePattern(ext)
-		}
 		availVersions := g.getExtensionMappingVersions(ext)
 		sort.Sort(sort.Reverse(sort.IntSlice(availVersions)))
 
 		mappings = append(mappings, ExtensionMapping{
 			Name:     ext.Alias,
-			Package:  pkgPattern,
+			Package:  g.individualPackagePattern(ext),
 			PGVers:   availVersions,
 			Comment:  g.getExtensionComment(ext),
 			Category: ext.Category,
@@ -429,46 +432,30 @@ func (g *PigstyConfigGenerator) generateExtensionMappings(extensions map[string]
 	return mappings
 }
 
-func (g *PigstyConfigGenerator) getPackageNameForCategory(ext *ExtensionData, pgVer int) string {
-	verStr := fmt.Sprintf("%d", pgVer)
+func (g *PigstyConfigGenerator) packagePattern(ext *ExtensionData) string {
 	if g.isRPM() {
-		if ext.RPMPkg != "" {
-			return strings.ReplaceAll(ext.RPMPkg, "$v", verStr)
-		}
-		if pkgName := ext.VersionPackages[pgVer]; pkgName != "" {
-			return pkgName
-		}
-		name := ext.Alias
-		if name == "" {
-			name = ext.Name
-		}
-		return fmt.Sprintf("%s_%d", name, pgVer)
-	}
-	if ext.DEBPkg != "" {
-		return strings.ReplaceAll(ext.DEBPkg, "$v", verStr)
-	}
-	if pkgName := ext.VersionPackages[pgVer]; pkgName != "" {
-		return pkgName
-	}
-	name := ext.Alias
-	if name == "" {
-		name = ext.Name
-	}
-	return fmt.Sprintf("postgresql-%d-%s", pgVer, strings.ReplaceAll(name, "_", "-"))
-}
-
-func (g *PigstyConfigGenerator) getRPMPackagePattern(ext *ExtensionData) string {
-	if ext.RPMPkg != "" {
 		return ext.RPMPkg
 	}
-	return ext.Alias + "_$v"
+	return ext.DEBPkg
 }
 
-func (g *PigstyConfigGenerator) getDEBPackagePattern(ext *ExtensionData) string {
-	if ext.DEBPkg != "" {
-		return ext.DEBPkg
+// Keep individual aliases portable. Category lists use the platform matrix
+// and must never pull in a package just because it has a conventional name.
+func (g *PigstyConfigGenerator) individualPackagePattern(ext *ExtensionData) string {
+	if pattern := g.packagePattern(ext); pattern != "" {
+		return pattern
+	}
+	if g.isRPM() {
+		return ext.Alias + "_$v"
 	}
 	return "postgresql-$v-" + strings.ReplaceAll(ext.Alias, "_", "-")
+}
+
+func (g *PigstyConfigGenerator) getPackageNameForCategory(ext *ExtensionData, pgVer int) string {
+	if pattern := g.packagePattern(ext); pattern != "" {
+		return strings.ReplaceAll(pattern, "$v", fmt.Sprint(pgVer))
+	}
+	return ext.VersionPackages[pgVer]
 }
 
 var extensionAliasComments = map[string]string{
@@ -516,6 +503,9 @@ func (g *PigstyConfigGenerator) getFuncMap() template.FuncMap {
 			return true
 		},
 		"formatPGVersions": func(versions []int) string {
+			if len(versions) == 0 {
+				return "N/A"
+			}
 			avail := make(map[int]bool, len(versions))
 			for _, av := range versions {
 				avail[av] = true
@@ -543,14 +533,14 @@ func (g *PigstyConfigGenerator) getFuncMap() template.FuncMap {
 		"getJavaRuntime": func() string {
 			if g.isRPM() {
 				if g.osCode == "el10" {
-					return "java-21-openjdk-src java-21-openjdk-headless"
+					return "java-21-openjdk-headless"
 				}
-				return "java-17-openjdk-src java-17-openjdk-headless"
+				return "java-17-openjdk-headless"
 			}
 			if g.osCode == "d13" {
-				return "openjdk-21-jdk"
+				return "openjdk-21-jre-headless"
 			}
-			return "openjdk-17-jdk"
+			return "openjdk-17-jre-headless"
 		},
 		"getNodePackage1": func() string {
 			if g.isRPM() {

@@ -109,6 +109,18 @@ func getUpdateTimes(ctx context.Context) (map[string]*time.Time, error) {
 	return times, nil
 }
 
+// WarnIfPackageCatalogStale reports pending updates without changing the published matrix.
+func WarnIfPackageCatalogStale(ctx context.Context) {
+	times, err := getUpdateTimes(ctx)
+	if err != nil {
+		logrus.Warnf("cannot check package catalog freshness: %v", err)
+		return
+	}
+	if command := packageCatalogRefreshCommand(times); command != "" {
+		logrus.Warnf("using the last published package matrix. Check 'pgext status' and run '%s' when ready to refresh it", command)
+	}
+}
+
 func packageCatalogStale(times map[string]*time.Time) bool {
 	return packageCatalogRefreshCommand(times) != ""
 }

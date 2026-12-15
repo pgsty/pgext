@@ -273,6 +273,7 @@ pgext mak <name> --pg 18     # build and verify packages from prepared inputs
 pgext pkg <name> --pg 18     # get → dep → mak
 
 pgext gen site                # refresh the standalone Hugo catalog
+pgext gen conf                # refresh Pigsty roles/node_id/vars for all active platforms
 pgext gen all                 # refresh all sites and Pigsty configuration
 pgext gen lint [--pair]       # lint bilingual usage stubs (and EN/ZH pair parity)
 pgext doc load [--dry-run]    # sync stub/ and stub-zh/ into pgext.doc
@@ -299,6 +300,20 @@ node --test server/*_test.mjs  # frontend behavior tests
 make check-stubs              # validate usage Markdown
 make build                    # build the pgext binary
 ```
+
+### Check Pigsty and PIG package aliases
+
+`pgext gen conf` and the final step of `pgext gen all` write to `~/pigsty/roles/node_id/vars` by default. Use the current source and a temporary directory to preview changes. With `PGURL` set to the catalog database and sibling Pigsty and PIG checkouts, run the following from the PGEXT checkout.
+
+```bash
+go run . status
+out=$(mktemp -d)
+go run . gen conf --output "$out"
+for f in "$out"/*.yml; do diff -u "../pigsty/roles/node_id/vars/${f##*/}" "$f"; done
+(cd ../pig && PIG_TEST_PIGSTY_VARS="$out" go test -count=1 ./cli/ext ./cli/repo -run '^TestPigsty')
+```
+
+The generator warns if the repository cache and package matrix are out of sync. It reads the last published matrix. Before refreshing that matrix, check that the target repositories serve the new packages. Generate Pigsty's maps and PIG's embedded catalog from the same snapshot.
 
 ### Generate the static site
 
