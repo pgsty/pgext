@@ -2,12 +2,15 @@
 
 Sources:
 
+- [PGSTY 4.1.1-2 RPM for PG18 on EL9](https://repo.pigsty.io/yum/pgsql/el9.x86_64/pgroonga_18-4.1.1-2PGSTY.el9.x86_64.rpm)
 - [4.1.1 control](https://github.com/pgroonga/pgroonga/blob/4.1.1/pgroonga_database.control)
 - [Recovery SQL function](https://github.com/pgroonga/pgroonga/blob/4.1.1/data/pgroonga_database.sql)
 - [File removal and ownership checks](https://github.com/pgroonga/pgroonga/blob/4.1.1/src/pgroonga-database.c)
 - [Official recovery procedure](https://pgroonga.github.io/reference/functions/pgroonga-database-remove.html)
 
 `pgroonga_database` 4.1.1 is a recovery-only helper for a damaged internal PGroonga database. It provides one SQL function that removes PGroonga files from database and applicable tablespace directories. It does not provide the search access method.
+
+The `pgroonga` package includes this helper. On EL9 and EL10, the 4.1.1-2 RPM requires Groonga 16.1.9 or later. The SQL version remains 4.1.1. A package update alone requires no recovery operation.
 
 ### Recovery Workflow
 

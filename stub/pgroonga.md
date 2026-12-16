@@ -2,6 +2,7 @@
 
 Sources:
 
+- [PGSTY 4.1.1-2 RPM for PG18 on EL9](https://repo.pigsty.io/yum/pgsql/el9.x86_64/pgroonga_18-4.1.1-2PGSTY.el9.x86_64.rpm)
 - [PGroonga 4.1.1 release](https://github.com/pgroonga/pgroonga/releases/tag/4.1.1)
 - [Extension control](https://github.com/pgroonga/pgroonga/blob/4.1.1/pgroonga.control)
 - [SQL operators and functions](https://github.com/pgroonga/pgroonga/blob/4.1.1/data/pgroonga.sql)
@@ -44,7 +45,7 @@ PGroonga manages derived index files in addition to table data. Plan disk capaci
 
 ### Groonga and PostGIS Raster
 
-On EL9 and EL10, the PGSTY 4.1.1-2 RPM requires Groonga 16.1.9 or newer. The local candidate uses Arrow and Arrow Compute 26.0.1. The Noble runtime also uses Arrow 26. Debian 12 packages Groonga 16.0.5 with Arrow 24. When combining PGroonga and PostGIS Raster in a backend, check the libraries used by both Groonga and GDAL. Older EL 8/9 combinations with mismatched Arrow libraries could crash on backend exit. Validate the installed builds together, including closing the session.
+On EL9 and EL10, the PGSTY 4.1.1-2 RPM requires Groonga 16.1.9 or newer. The Groonga 16.1.9 runtime uses Arrow and Arrow Compute 26.0.1. The Noble runtime also uses Arrow 26. Debian 12 packages Groonga 16.0.5 with Arrow 24. When combining PGroonga and PostGIS Raster in a backend, check the libraries used by both Groonga and GDAL. Older EL 8/9 combinations with mismatched Arrow libraries could crash on backend exit. Validate the installed builds together, including closing the session.
 
 MeCab tokenization additionally needs the matching Groonga tokenizer plugin and dictionary. Installing the PostgreSQL extension alone does not supply every optional tokenizer; verify the requested tokenizer before building an index that names it.
 

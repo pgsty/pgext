@@ -11,9 +11,9 @@ Sources:
 - [pgvector v0.8.7 CHANGELOG](https://github.com/pgvector/pgvector/blob/f37c13f68b57d2c3472b2214fbcff699d6d34876/CHANGELOG.md)
 - [Changes from v0.8.5 to v0.8.7](https://github.com/pgvector/pgvector/compare/v0.8.5...v0.8.7)
 
-`pgvector` provides vector similarity search inside PostgreSQL. The extension name is `vector`, while Pigsty packages it as `pgvector`. It supports exact search, approximate nearest-neighbor search with HNSW and IVFFlat indexes, and multiple vector representations for dense, half-precision, binary, and sparse embeddings.
+`pgvector` provides exact and approximate similarity search with dense, half-precision, binary and sparse vectors. Install the PGDG package for the server major (for example, `pgvector_18` on EL or `postgresql-18-pgvector` on Debian and Ubuntu). The SQL extension name is `vector`.
 
-Version `1.0.0` supports PostgreSQL 15 and newer. Keep the 0.8.x compatibility notes for older installations.
+Version `1.0.0` supports PostgreSQL 15 and newer.
 
 ### Create and Query Vectors
 
@@ -170,6 +170,13 @@ HNSW indexes can be large and expensive to build. Use `maintenance_work_mem` for
 
 Version 0.8.7 additionally fixes an IVFFlat build buffer overflow and averaging an empty set. Install the new library/SQL files and run `ALTER EXTENSION vector UPDATE`. No index-format migration or mandatory index rebuild is documented for 0.8.7.
 
-### Upgrade to 1.0
+### Upgrade to 1.0.0
+
+After installing the 1.0.0 files, upgrade each database running 0.8.7. This step adds `vector_dims(sparsevec)`.
+
+```sql
+ALTER EXTENSION vector UPDATE TO '1.0.0';
+SELECT extversion FROM pg_extension WHERE extname = 'vector';
+```
 
 HNSW enables iterative scans by default. Test distance-filtered nearest-neighbor queries, especially those that combine a distance predicate with `LIMIT`. Use a materialized CTE with the distance filter outside, or set `hnsw.iterative_scan` to `off` where needed. IVFFlat now defaults to the square root of the number of lists for probes when `ivfflat.probes` is unset. Check `effective_io_concurrency` for asynchronous index I/O.

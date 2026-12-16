@@ -2,17 +2,17 @@
 
 Sources:
 
-- [CHANGELOG.md](https://api.pgxn.org/src/pg_pinecone/pg_pinecone-0.14.0/CHANGELOG.md)
-- [README.md](https://api.pgxn.org/src/pg_pinecone/pg_pinecone-0.14.0/README.md)
-- [pg_pinecone.control](https://api.pgxn.org/src/pg_pinecone/pg_pinecone-0.14.0/pg_pinecone/pg_pinecone.control)
-- [Official README](https://github.com/pinecone-io/pg_pinecone/blob/v0.13.0/README.md)
-- [Control file](https://github.com/pinecone-io/pg_pinecone/blob/v0.13.0/pg_pinecone/pg_pinecone.control)
-- [Changelog](https://github.com/pinecone-io/pg_pinecone/blob/v0.13.0/CHANGELOG.md)
-- [Upgrade runbook](https://github.com/pinecone-io/pg_pinecone/blob/v0.13.0/docs/runbook.md)
-- [Hosted embedding tutorial](https://github.com/pinecone-io/pg_pinecone/blob/v0.13.0/docs/tutorial-gemini-document-search.md)
-- [License](https://github.com/pinecone-io/pg_pinecone/blob/v0.13.0/LICENSE)
+- [PGSTY PG18 DEB for Debian 12](https://repo.pigsty.io/apt/pgsql/bookworm/pool/main/p/pg-pinecone/postgresql-18-pg-pinecone_0.15.0-1PGSTY~bookworm_amd64.deb)
+- [PGSTY PG18 RPM for EL9](https://repo.pigsty.io/yum/pgsql/el9.x86_64/pg_pinecone_18-0.15.0-1PGSTY.el9.x86_64.rpm)
+- [README](https://github.com/pinecone-io/pg_pinecone/blob/v0.15.0/README.md)
+- [Control file](https://github.com/pinecone-io/pg_pinecone/blob/v0.15.0/pg_pinecone/pg_pinecone.control)
+- [Cargo manifest](https://github.com/pinecone-io/pg_pinecone/blob/v0.15.0/pg_pinecone/Cargo.toml)
+- [Changelog](https://github.com/pinecone-io/pg_pinecone/blob/v0.15.0/CHANGELOG.md)
+- [SQL reference](https://github.com/pinecone-io/pg_pinecone/blob/v0.15.0/docs/reference.md)
+- [Upgrade runbook](https://github.com/pinecone-io/pg_pinecone/blob/v0.15.0/docs/runbook.md)
+- [Hosted embedding tutorial](https://github.com/pinecone-io/pg_pinecone/blob/v0.15.0/docs/tutorial-gemini-document-search.md)
 
-`pg_pinecone` 0.14.0 brings Pinecone-compatible vector and full-text search engines into PostgreSQL. It requires `vector` and superuser installation, supports PostgreSQL 17 and 18, and offers local `pgvector` and `native` engines plus a `remote` Pinecone engine.
+`pg_pinecone` 0.15.0 supports vector, full-text and hybrid search. The default `native` engine builds and searches indexes inside PostgreSQL without an API key. You can also use the local `pgvector` engine or sync an index to Pinecone with the `remote` engine. Install as a superuser and enable `vector` first to register the vector operator classes.
 
 ### Create a Native Index
 
@@ -25,17 +25,17 @@ SELECT pinecone.create_index('items', 'embedding');
 SELECT id FROM items ORDER BY embedding <=> '[1,2,4]' LIMIT 2;
 ```
 
-The native engine remains the local default and runs without network access; `pgvector` keeps an existing HNSW or IVFFlat path. The remote engine synchronizes a table to a Pinecone serverless index while PostgreSQL retains the rows. Functions and settings live in schema `pinecone`, including `create_index`, `set_engine`, `topk`, `status` and `pinecone.api_key`.
+`pinecone.create_index` uses cosine distance by default, with `<=>` for ordering. For tenant filtering, set `filter_column` when creating the index and use equality on that column in the query. Check the plan with `EXPLAIN`. The planner may choose a sequential scan for a small table.
 
 ### Installation and Upgrade
 
-Prebuilt archives, Docker images and pgrx builds are described in the upstream README. The source build uses cargo-pgrx 0.19.2. The 0.12.1-to-0.13.0 SQL upgrade installs the new health-check function.
+Upstream 0.15.0 targets PostgreSQL 17 and 18 with cargo-pgrx 0.19.2. PGSTY uses pgrx 0.20.1 and supplies packages for PostgreSQL 17–19 on EL9/10, Debian 12/13 and Ubuntu 22.04/24.04/26.04 on x86_64 and ARM64. For PostgreSQL 18, install `pg_pinecone_18` on EL or `postgresql-18-pg-pinecone` on Debian and Ubuntu, along with pgvector for the same major.
 
-For an in-place upgrade from 0.10.0 or later, install matching files, restart PostgreSQL to load the new library, then run `ALTER EXTENSION pg_pinecone UPDATE` in each database. Check `pinecone.worker_version()` for matching compiled and installed versions. Native inner-product indexes created before 0.11.0 still need `REINDEX`; updating the extension does not rebuild them. The older `pinegres` extension has no in-place upgrade path.
+For an in-place upgrade from 0.10.0 or later, install the new files, restart PostgreSQL to load the new library, then run `ALTER EXTENSION pg_pinecone UPDATE` in each database. Check `pinecone.worker_version()` for matching compiled and installed versions. Run `REINDEX` separately for native inner-product indexes created before 0.11.0. The older `pinegres` extension has no in-place upgrade path.
 
 ### Preload and Security
 
-Native and `pgvector` engines do not need preload. The remote worker needs `shared_preload_libraries = 'pg_pinecone'` and a restart; preserve existing libraries. Remote mode sends vector and metadata data to Pinecone, so protect `pinecone.api_key`, review network and retention policy, and treat the superuser-only extension as a trusted component. The extension is not relocatable.
+The native and `pgvector` engines work without preload. To run the remote worker, add `pg_pinecone` to `shared_preload_libraries` alongside any existing libraries and restart PostgreSQL. Remote mode sends vectors and metadata to Pinecone. Protect `pinecone.api_key` and review which data may leave the database. The extension is not relocatable.
 
 ### Hosted Document Embedding in 0.12
 
@@ -64,6 +64,6 @@ SELECT * FROM pinecone.doctor(remote => false);
 
 Control-plane and data-plane URLs must use HTTPS, except loopback HTTP. Redirects are no longer followed. A key saved with a non-loopback HTTP URL stops working immediately after the new library is loaded, before SQL upgrade; remote calls fail and the outbox parks. Reconfigure it with `pinecone.set_api_key` using the HTTPS endpoint, then retry the affected table with `pinecone.outbox_retry`.
 
-### Changes in 0.14.0
+### Changes in 0.15.0
 
-Native filtered queries use the exact path at a lower default selectivity threshold. `pinecone.mode_l_threshold` defaults to `0.01`, down from `0.03`. A renamed remote filter column keeps its original remote metadata key without `REINDEX`. The release does not change the catalog or on-disk format.
+Handle errors by their specific SQLSTATE. Many cases that previously returned `XX000` now distinguish invalid arguments, missing objects and other conditions, with corrective advice in `HINT`. Use `\df+ pinecone.*` to see function descriptions and examples. Large native index builds can train on a sample to stay within the memory budget. Set `client_min_messages = debug1` to see timings for each build phase.

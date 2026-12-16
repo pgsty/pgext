@@ -2,6 +2,7 @@
 
 来源：
 
+- [PGSTY 0.3.5 源码包](https://repo.pigsty.io/ext/src/pg_mooncake-0.3.5-source.tar.gz)
 - [PGSTY pg_mooncake](https://github.com/pgsty/pg_mooncake)
 - [pg_duckdb 1.2.3](https://github.com/duckdb/pg_duckdb/blob/v1.2.3/sql/pg_duckdb--1.2.2--1.2.3.sql)
 - [0.3.4 setup and upgrades](https://github.com/pgsty/pg_mooncake/blob/v0.3.4/README.md)
@@ -9,7 +10,7 @@
 - [0.3.4 dependency guard](https://github.com/pgsty/pg_mooncake/blob/v0.3.4/src/sql/bootstrap.sql)
 - [0.3.4 release](https://github.com/pgsty/pg_mooncake/releases/tag/v0.3.4)
 
-`pg_mooncake` 通过逻辑复制，在 Arrow 和 Parquet/Iceberg 存储中维护 PostgreSQL 表的只读列存镜像。PGSTY 本地候选版 0.3.5 支持 PostgreSQL 15–19，要求 `pg_duckdb` 1.2.3 或更高版本，并配套使用扫描器 0.0.6。扫描器需要与平台和内嵌的 DuckDB 版本匹配，参考构建使用 DuckDB 2.0.1。上方的 0.3.4 发布说明对应此前的公开版本。
+`pg_mooncake` 通过逻辑复制，在 Arrow 和 Parquet/Iceberg 存储中维护 PostgreSQL 表的只读列存镜像。PGSTY 在 EL9/10、Debian 和 Ubuntu 上提供的 0.3.5 包支持 PostgreSQL 15–19，要求 `pg_duckdb` 1.2.3 或更高版本，并配套使用扫描器 0.0.6。扫描器需要与平台和内嵌的 DuckDB 版本匹配，参考构建使用 DuckDB 2.0.1。0.3.5 源码包仍标注为候选版，上方 GitHub 发布说明对应 0.3.4。
 
 ### 配置与启用
 
@@ -72,7 +73,7 @@ SELECT extname, extversion FROM pg_extension WHERE extname IN ('pg_mooncake', 'p
 
 ### 0.3.5 的镜像导出
 
-本地候选版允许直接对镜像执行 `COPY TO`。导出数据可以装入列定义匹配的普通可写表。镜像拒绝 `COPY FROM`。灾难恢复时，请先还原源表，再重建镜像。
+0.3.5 支持直接对镜像执行 `COPY TO`，并检查列权限。如果导出需要逐行过滤或可能包含继承子表的行，操作会被拒绝。可将导出数据装入列定义匹配的普通可写表。镜像拒绝 `COPY FROM`。灾难恢复时，请先还原源表，再重建镜像。
 
 ```sql
 COPY trades_analytics (id, symbol, price) TO STDOUT WITH (FORMAT csv, HEADER);

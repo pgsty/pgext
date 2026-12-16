@@ -114,6 +114,15 @@ PgQ requires a ticker daemon (`pgqd`) to run in the background for creating batc
 
 ### Version and Access Boundaries
 
-Upstream `3.5.3` supports PostgreSQL 10–19 and sets `search_path` in `SECURITY DEFINER` functions. For PostgreSQL 15–19, PGDG supplies DEB 3.5.3 and RPM 3.5.2 in the indexes checked on 2026-12-15. Check the distributor’s revision notes before assuming the change is in an older package. Cascaded queues also require the separate `pgq_node` extension for the same PostgreSQL major version. The control file requires superuser installation and is non-relocatable. The API uses the `pgq` schema; review queue-management and consumer privileges for each application role.
+Upstream `3.5.3` supports PostgreSQL 10–19 and sets `search_path` in `SECURITY DEFINER` functions. As of 2026-12-16, PGDG supplies both RPM and DEB packages at 3.5.3 for PostgreSQL 15–19. Check the distributor’s revision notes before assuming the change is in an older package. Cascaded queues also require the separate `pgq_node` extension for the same PostgreSQL major version. The control file requires superuser installation and is non-relocatable. The API uses the `pgq` schema; review queue-management and consumer privileges for each application role.
 
 A consumer advances only after `pgq.finish_batch` succeeds. Make event processing and acknowledgement atomic when possible, and handle repeated delivery when external side effects cannot share the database transaction.
+
+### Upgrade from 3.5.2 to 3.5.3
+
+To upgrade from `3.5.2`, install the `3.5.3` package for your PostgreSQL major version. Then update each database where the extension is installed.
+
+```sql
+ALTER EXTENSION pgq UPDATE TO '3.5.3';
+SELECT extversion FROM pg_extension WHERE extname = 'pgq';
+```

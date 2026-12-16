@@ -2,17 +2,25 @@
 
 Sources:
 
+- [PGSTY 1.8.0 RPM for PG18 on EL9](https://repo.pigsty.io/yum/pgsql/el9.x86_64/age_18-1.8.0-2PGSTY.el9.x86_64.rpm)
+- [PG18 1.8.0 RC0 control](https://github.com/apache/age/blob/PG18/v1.8.0-rc0/age.control)
 - [Apache AGE repository](https://github.com/apache/age)
+- [Apache AGE downloads by PostgreSQL version](https://age.apache.org/download/)
 - [PG17 v1.7.0 branch](https://github.com/apache/age/tree/PG17/v1.7.0-rc0)
-- [PG18 v1.7.0 branch](https://github.com/apache/age/tree/PG18/v1.7.0-rc0)
+- [PG18 1.8.0 RC0 setup](https://github.com/apache/age/blob/PG18/v1.8.0-rc0/README.md)
 - [Azure PostgreSQL 19 extension list](https://learn.microsoft.com/en-us/azure/postgresql/extensions/concepts-extensions-by-engine?pivots=postgresql-19)
 
 Apache AGE brings graph database capabilities to PostgreSQL using the openCypher query language. It enables hybrid querying that combines SQL and Cypher, property indexes on vertices and edges, and the ability to query multiple graphs.
 
-Each session requires loading the extension:
+Install `age` once per database as an administrator. The PGSTY package for PostgreSQL 18 uses the 1.8.0 RC0 source. Install it before granting database-level `CREATE` to other roles. An existing `ag_catalog` schema owned by a different role blocks this installation.
 
 ```sql
 CREATE EXTENSION age;
+```
+
+Load the library and set the search path in each new session. With autocommit disabled, commit graph and label creation before using them from another connection.
+
+```sql
 LOAD 'age';
 SET search_path = ag_catalog, "$user", public;
 ```
@@ -80,6 +88,8 @@ $$) AS c(name agtype, id agtype)
 ON t.graph_id = c.id;
 ```
 
-### Provider Compatibility
+### PostgreSQL Versions and Provider Support
+
+Apache lists AGE releases for PostgreSQL 11–18, with different AGE versions available for different PostgreSQL majors. The combined PGSTY and PGDG package range covers PostgreSQL 15–18.
 
 Azure's PostgreSQL 19 list offers `age` 1.8.1 and requires its library in `shared_preload_libraries`. This establishes Azure-specific PostgreSQL 19 availability, not availability of an upstream or Pigsty package for that major. Use the provider's extension allowlist, preload and restart procedure on Azure. For self-managed PostgreSQL, select the matching upstream branch and package; the session workflow above remains separate.

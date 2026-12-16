@@ -2,6 +2,10 @@
 
 来源：
 
+- [PGSTY 1.4.2 源码包](https://repo.pigsty.io/ext/src/fsm_core-1.4.2.tar.gz)
+- [fsm_core 1.5.0](https://github.com/pgfsm/fsm/releases/tag/fsm_core-v1.5.0)
+- [fsm_core-1.5.0.zip](https://github.com/pgfsm/fsm/releases/download/fsm_core-v1.5.0/fsm_core-1.5.0.zip)
+- [1.5.0 README](https://github.com/pgfsm/fsm/blob/fsm_core-v1.5.0/packages/database-src/README.md)
 - [fsm_core 1.4.2](https://github.com/pgfsm/fsm/releases/tag/fsm_core-v1.4.2)
 - [fsm_core-1.4.2.zip](https://github.com/pgfsm/fsm/releases/download/fsm_core-v1.4.2/fsm_core-1.4.2.zip)
 - [README.md](https://github.com/pgfsm/fsm/blob/fsm_core-v1.4.2/packages/database-src/README.md)
@@ -16,8 +20,21 @@
 - [README.md](https://github.com/pgfsm/fsm/blob/fsm_core-v1.4.0/packages/database-src/README.md)
 - [fsm_core-1.3.1.zip](https://github.com/pgfsm/fsm/releases/download/fsm_core-v1.3.1/fsm_core-1.3.1.zip)
 
+`fsm_core` 1.5.0 在 PostgreSQL 中保存有限状态机定义、实例、转换和事件历史。其 SQL 接口用于加载经过校验的 JSON、按名称和版本创建实例，并通过 `pgmq` 队列提交事件。
 
-`fsm_core` 1.4.2 在 PostgreSQL 中保存有限状态机定义、实例、转换和事件历史。其 SQL 接口用于加载经过校验的 JSON、按名称和版本创建实例，并通过 `pgmq` 队列提交事件。
+### 从 1.4.2 升级到 1.5.0
+
+2026 年 12 月 15 日，PGSTY 为 EL9/10、Debian 和 Ubuntu 上的 PostgreSQL 15–19 提供了 1.4.2 包。升级扩展前，请确认服务器能找到上游 1.5.0 的文件。
+
+```sql
+SELECT version, installed
+FROM pg_available_extension_versions
+WHERE name = 'fsm_core' AND version = '1.5.0';
+```
+
+1.5.0 会把已分配给注销或心跳超时工作进程的待执行任务退回 `pending` 状态。`fsm_core.schedule_next_pending` 会跳过当前无人处理或所有匹配进程都满载的任务，继续调度后续任务。
+
+先用 `SELECT fsm_core.version()` 确认当前版本为 1.4.2。由扩展管理的安装需先部署 1.5.0 文件，再执行 `ALTER EXTENSION fsm_core UPDATE TO '1.5.0'`。独立 SQL 安装请执行发行包中检查起始版本的 `fsm_core--1.4.2--1.5.0.sql`。升级后再次确认版本。
 
 ### 安装与配置
 

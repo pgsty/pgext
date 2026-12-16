@@ -2,16 +2,17 @@
 
 来源：
 
-- [ytpgc/README.md](https://github.com/DBinvent/yt-cluster-lite/blob/a55733bbf75f4f64cd3719511ae58c4ca06d5df9/ytpgc/README.md)
-- [yt-core/README.md](https://github.com/DBinvent/yt-cluster-lite/blob/a55733bbf75f4f64cd3719511ae58c4ca06d5df9/yt-core/README.md)
-- [ytpgc/yt_cluster.control.in](https://github.com/DBinvent/yt-cluster-lite/blob/a55733bbf75f4f64cd3719511ae58c4ca06d5df9/ytpgc/yt_cluster.control.in)
-- [ytpgc/yt_cluster--1.21.sql](https://github.com/DBinvent/yt-cluster-lite/blob/a55733bbf75f4f64cd3719511ae58c4ca06d5df9/ytpgc/yt_cluster--1.21.sql)
-- [ytpgc/Makefile](https://github.com/DBinvent/yt-cluster-lite/blob/a55733bbf75f4f64cd3719511ae58c4ca06d5df9/ytpgc/Makefile)
-- [ytpgc/pg-versions.txt](https://github.com/DBinvent/yt-cluster-lite/blob/a55733bbf75f4f64cd3719511ae58c4ca06d5df9/ytpgc/pg-versions.txt)
-- [ytpgc/src/yt_cluster.c](https://github.com/DBinvent/yt-cluster-lite/blob/a55733bbf75f4f64cd3719511ae58c4ca06d5df9/ytpgc/src/yt_cluster.c)
-- [LICENSE](https://github.com/DBinvent/yt-cluster-lite/blob/a55733bbf75f4f64cd3719511ae58c4ca06d5df9/LICENSE)
+- [VERSION](https://github.com/DBinvent/yt-cluster-lite/blob/v1.21.13/VERSION)
+- [ytpgc/README.md](https://github.com/DBinvent/yt-cluster-lite/blob/v1.21.13/ytpgc/README.md)
+- [yt-core/README.md](https://github.com/DBinvent/yt-cluster-lite/blob/v1.21.13/yt-core/README.md)
+- [ytpgc/yt_cluster.control.in](https://github.com/DBinvent/yt-cluster-lite/blob/v1.21.13/ytpgc/yt_cluster.control.in)
+- [ytpgc/yt_cluster--1.21.sql](https://github.com/DBinvent/yt-cluster-lite/blob/v1.21.13/ytpgc/yt_cluster--1.21.sql)
+- [ytpgc/Makefile](https://github.com/DBinvent/yt-cluster-lite/blob/v1.21.13/ytpgc/Makefile)
+- [ytpgc/pg-versions.txt](https://github.com/DBinvent/yt-cluster-lite/blob/v1.21.13/ytpgc/pg-versions.txt)
+- [ytpgc/src/yt_cluster.c](https://github.com/DBinvent/yt-cluster-lite/blob/v1.21.13/ytpgc/src/yt_cluster.c)
+- [LICENSE](https://github.com/DBinvent/yt-cluster-lite/blob/v1.21.13/LICENSE)
 
-`yt_cluster` 是 YT Cluster lite 中的 C 扩展。其 SQL/control 版本为 1.21，发行包补丁版本另行管理。它通过 Unix 套接字向配套 YT 节点发送选定表的行变更，并协调事务结束。上游提供 PostgreSQL 14–19 构建目标；实际同步还需要可用的节点与集群配置。
+`yt_cluster` 是 YT Cluster lite 中的 C 扩展。发行版 1.21.13 的 SQL 扩展版本仍为 1.21。它通过 Unix 套接字向配套 YT 节点发送选定表的行变更，并协调事务结束。上游提供 PostgreSQL 14–19 构建目标；实际同步还需要可用的节点与集群配置。
 
 ### 启用并选择表
 
@@ -41,5 +42,7 @@ SELECT yt_setup('public.sync_demo');
 客户端两阶段事务要求节点保留相应的集群事务。如果该事务已经丢失，请求的预备事务提交可能转为回滚；节点不可达时会拒绝结束事务。应用必须明确处理文档列出的事务错误。仅安装 SQL 扩展并不代表集群可用或认证已配置。
 
 ### 维护
+
+使用可选的 LLM 功能时，请把 `serve_llm` 和 `llm_host` 放在配置模块 `l`（小写 L）中。节点会拒绝旧模块 `C` 中的这些配置项。1.21.13 安装脚本将 `yt_llm_query` 的执行权限授予集群级 `NOLOGIN` 角色 `yt_llm_mcp`。允许用户提交指定 MCP 地址的草稿前，请检查该角色的成员。
 
 该扩展不可迁移模式。恢复和故障切换环境需要可用的共享库与配套节点。现有安装应采用上游 `ytctl --batch` 升级流程，由其协调重启、SQL 更新及配置键迁移。单独执行 `ALTER EXTENSION yt_cluster UPDATE` 可能只发出警告，保留旧表结构或不兼容对象；恢复写入前应检查这些警告和同步状态。

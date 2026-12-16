@@ -2,6 +2,7 @@
 
 来源：
 
+- [PGSTY 4.1.1-2 RPM（PG18，EL9）](https://repo.pigsty.io/yum/pgsql/el9.x86_64/pgroonga_18-4.1.1-2PGSTY.el9.x86_64.rpm)
 - [PGroonga 4.1.1 发布说明](https://github.com/pgroonga/pgroonga/releases/tag/4.1.1)
 - [扩展控制文件](https://github.com/pgroonga/pgroonga/blob/4.1.1/pgroonga.control)
 - [SQL 运算符与函数](https://github.com/pgroonga/pgroonga/blob/4.1.1/data/pgroonga.sql)
@@ -44,7 +45,7 @@ PGroonga 除表数据外还管理派生索引文件，应据此规划磁盘容�
 
 ### Groonga 与 PostGIS Raster
 
-在 EL9 和 EL10 上，PGSTY 的 4.1.1-2 RPM 要求 Groonga 16.1.9 或更高版本。本地候选包使用 Arrow 和 Arrow Compute 26.0.1。Ubuntu Noble 的运行库也使用 Arrow 26，Debian 12 则使用 Groonga 16.0.5 和 Arrow 24。在同一后端使用 PGroonga 与 PostGIS Raster 时，应核对 Groonga 和 GDAL 实际加载的依赖。较早的 EL 8/9 组合曾因 Arrow 库不匹配在后端退出时崩溃。验证本机组合时，除了测试查询，还应检查会话能否正常退出。
+在 EL9 和 EL10 上，PGSTY 的 4.1.1-2 RPM 要求 Groonga 16.1.9 或更高版本。Groonga 16.1.9 运行库使用 Arrow 和 Arrow Compute 26.0.1。Ubuntu Noble 的运行库也使用 Arrow 26，Debian 12 则使用 Groonga 16.0.5 和 Arrow 24。在同一后端使用 PGroonga 与 PostGIS Raster 时，应核对 Groonga 和 GDAL 实际加载的依赖。较早的 EL 8/9 组合曾因 Arrow 库不匹配在后端退出时崩溃。验证本机组合时，除了测试查询，还应检查会话能否正常退出。
 
 MeCab 分词还需要匹配的 Groonga 分词插件和词典。仅安装 PostgreSQL 扩展并不会提供全部可选分词器；在建立指定分词器的索引前，应确认它可用。
 

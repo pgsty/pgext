@@ -114,6 +114,15 @@ PgQ 需要在后台运行心跳守护进程（`pgqd`），用于创建批次边�
 
 ### 版本与访问边界
 
-上游 `3.5.3` 支持 PostgreSQL 10–19，为 `SECURITY DEFINER` 函数设置了 `search_path`。截至 2026-12-15，PGDG 对 PostgreSQL 15–19 提供的 DEB 为 3.5.3，RPM 为 3.5.2。使用旧版包时，请查阅发行方修订说明，确认是否已回移这项修复。使用级联队列时，还需安装同一 PostgreSQL 主版本的独立扩展 `pgq_node`。控制文件要求由超级用户安装，且不允许迁移模式。API 使用 `pgq` 模式；应逐一检查应用角色的队列管理与消费权限。
+上游 `3.5.3` 支持 PostgreSQL 10–19，为 `SECURITY DEFINER` 函数设置了 `search_path`。截至 2026-12-16，PGDG 为 PostgreSQL 15–19 提供的 RPM 和 DEB 均为 3.5.3。使用旧版包时，请查阅发行方修订说明，确认是否已回移这项修复。使用级联队列时，还需安装同一 PostgreSQL 主版本的独立扩展 `pgq_node`。控制文件要求由超级用户安装，且不允许迁移模式。API 使用 `pgq` 模式；应逐一检查应用角色的队列管理与消费权限。
 
 只有 `pgq.finish_batch` 成功后，消费者位置才会前进。尽可能让事件处理与确认在同一事务内完成；外部副作用无法加入数据库事务时，应处理重复投递。
+
+### 从 3.5.2 升级到 3.5.3
+
+从 `3.5.2` 升级时，请先安装对应 PostgreSQL 主版本的 `3.5.3` 软件包，再逐库更新已安装的扩展。
+
+```sql
+ALTER EXTENSION pgq UPDATE TO '3.5.3';
+SELECT extversion FROM pg_extension WHERE extname = 'pgq';
+```

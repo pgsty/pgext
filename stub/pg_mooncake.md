@@ -2,6 +2,7 @@
 
 Sources:
 
+- [PGSTY 0.3.5 source archive](https://repo.pigsty.io/ext/src/pg_mooncake-0.3.5-source.tar.gz)
 - [PGSTY pg_mooncake](https://github.com/pgsty/pg_mooncake)
 - [pg_duckdb 1.2.3](https://github.com/duckdb/pg_duckdb/blob/v1.2.3/sql/pg_duckdb--1.2.2--1.2.3.sql)
 - [0.3.4 setup and upgrades](https://github.com/pgsty/pg_mooncake/blob/v0.3.4/README.md)
@@ -9,7 +10,7 @@ Sources:
 - [0.3.4 dependency guard](https://github.com/pgsty/pg_mooncake/blob/v0.3.4/src/sql/bootstrap.sql)
 - [0.3.4 release](https://github.com/pgsty/pg_mooncake/releases/tag/v0.3.4)
 
-`pg_mooncake` maintains read-only columnstore mirrors of PostgreSQL tables through logical replication into Arrow and Parquet/Iceberg storage. The local PGSTY 0.3.5 candidate supports PostgreSQL 15–19 and requires `pg_duckdb` 1.2.3 or later with scanner 0.0.6. Match the scanner to the platform and embedded DuckDB version. The reference build uses DuckDB 2.0.1. The linked 0.3.4 release describes the previous public version.
+`pg_mooncake` maintains read-only columnstore mirrors of PostgreSQL tables through logical replication into Arrow and Parquet/Iceberg storage. The PGSTY 0.3.5 package for EL9/10, Debian and Ubuntu supports PostgreSQL 15–19 and requires `pg_duckdb` 1.2.3 or later with scanner 0.0.6. Match the scanner to the platform and embedded DuckDB version. The reference build uses DuckDB 2.0.1. The 0.3.5 source archive labels the build a release candidate. The linked GitHub release covers 0.3.4.
 
 ### Configure and Enable
 
@@ -72,7 +73,7 @@ Before renaming or dropping a database with mirrors, drop its mirrors, commit an
 
 ### Exporting rows in 0.3.5
 
-The local candidate supports direct `COPY TO` from a mirror. Restore exported rows into a writable table with compatible columns. Mirrors reject `COPY FROM`. For disaster recovery, restore the sources and recreate the mirrors.
+Version 0.3.5 supports direct `COPY TO` from a mirror and checks column privileges. It rejects exports that require row-level filtering or could include rows from inheritance children. Load the exported data into a writable table with compatible columns. Mirrors reject `COPY FROM`. For disaster recovery, restore the sources and recreate the mirrors.
 
 ```sql
 COPY trades_analytics (id, symbol, price) TO STDOUT WITH (FORMAT csv, HEADER);

@@ -58,4 +58,9 @@ SELECT * FROM external_orders;
 
 ### 升级
 
-安装匹配的共享库，遵循预加载重启要求，再逐库更新扩展。1.2.3 将类型 `duckdb.json` 重命名为 `duckdb.any_json`，应检查依赖 SQL。如果已存在名为 `duckdb` 的外部服务器，升级会被阻止，必须先解决名称冲突再执行 SQL 更新。上游发布与软件包可用性应分别确认。
+从 1.2.2 升级前，检查是否已有名为 `duckdb` 的外部服务器。如有重名，请在执行 SQL 升级前解决冲突。1.2.3 将类型 `duckdb.json` 改名为 `duckdb.any_json`，请检查引用旧类型名的 SQL。安装匹配的共享库并重启 PostgreSQL，然后在每个使用该扩展的数据库中执行以下语句。
+
+```sql
+ALTER EXTENSION pg_duckdb UPDATE TO '1.2.3';
+SELECT extversion FROM pg_extension WHERE extname = 'pg_duckdb';
+```

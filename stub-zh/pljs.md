@@ -2,6 +2,8 @@
 
 来源：
 
+- [PGSTY 1.0.7 RPM（PG18，EL9）](https://repo.pigsty.io/yum/pgsql/el9.x86_64/pljs_18-1.0.7-1PGSTY.el9.x86_64.rpm)
+- [PGDG DEB 软件包](https://apt.postgresql.org/pub/repos/apt/pool/main/p/pljs/)
 - [README.md](https://api.pgxn.org/src/pljs/pljs-1.0.7/README.md)
 - [pljs.control](https://api.pgxn.org/src/pljs/pljs-1.0.7/pljs.control)
 - [pljs.sql](https://api.pgxn.org/src/pljs/pljs-1.0.7/pljs.sql)
@@ -71,4 +73,15 @@ SELECT js_lookup(41);
 
 ### 1.0.7 版本
 
-1.0.7 修复 1.0.6 发行版的问题，改善大端平台处理，并将 PostgreSQL 14/15 加入测试矩阵。重新测试受影响的类型转换，部署匹配的库和 SQL 文件，替换仍使用旧库的会话。发行包生成新安装 SQL；应检查实际提供的更新路径，不能假定存在任意 ALTER EXTENSION 升级链。
+1.0.7 修复了 1.0.6 的问题，改进了大端平台支持，并将 PostgreSQL 14/15 加入测试矩阵。请复测受影响的类型转换，重新连接仍在使用旧库的会话。
+
+PGSTY 和 PGDG 的 1.0.7 软件包提供新安装脚本 `pljs--1.0.7.sql`，未提供从 1.0.6 升级的脚本。计划原地升级前请检查升级路径。若查询结果为空，PostgreSQL 无法在这两个版本间直接升级。请保留现有的 PL/JS 函数及其依赖关系。
+
+```sql
+SELECT p.path
+FROM pg_available_extensions AS a
+CROSS JOIN LATERAL pg_extension_update_paths(a.name) AS p
+WHERE a.name = 'pljs'
+  AND p.source = '1.0.6' AND p.target = '1.0.7'
+  AND p.path IS NOT NULL;
+```

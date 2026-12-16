@@ -2,6 +2,10 @@
 
 Sources:
 
+- [PGSTY 1.4.2 source archive](https://repo.pigsty.io/ext/src/fsm_core-1.4.2.tar.gz)
+- [fsm_core 1.5.0](https://github.com/pgfsm/fsm/releases/tag/fsm_core-v1.5.0)
+- [fsm_core-1.5.0.zip](https://github.com/pgfsm/fsm/releases/download/fsm_core-v1.5.0/fsm_core-1.5.0.zip)
+- [1.5.0 README](https://github.com/pgfsm/fsm/blob/fsm_core-v1.5.0/packages/database-src/README.md)
 - [fsm_core 1.4.2](https://github.com/pgfsm/fsm/releases/tag/fsm_core-v1.4.2)
 - [fsm_core-1.4.2.zip](https://github.com/pgfsm/fsm/releases/download/fsm_core-v1.4.2/fsm_core-1.4.2.zip)
 - [README.md](https://github.com/pgfsm/fsm/blob/fsm_core-v1.4.2/packages/database-src/README.md)
@@ -16,8 +20,21 @@ Sources:
 - [README.md](https://github.com/pgfsm/fsm/blob/fsm_core-v1.4.0/packages/database-src/README.md)
 - [fsm_core-1.3.1.zip](https://github.com/pgfsm/fsm/releases/download/fsm_core-v1.3.1/fsm_core-1.3.1.zip)
 
+`fsm_core` 1.5.0 stores finite-state-machine definitions, instances, transitions and event history in PostgreSQL. Its SQL interface loads validated JSON, creates instances by name and version, and submits events through `pgmq` queues.
 
-`fsm_core` 1.4.2 stores finite-state-machine definitions, instances, transitions and event history in PostgreSQL. Its SQL interface loads validated JSON, creates instances by name and version, and submits events through `pgmq` queues.
+### Upgrade from 1.4.2 to 1.5.0
+
+The December 15, 2026 PGSTY packages ship 1.4.2 for PostgreSQL 15–19 on EL9/10, Debian and Ubuntu. Check that the server lists the upstream 1.5.0 files before attempting an extension upgrade.
+
+```sql
+SELECT version, installed
+FROM pg_available_extension_versions
+WHERE name = 'fsm_core' AND version = '1.5.0';
+```
+
+Version 1.5.0 returns scheduled work to `pending` when a worker deregisters or its heartbeat expires. If no matching worker has capacity for an entry, `fsm_core.schedule_next_pending` skips it and continues scheduling other work.
+
+Check for 1.4.2 with `SELECT fsm_core.version()`. For an extension-managed installation, install the 1.5.0 files before running `ALTER EXTENSION fsm_core UPDATE TO '1.5.0'`. For standalone SQL, apply the release archive’s `fsm_core--1.4.2--1.5.0.sql`, which checks the starting version. Verify the version again after upgrading.
 
 ### Install and Configure
 

@@ -2,12 +2,15 @@
 
 来源：
 
+- [PGSTY 4.1.1-2 RPM（PG18，EL9）](https://repo.pigsty.io/yum/pgsql/el9.x86_64/pgroonga_18-4.1.1-2PGSTY.el9.x86_64.rpm)
 - [4.1.1 控制文件](https://github.com/pgroonga/pgroonga/blob/4.1.1/pgroonga_database.control)
 - [恢复函数 SQL](https://github.com/pgroonga/pgroonga/blob/4.1.1/data/pgroonga_database.sql)
 - [文件清理与所有者检查](https://github.com/pgroonga/pgroonga/blob/4.1.1/src/pgroonga-database.c)
 - [官方恢复步骤](https://pgroonga.github.io/reference/functions/pgroonga-database-remove.html)
 
 `pgroonga_database` 4.1.1 是用于恢复损坏的 PGroonga 内部数据库的辅助扩展。它只提供一个 SQL 函数，用来删除数据库目录及适用表空间目录中的 PGroonga 文件，不提供搜索访问方法。
+
+该辅助扩展随 `pgroonga` 一同打包。在 EL9 和 EL10 上，4.1.1-2 版 RPM 要求 Groonga 16.1.9 及以上版本。SQL 版本仍为 4.1.1，正常更新软件包无需执行恢复操作。
 
 ### 恢复流程
 

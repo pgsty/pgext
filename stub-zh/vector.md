@@ -11,9 +11,9 @@
 - [pgvector v0.8.7 CHANGELOG](https://github.com/pgvector/pgvector/blob/f37c13f68b57d2c3472b2214fbcff699d6d34876/CHANGELOG.md)
 - [从 v0.8.5 到 v0.8.7 的变更](https://github.com/pgvector/pgvector/compare/v0.8.5...v0.8.7)
 
-`pgvector` 在 PostgreSQL 内提供向量相似性搜索。扩展名为 `vector`，Pigsty 将其打包为 `pgvector`。它支持精确搜索、使用 HNSW 与 IVFFlat 索引的近似最近邻搜索，以及用于稠密、半精度、二进制和稀疏嵌入的多种向量表示。
+`pgvector` 支持稠密、半精度、二进制和稀疏向量的精确与近似相似性检索。安装与服务器主版本匹配的 PGDG 包。例如，PostgreSQL 18 在 EL 上使用 `pgvector_18`，在 Debian 和 Ubuntu 上使用 `postgresql-18-pgvector`。SQL 扩展名为 `vector`。
 
-版本 `1.0.0` 支持 PostgreSQL 15 及更新版本。较旧的安装仍可参考 0.8.x 兼容说明。
+版本 `1.0.0` 支持 PostgreSQL 15 及更新版本。
 
 ### 创建与查询向量
 
@@ -170,6 +170,13 @@ HNSW 索引可能很大，构建成本也可能很高。构建时使用 `mainten
 
 0.8.7 进一步修复 IVFFlat 构建缓冲区溢出及空集合求平均问题。安装新的库与 SQL 文件后执行 `ALTER EXTENSION vector UPDATE`。0.8.7 未声明索引格式迁移或强制重建索引要求。
 
-### 升级至 1.0
+### 升级到 1.0.0
+
+部署 1.0.0 文件后，在每个使用 0.8.7 的数据库中执行升级。此步骤会添加 `vector_dims(sparsevec)`。
+
+```sql
+ALTER EXTENSION vector UPDATE TO '1.0.0';
+SELECT extversion FROM pg_extension WHERE extname = 'vector';
+```
 
 HNSW 默认启用迭代扫描。测试带距离过滤的近邻查询，尤其是同时使用距离条件和 `LIMIT` 的查询。可将距离条件放到物化 CTE 外，或按需将 `hnsw.iterative_scan` 设置为 `off`。如果未设置 `ivfflat.probes`，IVFFlat 的默认探测数改为列表数的平方根。使用异步索引 I/O 时检查 `effective_io_concurrency`。

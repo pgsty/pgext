@@ -27,4 +27,13 @@ FROM pgq_node.get_node_info('orders');
 
 控制文件将安装模式固定为 `pg_catalog`，节点表和函数位于 `pgq_node` 模式。核心与节点扩展独立发布。节点包依赖 `pgq`，对核心发行版本号没有限制。
 
-3.5.1 为 `SECURITY DEFINER` 函数设置了 `search_path`。截至 2026-12-15，PostgreSQL 15–19 的 PGSTY RPM 为 3.5.1，PGDG DEB 为 3.5。请分别核对两个扩展的安装版本与发行方修订说明，确认是否包含修复。
+3.5.1 为 `SECURITY DEFINER` 函数设置了 `search_path`。截至 2026-12-16，PGSTY 在 EL9 和 EL10 上为 PostgreSQL 15–19 提供 3.5.1 版 RPM。EL8 上的 PostgreSQL 15–18 RPM 和 PGDG 的 PostgreSQL 15–19 DEB 仍为 3.5。请分别核对两个扩展的安装版本与发行方修订说明，确认是否包含修复。
+
+### 从 3.5 升级到 3.5.1
+
+从 `3.5` 升级时，请先安装对应 PostgreSQL 主版本的 `3.5.1` 软件包，再逐库更新已安装的扩展。仍提供 3.5 的系统请跳过此步骤。更新 `pgq` 时，`pgq_node` 会保留原版本。
+
+```sql
+ALTER EXTENSION pgq_node UPDATE TO '3.5.1';
+SELECT extversion FROM pg_extension WHERE extname = 'pgq_node';
+```

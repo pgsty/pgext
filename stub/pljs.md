@@ -2,6 +2,8 @@
 
 Sources:
 
+- [PGSTY 1.0.7 RPM for PG18 on EL9](https://repo.pigsty.io/yum/pgsql/el9.x86_64/pljs_18-1.0.7-1PGSTY.el9.x86_64.rpm)
+- [PGDG DEB packages](https://apt.postgresql.org/pub/repos/apt/pool/main/p/pljs/)
 - [README.md](https://api.pgxn.org/src/pljs/pljs-1.0.7/README.md)
 - [pljs.control](https://api.pgxn.org/src/pljs/pljs-1.0.7/pljs.control)
 - [pljs.sql](https://api.pgxn.org/src/pljs/pljs-1.0.7/pljs.sql)
@@ -71,4 +73,15 @@ Test affected functions and stored data conversions before replacing an older in
 
 ### Version 1.0.7
 
-Version 1.0.7 repairs issues in the 1.0.6 release, improves big-endian handling and adds PostgreSQL 14/15 to the test matrix. Retest affected conversions, deploy matching library/SQL files and replace sessions still using the old library. The distribution generates fresh installation SQL; inspect the installed update paths rather than assuming an arbitrary ALTER EXTENSION chain exists.
+Version 1.0.7 fixes issues in 1.0.6, improves big-endian handling and adds PostgreSQL 14/15 to the test matrix. Retest affected conversions and replace sessions that still use the old library.
+
+The PGSTY and PGDG 1.0.7 packages include `pljs--1.0.7.sql` for new installations. They omit the upgrade script from 1.0.6. Check for an update path before planning an in-place upgrade. An empty result means PostgreSQL has no path between these versions. Preserve existing PL/JS functions and their dependencies.
+
+```sql
+SELECT p.path
+FROM pg_available_extensions AS a
+CROSS JOIN LATERAL pg_extension_update_paths(a.name) AS p
+WHERE a.name = 'pljs'
+  AND p.source = '1.0.6' AND p.target = '1.0.7'
+  AND p.path IS NOT NULL;
+```

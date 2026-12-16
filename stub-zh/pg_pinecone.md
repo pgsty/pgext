@@ -2,17 +2,17 @@
 
 来源：
 
-- [CHANGELOG.md](https://api.pgxn.org/src/pg_pinecone/pg_pinecone-0.14.0/CHANGELOG.md)
-- [README.md](https://api.pgxn.org/src/pg_pinecone/pg_pinecone-0.14.0/README.md)
-- [pg_pinecone.control](https://api.pgxn.org/src/pg_pinecone/pg_pinecone-0.14.0/pg_pinecone/pg_pinecone.control)
-- [Official README](https://github.com/pinecone-io/pg_pinecone/blob/v0.13.0/README.md)
-- [Control file](https://github.com/pinecone-io/pg_pinecone/blob/v0.13.0/pg_pinecone/pg_pinecone.control)
-- [Changelog](https://github.com/pinecone-io/pg_pinecone/blob/v0.13.0/CHANGELOG.md)
-- [Upgrade runbook](https://github.com/pinecone-io/pg_pinecone/blob/v0.13.0/docs/runbook.md)
-- [Hosted embedding tutorial](https://github.com/pinecone-io/pg_pinecone/blob/v0.13.0/docs/tutorial-gemini-document-search.md)
-- [License](https://github.com/pinecone-io/pg_pinecone/blob/v0.13.0/LICENSE)
+- [PGSTY PG18 DEB（Debian 12）](https://repo.pigsty.io/apt/pgsql/bookworm/pool/main/p/pg-pinecone/postgresql-18-pg-pinecone_0.15.0-1PGSTY~bookworm_amd64.deb)
+- [PGSTY PG18 RPM（EL9）](https://repo.pigsty.io/yum/pgsql/el9.x86_64/pg_pinecone_18-0.15.0-1PGSTY.el9.x86_64.rpm)
+- [使用说明](https://github.com/pinecone-io/pg_pinecone/blob/v0.15.0/README.md)
+- [扩展控制文件](https://github.com/pinecone-io/pg_pinecone/blob/v0.15.0/pg_pinecone/pg_pinecone.control)
+- [构建配置](https://github.com/pinecone-io/pg_pinecone/blob/v0.15.0/pg_pinecone/Cargo.toml)
+- [版本变更](https://github.com/pinecone-io/pg_pinecone/blob/v0.15.0/CHANGELOG.md)
+- [SQL 参考](https://github.com/pinecone-io/pg_pinecone/blob/v0.15.0/docs/reference.md)
+- [升级指南](https://github.com/pinecone-io/pg_pinecone/blob/v0.15.0/docs/runbook.md)
+- [托管嵌入教程](https://github.com/pinecone-io/pg_pinecone/blob/v0.15.0/docs/tutorial-gemini-document-search.md)
 
-`pg_pinecone` 0.14.0 将 Pinecone 兼容的向量和全文搜索引擎带入 PostgreSQL。它依赖 `vector`，需要超级用户安装，支持 PostgreSQL 17 和 18，并提供本地 `pgvector`、`native` 以及 `remote` 远程 Pinecone 引擎。
+`pg_pinecone` 0.15.0 支持向量、全文和混合检索。默认的 `native` 引擎在 PostgreSQL 内建索引和查询，无需 API 密钥。也可以选用本地 `pgvector` 引擎，或把索引同步到 Pinecone 的 `remote` 引擎。请以超级用户身份安装扩展，先启用 `vector` 以注册向量运算符类。
 
 ### 创建 Native 索引
 
@@ -25,17 +25,17 @@ SELECT pinecone.create_index('items', 'embedding');
 SELECT id FROM items ORDER BY embedding <=> '[1,2,4]' LIMIT 2;
 ```
 
-本地默认引擎仍为 native，不访问网络；`pgvector` 引擎保留已有 HNSW 或 IVFFlat 路径。remote 引擎将表同步到 Pinecone serverless 索引，同时由 PostgreSQL 保留行数据。函数和设置位于 `pinecone` 模式，包括 `create_index`、`set_engine`、`topk`、`status` 和 `pinecone.api_key`。
+`pinecone.create_index` 默认采用余弦距离，对应排序运算符 `<=>`。若要在搜索时按租户过滤，可在建索引时指定 `filter_column`，并在查询中对该列使用等值条件。用 `EXPLAIN` 检查执行计划。对于小表，优化器可能选择顺序扫描。
 
 ### 安装与升级
 
-上游 README 说明预构建归档、Docker 镜像和 pgrx 构建方式，源码构建使用 cargo-pgrx 0.19.2。0.12.1 到 0.13.0 的 SQL 升级安装新的健康检查函数。
+上游 0.15.0 支持 PostgreSQL 17、18，使用 cargo-pgrx 0.19.2。PGSTY 使用 pgrx 0.20.1，为 EL9/10、Debian 12/13 和 Ubuntu 22.04/24.04/26.04 的 x86_64 和 ARM64 提供 PostgreSQL 17–19 软件包。以 PostgreSQL 18 为例，EL 安装 `pg_pinecone_18`，Debian 和 Ubuntu 安装 `postgresql-18-pg-pinecone`，同时安装对应主版本的 pgvector。
 
-从 0.10.0 或更高版本原地升级时，先安装匹配的文件，重启 PostgreSQL 以加载新库，再在每个数据库运行 `ALTER EXTENSION pg_pinecone UPDATE`。用 `pinecone.worker_version()` 检查编译版本与已安装版本一致。0.11.0 之前创建的 native 内积索引仍需 `REINDEX`；更新扩展不会重建这些索引。旧的 `pinegres` 扩展不支持原地升级。
+从 0.10.0 或更高版本原地升级时，先安装新版本文件，重启 PostgreSQL 以加载新库，再在每个数据库运行 `ALTER EXTENSION pg_pinecone UPDATE`。用 `pinecone.worker_version()` 检查编译版本与已安装版本是否一致。对 0.11.0 之前创建的原生内积索引，还需单独执行 `REINDEX`。旧的 `pinegres` 扩展不支持原地升级。
 
 ### 预加载与安全
 
-native 与 `pgvector` 不需要预加载。remote worker 需要 `shared_preload_libraries = 'pg_pinecone'` 并重启，应保留已有库。remote 模式会向 Pinecone 发送向量和元数据，应保护 `pinecone.api_key`，评估网络与保留策略，并将仅超级用户可安装的扩展视为可信组件。扩展不可迁移。
+原生引擎和 `pgvector` 引擎无需预加载。要运行远程同步后台进程，请在 `shared_preload_libraries` 中保留已有库，追加 `pg_pinecone` 并重启 PostgreSQL。远程模式会向 Pinecone 发送向量和元数据，请妥善保管 `pinecone.api_key` 并确认哪些数据允许外发。扩展安装后不能更改所属模式。
 
 ### 0.12 的托管文档嵌入
 
@@ -64,6 +64,6 @@ SELECT * FROM pinecone.doctor(remote => false);
 
 控制平面与数据平面 URL 必须使用 HTTPS，仅回环地址允许 HTTP，且客户端不再跟随重定向。采用非回环 HTTP URL 保存的密钥在加载新库后立即失效，不必等到 SQL 升级；远程调用失败，outbox 暂停。应通过 `pinecone.set_api_key` 改用 HTTPS 端点，再用 `pinecone.outbox_retry` 重试受影响的表。
 
-### 0.14.0 的变化
+### 0.15.0 的变化
 
-原生过滤查询改用较低的精确扫描默认选择率阈值。`pinecone.mode_l_threshold` 从 `0.03` 降为 `0.01`。远程过滤列重命名后继续使用原有的远程元数据键，无需 `REINDEX`。这一版本未更改目录或磁盘格式。
+应用程序应根据具体的 SQLSTATE 处理错误。许多错误原先统一返回 `XX000`，现在会区分参数错误、对象不存在等情况，修复建议放在 `HINT` 中。可以用 `\df+ pinecone.*` 查看函数说明和示例。对大型表建原生索引时，扩展会根据内存预算抽样训练，设置 `client_min_messages = debug1` 可查看各阶段的耗时。

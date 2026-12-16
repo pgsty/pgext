@@ -58,4 +58,9 @@ A transaction must not write both PostgreSQL and DuckDB tables or mix DDL for bo
 
 ### Upgrade
 
-Install matching libraries, follow preload restart requirements, then update the extension in each database. Version 1.2.3 renames the type `duckdb.json` to `duckdb.any_json`; review dependent SQL. An existing foreign server named `duckdb` blocks the upgrade: resolve that name conflict before running the SQL update. Package availability and upstream release availability are separate.
+Before upgrading from 1.2.2, check for a foreign server named `duckdb`. Resolve any name conflict before the SQL update. Version 1.2.3 renames `duckdb.json` to `duckdb.any_json`, so review SQL that refers to the old type name. Install the matching libraries, restart PostgreSQL to load them, then run the following in each database that uses the extension.
+
+```sql
+ALTER EXTENSION pg_duckdb UPDATE TO '1.2.3';
+SELECT extversion FROM pg_extension WHERE extname = 'pg_duckdb';
+```
