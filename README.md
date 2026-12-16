@@ -23,13 +23,13 @@ and integrations that still use it.
 
 ## The catalog today
 
-Catalog snapshot for **2026-12-16**. [PGEXT 1.11.1 release notes and upgrade instructions](releases/v1.11.1.md).
+Catalog snapshot for **2026-12-16**. [PGEXT 1.11.2 release notes and upgrade instructions](releases/v1.11.2.md).
 
 | Layer | Current scope |
 | --- | --- |
 | Extension directory | **2,956** entries, including packaged, source, and provider-specific extensions |
-| Packaged directory entries | **636** marked `packaged`, including PostgreSQL contrib and retained entries |
-| Package matrix | **465** distinct package families across **37,200** recorded target slots (33,923 available, 0 missing, 3,277 not applicable) |
+| Packaged directory entries | **637** marked `packaged`, including PostgreSQL contrib and retained entries |
+| Package matrix | **466** distinct package families across **37,280** recorded target slots (33,965 available, 0 missing, 3,315 not applicable) |
 | Categories | **16**, covering spatial data, vectors, search, analytics, operations, security, and more |
 | PostgreSQL targets | **15, 16, 17, 18, 19** |
 | Linux targets | **16** OS/architecture combinations: EL 8/9/10, Debian 12/13, Ubuntu 22.04/24.04/26.04; `x86_64` and `aarch64` |
@@ -42,8 +42,8 @@ Stable PGDG 19 APT and YUM (EL9/EL10) repositories are enabled by default.
 
 The broad directory lives in [`pgext.universe`](db/universe.csv); the packaged
 baseline lives in [`pgext.extension`](db/extension.csv). The latter has
-636 records. Of these, 73 are PostgreSQL contrib modules. The remaining
-extensions belong to 465 independent package families. The homepage
+637 records. Of these, 73 are PostgreSQL contrib modules. The remaining
+extensions belong to 466 independent package families. The homepage
 uses Universe's `packaged` flag, while its package and slot totals come from
 the active `pgext.pkg` matrix. A package can provide several extensions;
 matrix slots include missing and unsupported combinations, not just successful
@@ -80,7 +80,7 @@ package, from the [releases](https://github.com/pgsty/pgext/releases), and put
 To build from source, use Go 1.27.5.
 
 ```bash
-git clone --branch v1.11.1 --depth 1 https://github.com/pgsty/pgext.git
+git clone --branch v1.11.2 --depth 1 https://github.com/pgsty/pgext.git
 cd pgext
 make build
 ./pgext --version
@@ -187,7 +187,7 @@ a role that can create the `pgext` schema. Initialization loads the catalog
 shipped with the binary, downloads repository indexes, and builds the package
 matrix. The English and Chinese usage guides ship in the source checkout.
 Run the following commands from the root of the matching checkout (for this
-release, `v1.11.1`), or point `PGEXT_SOURCE_DIR` at that directory.
+release, `v1.11.2`), or point `PGEXT_SOURCE_DIR` at that directory.
 
 ```bash
 createdb data
@@ -217,19 +217,21 @@ of the download. The default of zero keeps the request duration unlimited.
 pgext serve --db 'postgresql://postgres@%2Ftmp:5432/data' --listen :8080
 ```
 
-## Upgrade from v1.11.0
+## Upgrade from v1.11.0 or v1.11.1
 
-The schema and all existing extension IDs are unchanged. To install the
-new catalog and guides, follow the [v1.11.1 refresh steps](releases/v1.11.1.md#refresh-a-standalone-catalog).
+The schema is unchanged. The bundled catalog now lists `pg_pinecone` as
+packaged, changing its Universe ID from `102285` to `1995`. Follow the
+[v1.11.2 refresh steps](releases/v1.11.2.md#refresh-a-standalone-catalog)
+to update both catalogs, the guides and any GitHub cache.
 
 ## Upgrade package ordering from v1.10.0
 
 For a full catalog refresh on v1.9.2 or v1.10.0, apply the
 [three-ID migration](releases/v1.11.0.md#upgrade-the-standalone-catalog)
-before loading Universe. Use the v1.11.1 binary and matching source checkout.
+before loading Universe. Use the v1.11.2 binary and matching source checkout.
 
 To keep your existing catalog and only upgrade package ordering, back up
-the database and verify `PGURL`. Run the **v1.11.1** binary as the schema
+the database and verify `PGURL`. Run the **v1.11.2** binary as the schema
 owner before starting the new web service.
 
 ```bash
@@ -294,7 +296,7 @@ Use `pgext matrix` for package availability and `pgext pkg` for the build
 pipeline. See the [1.8 upgrade notes](https://github.com/pgsty/pgext/blob/v1.8.0/docs/releases/v1.8.0.md) for repository
 migration, the API field changes, and optional cleanup of the legacy SQL view.
 
-`pgext info` queries the 636 packaged entries. The web catalog and
+`pgext info` queries the 637 packaged entries. The web catalog and
 `GET /api/v1/ext/{name}` cover all 2,956 entries, including `pg_ngt`.
 
 ## Development
