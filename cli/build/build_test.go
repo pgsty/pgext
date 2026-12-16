@@ -201,6 +201,32 @@ func TestDebianSupportIsNotLimitedByMakeDefault(t *testing.T) {
 	}
 }
 
+func TestDebianDependencyVersionPlaceholders(t *testing.T) {
+	e := testEngine(t)
+	j := &Job{Package: "pg_pinecone", Recipe: filepath.Join(e.Options.SpecDir, "pg_pinecone", "Makefile"), PG: []int{17, 19}}
+	put(t, filepath.Join(filepath.Dir(j.Recipe), "debian", "control.in"), `Source: pg-pinecone
+Build-Depends: debhelper-compat (= 13), postgresql-server-dev-PGVERSIONS,
+ postgresql-PGVERSIONS-postgis-3 <!nocheck>, postgresql-PGVERSION-foo | libfoo-$v,
+ postgresql-@PG_MAJOR@-bar
+
+Package: postgresql-PGVERSION-pg-pinecone
+`)
+	if err := e.dep(context.Background(), j, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	cmds := e.Exec.(*fakeExecutor).commands
+	if len(cmds) != 3 || cmds[0].Args[1] != "update" {
+		t.Fatalf("want one update and two dependency calls, got %v", cmds)
+	}
+	for i, pg := range []string{"17", "19"} {
+		want := strings.ReplaceAll("debhelper-compat (= 13), postgresql-server-dev-#, "+
+			"postgresql-#-postgis-3 <!nocheck>, postgresql-#-foo | libfoo-#, postgresql-#-bar", "#", pg)
+		if got := cmds[i+1].Args; got[1] != "satisfy" || got[len(got)-1] != want {
+			t.Errorf("PG%s dependencies: %v, want %q", pg, got, want)
+		}
+	}
+}
+
 func TestPipelineStopsOnDependencyFailure(t *testing.T) {
 	e := testEngine(t)
 	put(t, filepath.Join(e.Options.SpecDir, "pgvector", "Makefile"), "PG_VERSIONS := 18\nTARBALL := pgvector-1.0.tar.gz\n")
