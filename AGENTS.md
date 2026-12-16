@@ -39,6 +39,8 @@ Use short, imperative commit subjects (`add hugo hextra theme`) and avoid bundli
 
 Export `PGURL` before running database-dependent commands, ideally using a scoped role. For current local `pgext` metadata and Universe curation work, use the `data` database on the local PostgreSQL socket, for example `PGUSER=postgres psql -h /tmp -p 5432 -d data`; the schema is `pgext`. Do not assume a bare `postgres:///` connection is correct, because it can land in the `postgres` database where the `pgext` schema may not exist. Review tracked CSV diffs in `db/` for unexpected churn, and activate the project virtualenv (`source ~/.venv/bin/activate`) when invoking Python generators.
 
+For packaged extensions, `pgext.extension.id` is authoritative. When adding an existing Universe entry to the packaged catalog, update both source tables directly in one transaction. Match by `name`, set `universe.id` to `extension.id` and `packaged=true`, then verify the corresponding document and GitHub cache IDs and export both CSVs. Do not add migration scripts or loader exceptions for these changes.
+
 ### Catalog Version Format — Mandatory
 
 The user established this non-negotiable rule on 2026-11-05:
@@ -124,7 +126,7 @@ Universe intake, CSV export, stub source validation, `pgext.doc` loading, genera
 
 Use an explicit column list and fill every field from evidence or a deliberate catalog decision:
 
-- Identity: allocate the next stable `id` under a table lock; store the control/`CREATE EXTENSION` name in `name`, the source distribution in `pkg`, the family primary in `lead_ext`, and one valid `pgext.category` value in `category`.
+- Identity: reuse the matching `extension.id` for packaged entries or allocate the next `id` under a table lock for Universe-only entries. Store the control/`CREATE EXTENSION` name in `name`, the source distribution in `pkg`, the family primary in `lead_ext`, and one valid `pgext.category` value in `category`.
 - Status: set `packaged=true` only when the extension belongs to the approved packaged baseline represented by `pgext.extension`; an upstream tarball or binary release alone does not make it packaged here. Set `lifecycle` and `kind` (`standard`, `preload`, `puresql`, or `headless`) from current upstream behavior.
 - For components supplied only through the `polardb-17` kernel package, keep their verified RPM/DEB mappings and bilingual guides in Universe with `packaged=false`.
 - Classification: verify `kernel`, `vendor`, `contrib`, primary implementation `lang`, the primary `license` as described above, and concise stable `tags`. Use `NULL` for unknown facts rather than an attractive guess.

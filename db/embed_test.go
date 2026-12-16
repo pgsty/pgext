@@ -5,6 +5,7 @@ import (
 	"io"
 	"reflect"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -208,11 +209,18 @@ func TestUniverseContainsPackagedExtensionCatalog(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	packaged := csvColumn(t, extension.Content, "name")
-	all := csvColumn(t, universe.Content, "name")
-	for name := range packaged {
-		if !all[name] {
+	packaged := csvColumnByName(t, extension.Content, "id")
+	all := csvColumnByName(t, universe.Content, "id")
+	for name, want := range packaged {
+		if id, ok := all[name]; !ok {
 			t.Errorf("packaged extension %q is missing from universe.csv", name)
+		} else if id != want {
+			t.Errorf("%q has universe.id=%s, want extension.id=%s", name, id, want)
+		}
+	}
+	for name, flag := range csvColumnByName(t, universe.Content, "packaged") {
+		if _, exists := packaged[name]; (flag == "t") != exists {
+			t.Errorf("%q has universe.packaged=%s, present in extension.csv=%t", name, flag, exists)
 		}
 	}
 	if len(all) <= len(packaged) {
@@ -227,9 +235,9 @@ func TestCatalogCSVUsesSinglePrimaryLicense(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for name := range csvColumn(t, file.Content, "license") {
-			if operator.MatchString(name) {
-				t.Errorf("%s.csv contains compound license %q", table, name)
+		for _, license := range csvColumnByName(t, file.Content, "license") {
+			if operator.MatchString(license) {
+				t.Errorf("%s.csv contains compound license %q", table, license)
 			}
 		}
 	}
@@ -244,25 +252,19 @@ func csvHeader(t *testing.T, data []byte) []string {
 	return record
 }
 
-func csvColumn(t *testing.T, data []byte, column string) map[string]bool {
+func csvColumnByName(t *testing.T, data []byte, column string) map[string]string {
 	t.Helper()
 	reader := csv.NewReader(strings.NewReader(string(data)))
 	header, err := reader.Read()
 	if err != nil {
 		t.Fatalf("read CSV header: %v", err)
 	}
-	columnIndex := -1
-	for i, name := range header {
-		if name == column {
-			columnIndex = i
-			break
-		}
-	}
-	if columnIndex < 0 {
-		t.Fatalf("CSV column %q not found", column)
+	nameIndex, columnIndex := slices.Index(header, "name"), slices.Index(header, column)
+	if nameIndex < 0 || columnIndex < 0 {
+		t.Fatalf("CSV requires columns name and %q", column)
 	}
 
-	values := make(map[string]bool)
+	values := make(map[string]string)
 	for {
 		record, err := reader.Read()
 		if err == io.EOF {
@@ -271,7 +273,11 @@ func csvColumn(t *testing.T, data []byte, column string) map[string]bool {
 		if err != nil {
 			t.Fatalf("read CSV record: %v", err)
 		}
-		values[record[columnIndex]] = true
+		name := record[nameIndex]
+		if _, exists := values[name]; exists {
+			t.Fatalf("duplicate CSV name %q", name)
+		}
+		values[name] = record[columnIndex]
 	}
 	return values
 }
