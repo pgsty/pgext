@@ -12,7 +12,7 @@ pgext serve --site-url https://staging.example  # canonical/hreflang/sitemap 使
 
 从 v1.11.3 起，服务按 `--db`、全局 `-d/--database`、环境变量 `PGURL`、`postgres:///pgext` 的顺序选择连接串。
 如果原服务依赖旧的默认库 `data`，请在升级前为服务和维护脚本显式设置 `PGURL=postgres:///data`。
-首次启动前用 `pgext init` 初始化目录和包矩阵。在与二进制版本相同的源码目录内，依次运行
+新建独立目录库时，用 `pgext init` 初始化目录和包矩阵。在与二进制版本相同的源码目录内，依次运行
 `pgext doc load --dry-run` 和 `pgext doc load`，将中英文用法写入同一个数据库。
 启动后可用 `GET /api/v1/ext/pg_ngt/doc?lang=zh` 验证中文正文。
 从 v1.11.2 升级时，表结构与已有扩展的 ID 均不变。新增的 `kyber` 在两张目录表中的 ID 均为 `2845`。
@@ -24,6 +24,18 @@ pgext serve --site-url https://staging.example  # canonical/hreflang/sitemap 使
 
 首页统计来自当前数据库快照；可用 `GET /api/v1/meta` 查看计数，
 `GET /api/v1/bootstrap` 为前端提供同一组数据。
+
+## 生产运行
+
+每个 `pgext serve` 进程提供完整页面、内嵌资源和 API，可独立启停，无需会话亲和。
+服务需要可写的 PostgreSQL 数据库以保存计数。目录和包矩阵由维护端统一更新。
+不需要迁移旧计数时，用 `--visits-file=` 跳过旧计数文件导入。
+
+升级前先摘流，等待请求排空后再发送 SIGTERM。进程退出时会尝试提交剩余计数，异常退出可能损失未提交的增量。
+`POST /api/v1/ext/{name}/visit` 每次调用都会增加计数，请关闭代理对此请求的自动重试。
+
+恢复流量前逐个检查 `GET /healthz`、`/api/v1/meta`、矩阵、双语文档和计数日志。
+快照刷新失败后进程会继续使用旧快照，需单独监控 `snapshot_age_seconds` 和 `visit counter` 警告。
 
 ## 首页数字口径
 
@@ -118,7 +130,7 @@ HTML 外壳 `web/index.html`（Go `html/template`）按 URL 填好 `<head>`（`s
 界面文案词典 `web/js/dict.js` 由浏览器与 Go 共用：ES 模块默认导出一个严格 JSON 对象，Go 在启动时解析（`i18n.go`）。
 修改时保持双引号、无注释、无尾逗号，否则服务启动即报错。
 
-## 查询 API（/api/v1，全 JSON，只读）
+## JSON API 与健康检查
 
 | 端点 | 说明 |
 |---|---|
@@ -132,9 +144,9 @@ HTML 外壳 `web/index.html`（Go `html/template`）按 URL 填好 `<head>`（`s
 | `GET /api/v1/ext/{name}/changelog` | 所属软件包的发布历史（`pgext.changelog`，由 RPM/DEB 发布说明经 `bin/changelog.py` 蒸馏）：`{pkg, ds, old, new, note_en, note_zh}` 按日期降序、包名升序排列；内核条目包括该成员所支持大版本的原生包名；库中无该表时返回空列表 |
 | `GET/POST /api/v1/ext/{name}/visit` | 页面访问计数：POST 自增并返回 `{visits, downloads}`，GET 只读。计数持久化于 `pgext.counter`：内存中累积增量，每分钟以累加式 UPDATE（`visit = visit + Δ`）落库后回读全局值，因此多进程共用一表不冲突；表不存在时退化为内存计数并在每次落盘周期重试。旧 `--visits-file` JSON 文件首次启动时一次性导入并改名 |
 | `GET /api/v1/dim/{key}` | 19 个维度聚合：`category tag package kind lifecycle license lang distribution repo pg os build pgrx capability docs relation vendor kernel activity`（旧 `type` 仍是 `kind` 的兼容别名） |
-| `GET /api/v1/bootstrap` | 交互目录载荷（`other_projects` 区分同名项目，`package_leads` 指定多个主扩展共用包名时的默认展示项，紧凑位置数组 34 列，含 `repo_url/url/license_url/rpm_pkg/deb_pkg`；ETag/304，gzip 后约 200 KiB）。载荷格式版本 `bootFormat` 同时参与 ETag 与前端请求 URL（`?fmt=b36`）：改动列布局时必须同步递增，否则浏览器缓存可能把旧列布局供给新前端 |
-| `POST /api/v1/reload` | 带令牌刷新内存快照；未配置令牌时返回 404 |
-| `GET /healthz` | 存活探针：db ping + 快照年龄 |
+| `GET /api/v1/bootstrap` | 交互目录载荷（紧凑位置数组 34 列，含 `repo_url/url/license_url/rpm_pkg/deb_pkg`；同一 `pkg` 内由 `lead_ext` 确定主扩展）。ETag/304，gzip 后约 200 KiB。载荷格式版本 `bootFormat` 同时参与 ETag 与前端请求 URL（`?fmt=b37`）：改动列布局或分组契约时必须同步递增 |
+| `POST /api/v1/reload` | 带令牌刷新当前进程的内存快照，未配置令牌时返回 404 |
+| `GET /healthz` | 已有快照且数据库在 2 秒内响应 ping 时返回 200，否则返回 503。报告 `db`，有快照时还返回 `extensions` 和 `snapshot_age_seconds`。不检查快照时效、计数写权限或矩阵预热结果 |
 
 `pg_ver` 和 bootstrap 的扩展兼容列表沿用整数（如 `18`）；历史大版本使用字符串（如 `"9.0"`、`"9.6"`）。矩阵中的 PostgreSQL 打包目标均为整数。
 

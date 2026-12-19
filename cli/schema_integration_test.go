@@ -141,6 +141,47 @@ WHERE id = (SELECT min(id) FROM pgext.universe)`, sentinel); err != nil {
 	}
 }
 
+func TestPackageIdentityConstraintsIntegration(t *testing.T) {
+	setupDisposableIntegrationDB(t)
+	ctx := context.Background()
+
+	reject := func(t *testing.T, statement string) {
+		t.Helper()
+		tx, err := Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := tx.Exec(ctx, statement); err != nil {
+			_ = tx.Rollback(ctx)
+			t.Fatal(err)
+		}
+		if err := tx.Commit(ctx); err == nil {
+			t.Fatal("invalid package identity committed")
+		}
+	}
+
+	// Both updates keep the composite lead foreign key valid while removing
+	// every self-lead. The deferred identity trigger must reject the commit.
+	reject(t, `UPDATE pgext.universe
+		SET lead_ext = CASE WHEN name = 'postgis' THEN 'postgis_topology' ELSE 'postgis' END
+		WHERE pkg = 'postgis'`)
+	reject(t, `UPDATE pgext.extension
+		SET lead_ext = CASE WHEN name = 'postgis' THEN 'postgis_topology' ELSE 'postgis' END,
+		    lead = (name = CASE WHEN name = 'postgis' THEN 'postgis_topology' ELSE 'postgis' END)
+		WHERE pkg = 'postgis'`)
+
+	var universeLead, extensionLead string
+	if err := QueryRowContext(ctx, "SELECT lead_ext FROM pgext.universe WHERE pkg = 'postgis' AND name = 'postgis'").Scan(&universeLead); err != nil {
+		t.Fatal(err)
+	}
+	if err := QueryRowContext(ctx, "SELECT lead_ext FROM pgext.extension WHERE pkg = 'postgis' AND name = 'postgis'").Scan(&extensionLead); err != nil {
+		t.Fatal(err)
+	}
+	if universeLead != "postgis" || extensionLead != "postgis" {
+		t.Fatalf("rejected writes changed the catalog: universe=%q extension=%q", universeLead, extensionLead)
+	}
+}
+
 func embeddedCSVRowCount(t *testing.T, table string) int {
 	t.Helper()
 	file, err := db.GetCSVFile(table)

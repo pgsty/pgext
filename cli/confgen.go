@@ -420,6 +420,8 @@ func (g *PigstyConfigGenerator) generateExtensionMappings(extensions map[string]
 		if ext.Category == "CONTRIB" || ext.ForkBound {
 			continue
 		}
+		// The database guarantees one lead row per package. Keep this output
+		// guard for custom ExtensionData callers that may repeat an alias.
 		if _, exists := seenAliases[ext.Alias]; exists {
 			continue
 		}

@@ -106,7 +106,7 @@ var namedTargetsSQL = `
 	UNION ALL
 	SELECT pg, os, name, state, org, version, count FROM (` + db.MemberTargetsSQL + `) m
 	WHERE ext = coalesce((SELECT name FROM pgext.universe WHERE name = $1),
-	                     (SELECT name FROM pgext.universe WHERE pkg = $1 AND name = lead_ext ORDER BY id LIMIT 1))
+	                     (SELECT name FROM pgext.universe WHERE pkg = $1 AND name = lead_ext))
 	  AND NOT EXISTS (SELECT FROM pgext.pkg WHERE pkg = $1)`
 
 // getPackageData retrieves package availability data from database.

@@ -347,7 +347,7 @@ function attachEvents() {
 }
 
 /* ---------------- boot ---------------- */
-const BOOT_CACHE_KEY = 'pgext.boot.v7';
+const BOOT_CACHE_KEY = 'pgext.boot.v8';
 
 function bootError(err) {
   const box = document.getElementById('dynamic');
@@ -379,8 +379,8 @@ async function boot() {
   } else { cached = null; }
   try {
     const headers = { Accept: 'application/json' };
-    if (cached && cached.version) headers['If-None-Match'] = '"b36-' + cached.version + '"';
-    const res = await fetch('/api/v1/bootstrap?fmt=b36', { headers });
+    if (cached && cached.version) headers['If-None-Match'] = '"b37-' + cached.version + '"';
+    const res = await fetch('/api/v1/bootstrap?fmt=b37', { headers });
     if (res.status === 304) return;
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const b = await res.json();

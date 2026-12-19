@@ -382,7 +382,7 @@ func loadOSInfo(ctx context.Context, osName string) (*OSInfo, error) {
 func loadOSPackages(ctx context.Context, osName string) ([]*OSPackageInfo, error) {
 	const query = `
 		WITH lead_extensions AS (
-			SELECT DISTINCT e.id, e.pkg, e.name AS lead
+			SELECT e.id, e.pkg, e.name AS lead
 			FROM pgext.extension e
 			WHERE e.lead = true
 		)

@@ -41,9 +41,6 @@ func (c rc) u(path string) string { return langPath(path, c.lang) }
 
 func (c rc) extHref(name string) string { return c.u("/ext/" + encodeURIComponent(name)) }
 func (c rc) projectHref(e *Ext) string {
-	if e.otherProject != "" {
-		return c.extHref(e.otherProject)
-	}
 	return c.pkgHref(firstNonEmpty(e.Pkg, e.Name))
 }
 func (c rc) pkgHref(name string) string { return c.u("/pkg/" + encodeURIComponent(name)) }

@@ -194,12 +194,11 @@ export function runFilter() {
 export function projectGroups(list) {
   const groups = new Map();
   for (const e of list) {
-    if (!groups.has(e.project)) groups.set(e.project, []);
-    groups.get(e.project).push(e);
+    if (!groups.has(e.pkg)) groups.set(e.pkg, []);
+    groups.get(e.pkg).push(e);
   }
-  const projects = [...groups.entries()].map(([project, matched]) => {
-    const pkg = matched[0].pkg;
-    const all = catalog.byPkg.get(project) || matched;
+  const projects = [...groups.entries()].map(([pkg, matched]) => {
+    const all = catalog.byPkg.get(pkg) || matched;
     const leadName = (all[0] && all[0].lead) || pkg;
     const lead = catalog.byName.get(leadName) || matched[0] || all[0];
     return { pkg, matched, all, lead };

@@ -87,6 +87,27 @@ func TestEmbeddedCatalogAndMatrixIndependence(t *testing.T) {
 	}
 }
 
+func TestCatalogRejectsAmbiguousPackageLeads(t *testing.T) {
+	valid := "name,pkg,lead_ext,lead,source\nalpha,shared,alpha,t,a.tar.gz\nbeta,shared,alpha,f,b.tar.gz\n"
+	c, err := ParseCatalog([]byte(valid))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := c.Resolve("shared"); got == nil || got.Name != "alpha" {
+		t.Fatalf("Resolve(shared) = %#v, want alpha", got)
+	}
+
+	for _, data := range []string{
+		"name,pkg,lead_ext,lead,source\nalpha,shared,alpha,t,a.tar.gz\nbeta,shared,beta,t,b.tar.gz\n",
+		"name,pkg,lead_ext,lead,source\nalpha,shared,alpha,t,a.tar.gz\nbeta,shared,alpha,t,b.tar.gz\n",
+		"name,pkg,lead_ext,lead,source\nalpha,shared,missing,t,a.tar.gz\nbeta,shared,missing,f,b.tar.gz\n",
+	} {
+		if _, err := ParseCatalog([]byte(data)); err == nil {
+			t.Fatalf("accepted ambiguous package catalog %q", data)
+		}
+	}
+}
+
 func TestStageBoundariesAndFamilyDedup(t *testing.T) {
 	e := testEngine(t)
 	put(t, filepath.Join(e.Options.SpecDir, "pgvector", "Makefile"), "all: setup build move\nPG_VERSIONS := 17 18\nTARBALL := pgvector-1.0.tar.gz\n")

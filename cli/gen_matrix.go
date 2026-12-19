@@ -183,7 +183,7 @@ func (g *GlobalMatrixGenerator) buildMatrix(ctx context.Context) ([]*GlobalMatri
 func (g *GlobalMatrixGenerator) loadGlobalMatrixRows(ctx context.Context) ([]*GlobalMatrixRow, error) {
 	query := `
 		WITH lead_packages AS (
-			SELECT DISTINCT ON (e.pkg) e.id, e.pkg, e.name AS ext
+			SELECT e.id, e.pkg, e.name AS ext
 			FROM pgext.extension e
 			WHERE e.lead = true
 			  AND (e.state IS NULL OR e.state <> 'not-ready')

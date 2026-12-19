@@ -244,7 +244,7 @@ func (h *pageHead) extension(snap *Snapshot, name string) bool {
 }
 
 func (h *pageHead) pkg(snap *Snapshot, pkg string) bool {
-	lead := projectLead(snap, packageMembers(snap, pkg))
+	lead := packageLead(snap, packageMembers(snap, pkg))
 	if lead == nil {
 		return false
 	}
@@ -464,9 +464,6 @@ func buildSitemap(snap *Snapshot, site string) []byte {
 			for _, idx := range e.TargetIdx {
 				note("os", snap.OSs[idx%len(snap.OSs)])
 			}
-		}
-		if e.otherProject != "" {
-			continue
 		}
 		if _, known := pkgDate[e.Pkg]; !known {
 			pkgs = append(pkgs, e.Pkg)

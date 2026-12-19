@@ -118,6 +118,9 @@ func parseCatalog(b []byte, kernelComponents bool) (*Catalog, error) {
 		}
 	}
 	c := &Catalog{SHA256: Hash(b), Extensions: map[string]*Extension{}, Packages: map[string]*Extension{}}
+	packageMembers := map[string][]*Extension{}
+	leadFlags := map[string]bool{}
+	_, hasLeadExt := cols["lead_ext"]
 	for line := 2; ; line++ {
 		row, err := r.Read()
 		if err == io.EOF {
@@ -157,12 +160,42 @@ func parseCatalog(b []byte, kernelComponents bool) (*Catalog, error) {
 			}
 		}
 		c.Extensions[e.Name] = e
-		if c.Packages[e.Package] == nil || e.Lead == e.Name || get("lead") == "t" {
-			c.Packages[e.Package] = e
-		}
+		packageMembers[e.Package] = append(packageMembers[e.Package], e)
+		leadFlags[e.Name] = get("lead") == "t"
 	}
 	if !kernelComponents && len(c.Extensions) == 0 {
 		return nil, fmt.Errorf("empty extension catalog")
+	}
+	for pkg, members := range packageMembers {
+		if !hasLeadExt {
+			c.Packages[pkg] = members[0]
+			continue
+		}
+		leadName := members[0].Lead
+		if leadName == "" {
+			return nil, fmt.Errorf("package %s has an empty lead_ext", pkg)
+		}
+		for _, member := range members[1:] {
+			if member.Lead != leadName {
+				return nil, fmt.Errorf("package %s has conflicting lead_ext values %q and %q", pkg, leadName, member.Lead)
+			}
+		}
+		lead := c.Extensions[leadName]
+		if lead == nil || lead.Package != pkg || lead.Lead != lead.Name {
+			return nil, fmt.Errorf("package %s has invalid lead extension %q", pkg, leadName)
+		}
+		if _, hasLeadColumn := cols["lead"]; hasLeadColumn {
+			count := 0
+			for _, member := range members {
+				if leadFlags[member.Name] {
+					count++
+				}
+			}
+			if count != 1 || !leadFlags[lead.Name] {
+				return nil, fmt.Errorf("package %s must have exactly one lead row, got %d", pkg, count)
+			}
+		}
+		c.Packages[pkg] = lead
 	}
 	return c, nil
 }

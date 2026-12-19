@@ -159,10 +159,8 @@ func layoutMatrixRow(cells map[string]string, keys []string, counts map[string]i
 // matrixLeadJoin resolves each package family to its lead catalog extension;
 // every per-view aggregation shares it so rows keep the same identity/order.
 const matrixLeadJoin = `
-		JOIN (SELECT DISTINCT ON (pkg) pkg, id, name
-		      FROM pgext.extension
-		      WHERE lead AND (state IS NULL OR state <> 'not-ready')
-		      ORDER BY pkg, id) e ON e.pkg = p.pkg
+		JOIN pgext.extension e ON e.pkg = p.pkg
+		      AND e.lead AND (e.state IS NULL OR e.state <> 'not-ready')
 		JOIN pgext.active_pg ap ON ap.pg = p.pg
 		JOIN pgext.active_os ao ON ao.os = p.os`
 

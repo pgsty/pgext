@@ -108,10 +108,20 @@ func ensureCatalogSchema(ctx context.Context, ddl string, csv db.CSVFile) (bool,
 	} else {
 		if _, err = tx.Exec(ctx, ddl); err == nil {
 			rows, err = copyCSVToTable(ctx, tx, csv.Name, csv.Content)
+			if err == nil {
+				// The Universe DDL installs a deferred package-identity trigger.
+				// Fire it before the upgrade path adds or replaces constraints on
+				// the newly populated table. PostgreSQL rejects that DDL while
+				// deferred trigger events are still pending.
+				_, err = tx.Exec(ctx, "SET CONSTRAINTS ALL IMMEDIATE")
+			}
 		}
 	}
 	if err != nil {
 		return false, 0, err
+	}
+	if err := ensurePackageIdentityConstraints(ctx, tx); err != nil {
+		return false, 0, fmt.Errorf("upgrade package identity constraints: %w", err)
 	}
 	// Upgrade the comparator and dependent views as one operation. Avoid
 	// repeated DDL (and view locks) when all required objects are present.
@@ -139,6 +149,127 @@ func ensureCatalogSchema(ctx context.Context, ddl string, csv db.CSVFile) (bool,
 		return false, 0, err
 	}
 	return !exists, rows, nil
+}
+
+// ensurePackageIdentityConstraints upgrades databases created before pkg was
+// made a strict package identity. It deliberately fails on ambiguous data so
+// an upgrade cannot silently choose a package lead.
+func ensurePackageIdentityConstraints(ctx context.Context, tx pgx.Tx) error {
+	if _, err := tx.Exec(ctx, `
+		ALTER TABLE pgext.extension
+			ALTER COLUMN lead_ext SET NOT NULL,
+			ALTER COLUMN lead SET NOT NULL`); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `
+		DO $$
+		BEGIN
+			IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'pgext.extension'::regclass AND conname = 'extension_lead_self_check') THEN
+				ALTER TABLE pgext.extension ADD CONSTRAINT extension_lead_self_check CHECK (lead = (name = lead_ext));
+			END IF;
+			IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'pgext.extension'::regclass AND conname = 'extension_pkg_name_key') THEN
+				ALTER TABLE pgext.extension ADD CONSTRAINT extension_pkg_name_key UNIQUE (pkg, name);
+			END IF;
+			IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'pgext.extension'::regclass AND conname = 'extension_pkg_lead_fk') THEN
+				ALTER TABLE pgext.extension ADD CONSTRAINT extension_pkg_lead_fk
+					FOREIGN KEY (pkg, lead_ext) REFERENCES pgext.extension (pkg, name)
+					DEFERRABLE INITIALLY DEFERRED;
+			END IF;
+		END $$`); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `
+		CREATE UNIQUE INDEX IF NOT EXISTS extension_pkg_lead_uidx
+			ON pgext.extension (pkg) WHERE lead;
+		ALTER TABLE pgext.universe DROP CONSTRAINT IF EXISTS universe_lead_ext_fkey`); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `
+		DO $$
+		BEGIN
+			IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'pgext.universe'::regclass AND conname = 'universe_pkg_name_key') THEN
+				ALTER TABLE pgext.universe ADD CONSTRAINT universe_pkg_name_key UNIQUE (pkg, name);
+			END IF;
+			IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'pgext.universe'::regclass AND conname = 'universe_pkg_lead_fk') THEN
+				ALTER TABLE pgext.universe ADD CONSTRAINT universe_pkg_lead_fk
+					FOREIGN KEY (pkg, lead_ext) REFERENCES pgext.universe (pkg, name)
+					DEFERRABLE INITIALLY DEFERRED;
+			END IF;
+		END $$;
+		CREATE UNIQUE INDEX IF NOT EXISTS universe_pkg_lead_uidx
+			ON pgext.universe (pkg) WHERE name = lead_ext;
+
+		CREATE OR REPLACE FUNCTION pgext.validate_extension_package_identity(package_name TEXT)
+		RETURNS VOID LANGUAGE plpgsql AS $$
+		DECLARE member_count BIGINT; lead_count BIGINT; lead_name_count BIGINT;
+		BEGIN
+			SELECT count(*), count(*) FILTER (WHERE lead), count(DISTINCT lead_ext)
+			  INTO member_count, lead_count, lead_name_count
+			  FROM pgext.extension WHERE pkg = package_name;
+			IF member_count > 0 AND (lead_count <> 1 OR lead_name_count <> 1) THEN
+				RAISE EXCEPTION 'pgext.extension package % has an invalid lead identity', package_name
+					USING ERRCODE = 'check_violation';
+			END IF;
+		END $$;
+
+		CREATE OR REPLACE FUNCTION pgext.validate_extension_package_identity_trigger()
+		RETURNS TRIGGER LANGUAGE plpgsql AS $$
+		BEGIN
+			IF TG_OP <> 'DELETE' THEN
+				PERFORM pgext.validate_extension_package_identity(NEW.pkg);
+			END IF;
+			IF TG_OP = 'DELETE' OR (TG_OP = 'UPDATE' AND OLD.pkg IS DISTINCT FROM NEW.pkg) THEN
+				PERFORM pgext.validate_extension_package_identity(OLD.pkg);
+			END IF;
+			RETURN NULL;
+		END $$;
+		DROP TRIGGER IF EXISTS extension_package_identity_ct ON pgext.extension;
+		CREATE CONSTRAINT TRIGGER extension_package_identity_ct
+		AFTER INSERT OR UPDATE OR DELETE ON pgext.extension
+		DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
+		EXECUTE FUNCTION pgext.validate_extension_package_identity_trigger();
+
+		CREATE OR REPLACE FUNCTION pgext.validate_universe_package_identity(package_name TEXT)
+		RETURNS VOID LANGUAGE plpgsql AS $$
+		DECLARE member_count BIGINT; lead_count BIGINT; lead_name_count BIGINT;
+		BEGIN
+			SELECT count(*), count(*) FILTER (WHERE name = lead_ext), count(DISTINCT lead_ext)
+			  INTO member_count, lead_count, lead_name_count
+			  FROM pgext.universe WHERE pkg = package_name;
+			IF member_count > 0 AND (lead_count <> 1 OR lead_name_count <> 1) THEN
+				RAISE EXCEPTION 'pgext.universe package % has an invalid lead identity', package_name
+					USING ERRCODE = 'check_violation';
+			END IF;
+		END $$;
+
+		CREATE OR REPLACE FUNCTION pgext.validate_universe_package_identity_trigger()
+		RETURNS TRIGGER LANGUAGE plpgsql AS $$
+		BEGIN
+			IF TG_OP <> 'DELETE' THEN
+				PERFORM pgext.validate_universe_package_identity(NEW.pkg);
+			END IF;
+			IF TG_OP = 'DELETE' OR (TG_OP = 'UPDATE' AND OLD.pkg IS DISTINCT FROM NEW.pkg) THEN
+				PERFORM pgext.validate_universe_package_identity(OLD.pkg);
+			END IF;
+			RETURN NULL;
+		END $$;
+		DROP TRIGGER IF EXISTS universe_package_identity_ct ON pgext.universe;
+		CREATE CONSTRAINT TRIGGER universe_package_identity_ct
+		AFTER INSERT OR UPDATE OR DELETE ON pgext.universe
+		DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
+		EXECUTE FUNCTION pgext.validate_universe_package_identity_trigger();
+
+		DO $validate$
+		BEGIN
+			PERFORM pgext.validate_extension_package_identity(pkg)
+			FROM (SELECT DISTINCT pkg FROM pgext.extension) AS packages;
+			PERFORM pgext.validate_universe_package_identity(pkg)
+			FROM (SELECT DISTINCT pkg FROM pgext.universe) AS packages;
+		END
+		$validate$`); err != nil {
+		return err
+	}
+	return nil
 }
 
 func initializeSchema(ctx context.Context, replace bool, schemaSQL string, csvFiles []db.CSVFile) ([]csvLoadResult, error) {

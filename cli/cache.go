@@ -129,12 +129,6 @@ func loadExtensions(ctx context.Context, cache *ExtensionCache) error {
 		}
 	}
 
-	// Fill in package map for non-lead extensions whose package had no lead row.
-	for _, ext := range cache.Extensions {
-		if _, exists := cache.PkgMap[ext.Pkg]; !exists {
-			cache.PkgMap[ext.Pkg] = ext
-		}
-	}
 	return rows.Err()
 }
 

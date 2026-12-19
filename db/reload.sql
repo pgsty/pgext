@@ -31,14 +31,14 @@ WITH targets AS (
                WHEN coalesce(ext.tags, ARRAY[]::text[]) @> ARRAY['fork'] THEN 'N/A'
                ELSE 'MISS'
            END::pgext.pkg_state AS state
-    FROM (SELECT DISTINCT ON (pkg) * FROM pgext.extension WHERE lead AND NOT contrib ORDER BY pkg,id) ext
+    FROM pgext.extension ext
     CROSS JOIN pgext.os os
     CROSS JOIN pgext.pg pg
     CROSS JOIN LATERAL (
         SELECT replace(replace(CASE os.os_type WHEN 'rpm' THEN ext.rpm_pkg WHEN 'deb' THEN ext.deb_pkg END,
                                '*', ''), '$v', pg.pg::text) AS name
     ) resolved
-    WHERE os.active AND pg.active
+    WHERE ext.lead AND NOT ext.contrib AND os.active AND pg.active
 ), versions AS MATERIALIZED (
     -- A release is usually shared by many OS, PG and architecture targets.
     SELECT ver, type, pgext.package_version_key(ver, type) AS sort_key

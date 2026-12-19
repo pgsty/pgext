@@ -67,7 +67,7 @@ func (a *api) renderDetail(ctx context.Context, snap *Snapshot, path string, v *
 			v.Body = c.notFoundHTML(pkg)
 			return
 		}
-		lead := projectLead(snap, members)
+		lead := packageLead(snap, members)
 		var d detailData
 		d.cells, d.cellsErr = a.loadCells(ctx, snap, lead, familyScope)
 		d.files, d.filesErr = a.loadFiles(ctx, snap, lead)
@@ -79,17 +79,30 @@ func (a *api) renderDetail(ctx context.Context, snap *Snapshot, path string, v *
 
 // packageMembers lists the extensions a package delivers in browse order.
 func packageMembers(snap *Snapshot, pkg string) []*Ext {
-	return projectMembers(snap, pkg, "")
-}
-
-func projectMembers(snap *Snapshot, pkg, otherProject string) []*Ext {
 	var members []*Ext
 	for _, e := range snap.Exts {
-		if e.Pkg == pkg && e.otherProject == otherProject {
+		if e.Pkg == pkg {
 			members = append(members, e)
 		}
 	}
 	return members
+}
+
+func packageLead(snap *Snapshot, members []*Ext) *Ext {
+	if len(members) == 0 {
+		return nil
+	}
+	if leadName := members[0].LeadExt; leadName != "" {
+		if lead := snap.ByName[leadName]; lead != nil {
+			return lead
+		}
+	}
+	for _, member := range members {
+		if member.Name == member.LeadExt {
+			return member
+		}
+	}
+	return members[0]
 }
 
 func (a *api) loadCells(ctx context.Context, snap *Snapshot, e *Ext, scope detailScope) ([]MatrixCell, error) {
@@ -1115,7 +1128,7 @@ func (c rc) extHTML(e *Ext, d detailData) string {
 	if e.Version != "" {
 		version = `<span class="ver">v` + esc(e.Version) + `</span>`
 	}
-	members := projectMembers(c.snap, e.Pkg, e.otherProject)
+	members := packageMembers(c.snap, e.Pkg)
 	if len(members) == 0 {
 		members = []*Ext{e}
 	}

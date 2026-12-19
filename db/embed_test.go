@@ -144,8 +144,8 @@ func TestPackageStateIsTriState(t *testing.T) {
 	if baseline < 0 || available < 0 || baseline >= available {
 		t.Fatal("package recap must establish the N/A baseline before real packages override it to AVAIL")
 	}
-	if !strings.Contains(reloadSQL, "SELECT DISTINCT ON (pkg) * FROM pgext.extension") {
-		t.Fatal("package recap must initialize each normalized package exactly once")
+	if strings.Contains(reloadSQL, "DISTINCT ON (pkg)") {
+		t.Fatal("package recap must rely on the package lead constraint instead of silently selecting a row")
 	}
 }
 
@@ -302,7 +302,7 @@ func schemaTableColumns(t *testing.T, schema, table string) []string {
 	var columns []string
 	for _, line := range strings.Split(schema[start:start+end], "\n") {
 		fields := strings.Fields(strings.TrimSpace(line))
-		if len(fields) == 0 || strings.HasPrefix(fields[0], "--") {
+		if len(fields) == 0 || strings.HasPrefix(fields[0], "--") || fields[0] == "CONSTRAINT" || fields[0] == "REFERENCES" {
 			continue
 		}
 		columns = append(columns, strings.TrimSuffix(fields[0], ","))

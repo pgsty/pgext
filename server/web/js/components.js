@@ -58,11 +58,11 @@ export function tileHTML(e) {
 }
 
 function projectHref(e) {
-  return e.otherProject ? extHref(e.otherProject) : pkgHref(e.pkg);
+  return pkgHref(e.pkg);
 }
 
 function projectHover(e) {
-  return e.otherProject ? 'data-hover-ext="' + esc(e.otherProject) + '"' : 'data-hover-pkg="' + esc(e.pkg) + '"';
+  return 'data-hover-pkg="' + esc(e.pkg) + '"';
 }
 
 export function packageTileHTML(g) {
