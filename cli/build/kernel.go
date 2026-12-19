@@ -275,6 +275,10 @@ func debKernelArchives(j *Job, dir, content string) error {
 		major := strconv.Itoa(pg)
 		active, matched := true, false
 		values := map[string]string{"PG_MAJOR": major}
+		if j.Package == "ivorysql" {
+			// Only snapshot builds define this optional suffix in versions.mk.
+			values["IVORY_SNAPSHOT"] = ""
+		}
 		var archives []string
 		for line := range strings.SplitSeq(header, "\n") {
 			switch {
@@ -300,12 +304,19 @@ func debKernelArchives(j *Job, dir, content string) error {
 		}
 		var names []string
 		for _, key := range archives {
-			name := makeVarRefPattern.ReplaceAllStringFunc(values[key], func(ref string) string {
-				if value, ok := values[ref[2:len(ref)-1]]; ok {
-					return value
+			name := values[key]
+			for range 4 {
+				next := makeVarRefPattern.ReplaceAllStringFunc(name, func(ref string) string {
+					if value, ok := values[ref[2:len(ref)-1]]; ok {
+						return value
+					}
+					return ref
+				})
+				if next == name {
+					break
 				}
-				return ref
-			})
+				name = next
+			}
 			if !safeName(name) {
 				return fmt.Errorf("invalid %s for PG%d: %q", key, pg, name)
 			}

@@ -1,6 +1,6 @@
 // Source bundle compatibility migrated from pgsty/pig (Apache-2.0).
 // Fallbacks for builds without a local recipe or catalog entry.
-// Aligned with pgsty/rpm and pgsty/deb on 2026-12-07.
+// Keep fallback archives in sync with pgsty/rpm and pgsty/deb.
 package build
 
 var cloudberrySourceBundle = []string{
@@ -29,11 +29,11 @@ var SpecialSourceMapping = map[string][]string{
 	"cloudberry":        cloudberrySourceBundle,
 	"cloudberry-backup": {"apache-cloudberry-backup-2.2.0-incubating-src.tar.gz"},
 	"cloudberry-pxf":    cloudberryPXFSourceBundle,
-	"ivorysql":          {"ivorysql-6.0.tar.gz", "ivorysql-5.6.tar.gz", "ivorysql-4.6.tar.gz", "ivorysql-3.4.tar.gz", "ivorysql-2.3.tar.gz"},
+	"ivorysql":          {"ivorysql-6.0.tar.gz", "ivorysql-5.7-aa3bf9e36825.tar.gz", "ivorysql-4.6.tar.gz", "ivorysql-3.4.tar.gz", "ivorysql-2.3.tar.gz"},
 	"ivorysql-15":       {"ivorysql-2.3.tar.gz"},
 	"ivorysql-16":       {"ivorysql-3.4.tar.gz"},
 	"ivorysql-17":       {"ivorysql-4.6.tar.gz"},
-	"ivorysql-18":       {"ivorysql-5.6.tar.gz"},
+	"ivorysql-18":       {"ivorysql-5.7-aa3bf9e36825.tar.gz"},
 	"ivorysql-19":       {"ivorysql-6.0.tar.gz"},
 	"babelfish":         {"babelfish-17-17.11-5.7.0.tar.gz", "babelfish-18-18.6-6.2.0.tar.gz", "babelfish-19-19.0-7.0.0~alpha1.tar.gz"},
 	"babelfish-17":      {"babelfish-17-17.11-5.7.0.tar.gz"},
@@ -57,7 +57,7 @@ var SpecialSourceMapping = map[string][]string{
 	"hunspell":          {"hunspell-1.0.tar.gz"},
 	"libfq":             {"libfq-0.6.2.tar.gz"},
 	"pdu":               {"pdu-3.0.25.12+git20260822.345422f.tar.gz"},
-	"pgdog":             {"pgdog-0.1.66.tar.gz", "pgdog-0.1.66-vendor.tar.gz"},
+	"pgdog":             {"pgdog-0.1.69.tar.gz", "pgdog-0.1.69-vendor.tar.gz"},
 	"inchi":             {"inchi_1.07.5+dfsg.orig.tar.xz", "inchi_1.07.5+dfsg-1.dsc", "inchi_1.07.5+dfsg-1.debian.tar.xz"},
 	"graphblas":         {"graphblas-10.5.3.tar.gz"},
 	"lagraph":           {"lagraph-1.2.2.tar.gz"},

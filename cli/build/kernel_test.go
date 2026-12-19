@@ -188,3 +188,26 @@ func TestSplitKernelDoesNotUseLegacySources(t *testing.T) {
 		}
 	}
 }
+
+func TestDebIvorySQLSnapshotSuffixByMajor(t *testing.T) {
+	const versions = `ifeq ($(PG_MAJOR),18)
+IVORY_VERSION ?= 5.7
+IVORY_SNAPSHOT := -aa3bf9e36825
+else ifeq ($(PG_MAJOR),19)
+IVORY_VERSION ?= 6.0
+endif
+TARBALL := ivorysql-$(IVORY_VERSION)$(IVORY_SNAPSHOT).tar.gz
+`
+	j := &Job{Package: "ivorysql", PG: []int{18, 19}}
+	if err := debKernelArchives(j, "", versions); err != nil {
+		t.Fatal(err)
+	}
+	for pg, want := range map[int]string{18: "ivorysql-5.7-aa3bf9e36825.tar.gz", 19: "ivorysql-6.0.tar.gz"} {
+		if got := j.InputsByPG[pg]; !slices.Equal(got, []string{want}) {
+			t.Errorf("PG%d inputs = %v, want %s", pg, got, want)
+		}
+	}
+	if err := debKernelArchives(j, "", strings.Replace(versions, "$(IVORY_VERSION)", "$(UNKNOWN)", 1)); err == nil {
+		t.Error("expected an unresolved required variable to fail")
+	}
+}
