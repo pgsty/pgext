@@ -29,7 +29,7 @@ var (
 // A few catalog package identities differ from the native recipe names.
 func recipeName(family, name string) string {
 	switch name {
-	case "aux_mysql", "openhalo", "openhalodb", "openhalo19", "openhalo-19", openHaloPackage:
+	case "aux_mysql", "openhalo", "openhalodb", openHaloPackage:
 		return openHaloPackage
 	case "one_sparse":
 		return "onesparse"

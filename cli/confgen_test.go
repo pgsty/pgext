@@ -1453,8 +1453,8 @@ func TestRenderedPG19OnlyKernelPackageAliases(t *testing.T) {
 			}
 		}
 		for _, alias := range []string{"openhalo-19", "openhalo19"} {
-			if strings.Contains(conf, alias+`: "openhalodb-19"`) != (code != "el8") {
-				t.Errorf("%s has incorrect availability for %s", platform, alias)
+			if strings.Contains(conf, alias+":") {
+				t.Errorf("%s should not emit versioned alias %s", platform, alias)
 			}
 		}
 		if strings.Contains(conf, "mysql: '/usr/halo-$v'") != (code != "el8") ||

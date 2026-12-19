@@ -111,7 +111,7 @@ func TestStageBoundariesAndFamilyDedup(t *testing.T) {
 }
 
 func TestOpenHaloBuildAliases(t *testing.T) {
-	aliases := strings.Fields("openhalo aux_mysql openhalodb openhalo-19 openhalo19 openhalodb-19")
+	aliases := strings.Fields("openhalo aux_mysql openhalodb openhalodb-19")
 	for _, family := range []string{"rpm", "deb"} {
 		t.Run(family, func(t *testing.T) {
 			e := testEngine(t)
@@ -154,7 +154,7 @@ func TestOpenHaloBuildAliases(t *testing.T) {
 				}
 			}
 			e.Options.PG = ""
-			for _, name := range strings.Fields("openhalo14 openhalo-14 openhalodb-14 openhalo18 openhalo-18 openhalodb-18 archived_kernel") {
+			for _, name := range strings.Fields("openhalo14 openhalo-14 openhalodb-14 openhalo18 openhalo-18 openhalodb-18 openhalo-19 openhalo19 archived_kernel") {
 				for _, action := range []string{"get", "dep", "make", "pkg"} {
 					if _, err := e.Prepare(action, []string{name}); err == nil {
 						t.Errorf("%s accepted retired build name %s", action, name)

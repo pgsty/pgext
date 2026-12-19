@@ -302,7 +302,7 @@ func (e *Engine) resolveJob(name string) (*Job, error) {
 		supported = []int{major}
 	default:
 		if openHaloVersionedName.MatchString(j.Package) {
-			return nil, fmt.Errorf("unsupported OpenHalo target %q, use openhalo-19", j.Package)
+			return nil, fmt.Errorf("unsupported OpenHalo target %q, use openhalo", j.Package)
 		}
 		if j.Component == "" {
 			return j, nil

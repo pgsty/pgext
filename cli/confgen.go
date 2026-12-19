@@ -503,7 +503,7 @@ func (g *PigstyConfigGenerator) getFuncMap() template.FuncMap {
 			switch key {
 			case "greenplum", "gpsql":
 				return g.arch != "aarch64"
-			case "openhalo", "openhalodb", "openhalo-19", "openhalo19", "mimus", "mimus-extra":
+			case "openhalo", "openhalodb", "mimus", "mimus-extra":
 				return db.SupportsOSPG(g.osCode, 19)
 			}
 			return true
@@ -705,8 +705,6 @@ func GetConfigConstants() *ConfigConstants {
 			{"polardb", "polardb-$v", "polardb-$v"},
 			{"openhalo", "openhalodb-$v", "openhalodb-$v"},
 			{"openhalodb", "openhalodb-$v", "openhalodb-$v"},
-			{"openhalo-19", "openhalodb-19", "openhalodb-19"},
-			{"openhalo19", "openhalodb-19", "openhalodb-19"},
 			{"ivorysql", ivorySQL, ivorySQL},
 			{"ivorysql18", "ivorysql-18 ivorysql-18-contrib", "ivorysql-18 ivorysql-18-contrib"},
 			{"ivorysql19", "ivorysql-19", "ivorysql-19"},
