@@ -290,7 +290,7 @@ func (e *Engine) resolveJob(name string) (*Job, error) {
 	case "orioledb":
 		supported = []int{18, 17, 16}
 	case "ivorysql-contrib":
-		supported = []int{18}
+		supported = []int{19, 18}
 	case "pgtde":
 		supported = []int{18, 19}
 	case "libpgfeutils15", "libpgfeutils16", "libpgfeutils17", "libpgfeutils18":

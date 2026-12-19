@@ -347,6 +347,9 @@ func (e *Engine) makeRPM(ctx context.Context, j *Job, pg int, unit, out string, 
 	if err != nil {
 		return spec, err
 	}
+	if err := j.checkIvoryRPM(pg, expanded); err != nil {
+		return spec, err
+	}
 	for _, line := range strings.Split(expanded, "\n") {
 		if !sourcePatchHeaderPattern.MatchString(line) {
 			continue

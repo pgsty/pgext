@@ -268,6 +268,9 @@ func (e *Engine) get(ctx context.Context, j *Job, r *Result, w io.Writer) error 
 			if err != nil {
 				return err
 			}
+			if err := j.checkIvoryRPM(pg, out); err != nil {
+				return err
+			}
 			for _, line := range strings.Split(out, "\n") {
 				if rpmSourceHeaderPattern.MatchString(line) {
 					_, s, _ := strings.Cut(line, ":")

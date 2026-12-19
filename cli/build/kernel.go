@@ -10,21 +10,27 @@ import (
 	"strings"
 )
 
-var kernelNamePattern = regexp.MustCompile("^(ivorysql|pgedge|pgtde|babelfish|orioledb|polardb)-([0-9]+)$")
+var (
+	kernelNamePattern      = regexp.MustCompile("^(ivorysql|pgedge|pgtde|babelfish|orioledb|polardb)-([0-9]+)$")
+	ivorySQLContribPattern = regexp.MustCompile("^ivorysql-([0-9]+)-contrib$")
+)
 
 func kernelAlias(name string) (string, int, bool) {
-	if name == "ivorysql-18-contrib" {
-		return "ivorysql-contrib", 18, true
+	if m := ivorySQLContribPattern.FindStringSubmatch(name); m != nil {
+		return "ivorysql-contrib", kernelMajor(m[1]), true
 	}
-	m := kernelNamePattern.FindStringSubmatch(name)
-	if m == nil {
-		return "", 0, false
+	if m := kernelNamePattern.FindStringSubmatch(name); m != nil {
+		return m[1], kernelMajor(m[2]), true
 	}
-	pg, err := strconv.Atoi(m[2])
+	return "", 0, false
+}
+
+func kernelMajor(raw string) int {
+	pg, err := strconv.Atoi(raw)
 	if err != nil || pg == 0 {
-		pg = -1
+		return -1 // Zero means the caller did not pin a version.
 	}
-	return m[1], pg, true
+	return pg
 }
 
 func (j *Job) verifyInput(name, path, expected string) error {
@@ -82,28 +88,20 @@ func (e *Engine) recipeInputs(j *Job, raw []byte) error {
 	case "pgtde":
 		return e.perconaInputs(j, raw, dir)
 	case "ivorysql-contrib":
-		if e.Platform.Family == "deb" {
-			b, err := os.ReadFile(filepath.Join(dir, "versions.mk"))
-			if err != nil {
+		if e.Platform.Family == "rpm" {
+			return rpmIvorySQLContribInputs(j, raw)
+		}
+		header := string(raw)
+		if !strings.Contains(header, "include versions.mk") {
+			header = "include versions.mk"
+		}
+		if err := debKernelArchives(j, dir, header); err != nil {
+			return err
+		}
+		for _, pg := range j.PG {
+			if _, err := j.ivoryDEBVersion(pg); err != nil {
 				return err
 			}
-			j.Sources = recipeSources(string(b))
-		} else {
-			// Single fixed PG18 ABI. The spec uses literal globals for its
-			// name and version rather than a numeric Version header.
-			spec := string(raw)
-			for _, m := range literalRPMGlobal.FindAllStringSubmatch(spec, -1) {
-				spec = strings.ReplaceAll(spec, "%{"+m[1]+"}", m[2])
-			}
-			if v := rpmVersionLine.FindStringSubmatch(spec); v != nil {
-				spec = strings.ReplaceAll(spec, "%{version}", v[1])
-			}
-			for _, m := range rpmSourceLines.FindAllStringSubmatch(spec, -1) {
-				j.Sources = append(j.Sources, m[1])
-			}
-		}
-		if len(j.Sources) == 0 {
-			return fmt.Errorf("missing contrib source archive")
 		}
 	}
 	return nil

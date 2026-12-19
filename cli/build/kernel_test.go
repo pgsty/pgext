@@ -211,3 +211,133 @@ TARBALL := ivorysql-$(IVORY_VERSION)$(IVORY_SNAPSHOT).tar.gz
 		t.Error("expected an unresolved required variable to fail")
 	}
 }
+
+func TestIvorySQLContribSourcesByMajor(t *testing.T) {
+	rpmSpec := `%{!?pgmajorversion:%global pgmajorversion 18}
+%if 0%{?pgmajorversion} == 18
+%global ivoryversion 5.7
+%elif 0%{?pgmajorversion} == 19
+%global ivoryversion 6.0
+%endif
+%global sname ivorysql-%{pgmajorversion}-contrib
+Name: %{sname}
+Version: %{ivoryversion}
+Source0: %{sname}-%{version}-sources.tar.gz
+Source1: ivorysql-contrib-build-5.7-6.0.sh
+`
+	debVersions := `PG_MAJOR ?= 18
+ifeq ($(PG_MAJOR),18)
+IVORY_VERSION ?= 5.7
+else ifeq ($(PG_MAJOR),19)
+IVORY_VERSION ?= 6.0
+endif
+PACKAGE ?= ivorysql-$(PG_MAJOR)-contrib
+TARBALL := $(PACKAGE)-$(IVORY_VERSION)-sources.tar.gz
+`
+	for _, family := range []string{"rpm", "deb"} {
+		t.Run(family, func(t *testing.T) {
+			e := testEngine(t)
+			e.Platform.Family = family
+			if family == "rpm" {
+				e.Platform.OS = "el9"
+				put(t, filepath.Join(e.Options.SpecDir, "SPECS", "ivorysql-contrib.spec"), rpmSpec)
+			} else {
+				e.Platform.OS = "u24"
+				put(t, filepath.Join(e.Options.SpecDir, "ivorysql-contrib", "Makefile"), "include versions.mk\ncheck-src:\n")
+				put(t, filepath.Join(e.Options.SpecDir, "ivorysql-contrib", "versions.mk"), debVersions)
+			}
+			e.Options.PG = ""
+			p, err := e.Prepare("pkg", []string{"ivorysql-contrib", "ivorysql-19-contrib"})
+			if err != nil || len(p.Jobs) != 1 || !slices.Equal(p.Jobs[0].PG, []int{19}) || len(p.Jobs[0].Requested) != 2 {
+				t.Fatalf("default ivorysql-contrib: %+v, err=%v", p, err)
+			}
+			if !slices.Contains(p.Jobs[0].InputsByPG[19], "ivorysql-19-contrib-6.0-sources.tar.gz") {
+				t.Fatalf("PG19 sources = %v", p.Jobs[0].InputsByPG[19])
+			}
+			p, err = e.Prepare("pkg", []string{"ivorysql-18-contrib"})
+			if err != nil || !slices.Equal(p.Jobs[0].PG, []int{18}) || !slices.Contains(p.Jobs[0].InputsByPG[18], "ivorysql-18-contrib-5.7-sources.tar.gz") {
+				t.Fatalf("PG18 ivorysql-18-contrib: %+v, err=%v", p, err)
+			}
+			e.Options.PG = "18,19"
+			p, err = e.Prepare("pkg", []string{"ivorysql-contrib"})
+			if err != nil || !slices.Equal(p.Jobs[0].PG, []int{18, 19}) ||
+				!slices.Contains(p.Jobs[0].InputsByPG[18], "ivorysql-18-contrib-5.7-sources.tar.gz") ||
+				!slices.Contains(p.Jobs[0].InputsByPG[19], "ivorysql-19-contrib-6.0-sources.tar.gz") {
+				t.Fatalf("multi-major ivorysql-contrib: %+v, err=%v", p, err)
+			}
+		})
+	}
+}
+
+func TestIvorySQLContribRejectsFixedDEBArchive(t *testing.T) {
+	e := testEngine(t)
+	dir := filepath.Join(e.Options.SpecDir, "ivorysql-contrib")
+	put(t, filepath.Join(dir, "Makefile"), "include versions.mk\ncheck-src:\n")
+	put(t, filepath.Join(dir, "versions.mk"), "TARBALL := ivorysql-18-contrib-5.6-sources-pgroonga-4.1.1.tar.gz\n")
+	e.Options.PG = "18,19"
+	if _, err := e.Prepare("pkg", []string{"ivorysql-contrib"}); err == nil || !strings.Contains(err.Error(), "ivorysql-19-contrib") {
+		t.Fatalf("expected a PG19 archive mismatch, got %v", err)
+	}
+}
+
+func TestIvorySQLContribRejectsWrongMajor(t *testing.T) {
+	const fixed = `%global sname ivorysql-18-contrib
+%global ivoryversion 5.6
+%global pgmajorversion 18
+Name: %{sname}
+Version: %{ivoryversion}
+%if 0%{?rhel} == 8
+Release: 4
+%else
+Release: 6
+%endif
+Source0: %{sname}-%{version}-sources-pgroonga-4.1.1.tar.gz
+Source1: ivorysql-contrib-build-%{version}-pgroonga-4.1.1.sh
+`
+	e := testEngine(t)
+	e.Platform.Family, e.Platform.OS = "rpm", "el9"
+	spec := filepath.Join(e.Options.SpecDir, "SPECS", "ivorysql-contrib.spec")
+	put(t, spec, fixed)
+	p, err := e.Prepare("pkg", []string{"ivorysql-18-contrib"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"ivorysql-18-contrib-5.6-sources-pgroonga-4.1.1.tar.gz", "ivorysql-contrib-build-5.6-pgroonga-4.1.1.sh"}
+	if !slices.Equal(p.Jobs[0].Sources, want) {
+		t.Fatalf("legacy inputs = %v, want %v", p.Jobs[0].Sources, want)
+	}
+	for _, tc := range []struct{ name, pg string }{
+		{"ivorysql-contrib", ""}, {"ivorysql-contrib", "18,19"}, {"ivorysql-19-contrib", ""},
+		{"ivorysql-18-contrib", "19"}, {"ivorysql-17-contrib", ""}, {"ivorysql-0-contrib", ""},
+	} {
+		e.Options.PG = tc.pg
+		for _, action := range []string{"get", "dep", "make", "pkg"} {
+			if _, err := e.Prepare(action, []string{tc.name}); err == nil {
+				t.Errorf("%s accepted %s --pg %q with a fixed PG18 spec", action, tc.name, tc.pg)
+			}
+		}
+	}
+}
+
+func TestIvorySQLContribRPMExpansion(t *testing.T) {
+	const header = "Name: ivorysql-19-contrib\nVersion: 6.0\nSource0: ivorysql-19-contrib-6.0-sources.tar.gz\n"
+	j := &Job{Package: "ivorysql-contrib", PG: []int{19}}
+	if err := rpmIvorySQLContribInputs(j, []byte(header)); err != nil {
+		t.Fatal(err)
+	}
+	if err := j.checkIvoryRPM(19, header); err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range []string{
+		strings.Replace(header, "19", "18", 1),
+		strings.Replace(header, "19-contrib-6.0", "18-contrib-6.0", 1),
+		strings.Replace(header, "6.0", "6.1", 1),
+		strings.ReplaceAll(header, "6.0", "6.1"),
+		strings.Replace(header, "Source0", "Source1", 1),
+		header + "Source1: %{unknown}.sh\n",
+	} {
+		if err := j.checkIvoryRPM(19, bad); err == nil {
+			t.Errorf("accepted unexpected native expansion %q", bad)
+		}
+	}
+}
