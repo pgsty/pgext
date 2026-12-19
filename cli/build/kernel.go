@@ -103,6 +103,7 @@ func (e *Engine) recipeInputs(j *Job, raw []byte) error {
 				return err
 			}
 		}
+		return j.addIvoryDEBPatches(string(raw))
 	}
 	return nil
 }

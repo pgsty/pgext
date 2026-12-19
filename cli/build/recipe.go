@@ -170,21 +170,36 @@ func (e *Engine) dep(ctx context.Context, j *Job, w io.Writer) error {
 	if privateCMake {
 		deps = strings.NewReplacer("cmake (>= 3.23)", "cmake", "cmake (>= 3.24)", "cmake").Replace(deps)
 	}
+	raw, recipeErr := os.ReadFile(j.Recipe)
+	pgs := j.PG
+	if len(pgs) == 0 {
+		pgs = []int{0}
+	}
+	// Resolve all requested majors before making any changes with APT.
+	var requests []string
+	for _, pg := range pgs {
+		// Each satisfy call targets one major. Match pg_buildext's plural
+		// placeholder first so the singular prefix cannot leave a trailing S.
+		v := strconv.Itoa(pg)
+		d := strings.NewReplacer("PGVERSIONS", v, "PGVERSION", v, "$v", v, "@PG_MAJOR@", v).Replace(deps)
+		if j.Package == "ivorysql-contrib" {
+			if recipeErr != nil {
+				return recipeErr
+			}
+			d, err = j.ivoryDEBDepends(pg, d, string(raw), e.Platform.Codename)
+			if err != nil {
+				return err
+			}
+		}
+		requests = append(requests, d)
+	}
 	if !e.aptUpdated {
 		if err := e.Exec.Run(ctx, Command{Args: []string{"apt-get", "update", "-o", "APT::Update::Error-Mode=any"}, Root: true}, w); err != nil {
 			return err
 		}
 		e.aptUpdated = true
 	}
-	pgs := j.PG
-	if len(pgs) == 0 {
-		pgs = []int{0}
-	}
-	for _, pg := range pgs {
-		// Each satisfy call targets one major. Match pg_buildext's plural
-		// placeholder first so the singular prefix cannot leave a trailing S.
-		v := strconv.Itoa(pg)
-		d := strings.NewReplacer("PGVERSIONS", v, "PGVERSION", v, "$v", v, "@PG_MAJOR@", v).Replace(deps)
+	for _, d := range requests {
 		// Let APT resolve version constraints, alternatives and architecture
 		// restrictions rather than stripping them into a lossy package list.
 		if err := e.Exec.Run(ctx, Command{Args: []string{"apt-get", "satisfy", "-y", "--no-install-recommends", d}, Root: true, Env: []string{"DEBIAN_FRONTEND=noninteractive"}}, w); err != nil {
@@ -196,7 +211,7 @@ func (e *Engine) dep(ctx context.Context, j *Job, w io.Writer) error {
 			return fmt.Errorf("prepare private CMake: %w", err)
 		}
 	}
-	if raw, err := os.ReadFile(j.Recipe); err == nil {
+	if recipeErr == nil {
 		for _, args := range recipeInstallCommands(string(raw)) {
 			if err := e.Exec.Run(ctx, Command{Args: args, Root: true}, w); err != nil {
 				return err
@@ -388,6 +403,11 @@ func (e *Engine) makeDEB(ctx context.Context, j *Job, pg int, unit, out string, 
 	}
 	if err := checkRecipeCopy("deb", j, filepath.Join(recipe, "Makefile")); err != nil {
 		return recipe, err
+	}
+	if j.Package == "ivorysql-contrib" && pg == 19 {
+		if err := j.stageIvoryDEBPatches(root); err != nil {
+			return recipe, err
+		}
 	}
 	if err := os.MkdirAll(filepath.Join(root, "SOURCES"), 0755); err != nil {
 		return recipe, err

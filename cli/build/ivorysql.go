@@ -2,6 +2,8 @@ package build
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
@@ -32,6 +34,96 @@ func (j *Job) ivoryDEBVersion(pg int) (string, error) {
 		return "", fmt.Errorf("expected one ivorysql-contrib source archive for PG%d, got %v", pg, names)
 	}
 	return ivorySQLContribVersion(pg, names[0])
+}
+
+// The native setup target substitutes a default Groonga version and one
+// suite override. Read the literal assignments without running the recipe.
+var ivoryGroongaVersions = regexp.MustCompile(`(?m)^[ \t]*groonga_version=([0-9.]+);\s+if \[ "\$\$OS_CODENAME" = (\w+) \]; then groonga_version=([0-9.]+); fi;`)
+
+func (j *Job) ivoryDEBDepends(pg int, deps, makefile, suite string) (string, error) {
+	version, err := j.ivoryDEBVersion(pg)
+	if err != nil {
+		return "", err
+	}
+	major, _, _ := strings.Cut(version, ".")
+	n, err := strconv.ParseUint(major, 10, 32)
+	if err != nil || n == 0 {
+		return "", fmt.Errorf("invalid IvorySQL version %q for PG%d", version, pg)
+	}
+	deps = strings.NewReplacer("@IVORY_VERSION@", version, "@IVORY_MAJOR@", major, "@IVORY_NEXT@", strconv.FormatUint(n+1, 10)).Replace(deps)
+	if strings.Contains(deps, "@GROONGA_VERSION@") {
+		m := ivoryGroongaVersions.FindStringSubmatch(makefile)
+		if m == nil || !numericVersionPattern.MatchString(m[1]) || !numericVersionPattern.MatchString(m[3]) {
+			return "", fmt.Errorf("cannot resolve Groonga versions in %s", j.Recipe)
+		}
+		groonga := m[1]
+		if suite == m[2] {
+			groonga = m[3]
+		}
+		deps = strings.ReplaceAll(deps, "@GROONGA_VERSION@", groonga)
+	}
+	if strings.Contains(deps, "@") {
+		return "", fmt.Errorf("unresolved ivorysql-contrib Build-Depends for PG%d: %s", pg, deps)
+	}
+	return deps, nil
+}
+
+// The PG19 setup target copies patches from two sibling recipes. Preserve
+// their relative paths in the isolated build, outside the source cache.
+func (j *Job) ivoryPatchPath(rel string) (string, error) {
+	dir, name := filepath.Split(rel)
+	if (dir != "pg_anon/patches/" && dir != "zhparser/patches/") || !safeName(name) || !strings.HasSuffix(name, ".patch") {
+		return "", fmt.Errorf("unsupported ivorysql-contrib patch path %q", rel)
+	}
+	path := filepath.Dir(filepath.Dir(j.Recipe))
+	for part := range strings.SplitSeq(rel, "/") {
+		path = filepath.Join(path, part)
+		info, err := os.Lstat(path)
+		if err != nil {
+			return "", err
+		}
+		if part != name && !info.IsDir() || part == name && (!info.Mode().IsRegular() || info.Size() == 0) {
+			return "", fmt.Errorf("invalid ivorysql-contrib patch input: %s", path)
+		}
+	}
+	return path, nil
+}
+
+func (j *Job) addIvoryDEBPatches(makefile string) error {
+	if !slices.Contains(j.PG, 19) {
+		return nil
+	}
+	for _, word := range strings.Fields(makeCommentPattern.ReplaceAllString(makefile, "")) {
+		rel, ok := strings.CutPrefix(strings.Trim(word, "'\"\\"), "../")
+		if !ok || !strings.Contains(rel, "/patches/") {
+			continue
+		}
+		path, err := j.ivoryPatchPath(rel)
+		if err != nil {
+			return err
+		}
+		if err := j.addLocal(rel, path); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (j *Job) stageIvoryDEBPatches(root string) error {
+	for rel := range j.RecipeInputs {
+		path, err := j.ivoryPatchPath(rel)
+		if err != nil {
+			return err
+		}
+		staged := filepath.Join(root, rel)
+		if err := copyFile(path, staged, 0644); err != nil {
+			return err
+		}
+		if err := j.verifyInput(rel, staged, ""); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func rpmIvorySQLContribInputs(j *Job, raw []byte) error {
