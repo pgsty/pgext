@@ -190,8 +190,8 @@ Run the following commands from the root of the matching checkout (for this
 release, `v1.11.2`), or point `PGEXT_SOURCE_DIR` at that directory.
 
 ```bash
-createdb data
-export PGURL='postgres:///data'
+createdb pgext
+export PGURL='postgres:///pgext'
 
 pgext init
 pgext doc load --dry-run
@@ -210,11 +210,14 @@ For slow links or unattended jobs, `pgext init`, `fetch`, and `reload` accept
 `--fetch-timeout 5m`. The limit applies to each HTTP request through the end
 of the download. The default of zero keeps the request duration unlimited.
 
-`PGURL` selects the database. To override it and listen on port 8080, use
-`pgext serve --db` with the connection string of the existing database.
+The current source defaults to the local `pgext` database, equivalent to
+`psql pgext`. Set `PGURL` explicitly when using older releases. The global
+`-d, --database` flag overrides `PGURL`. The subcommand options
+`serve --db`, `doc load --pgurl` and `doc dump --pgurl` take precedence over
+both. To listen on port 8080 with an explicit connection string, run
 
 ```bash
-pgext serve --db 'postgresql://postgres@%2Ftmp:5432/data' --listen :8080
+pgext serve --db 'postgresql://postgres@%2Ftmp:5432/pgext' --listen :8080
 ```
 
 ## Upgrade from v1.11.0 or v1.11.1
@@ -341,7 +344,7 @@ Use `pgext gen site` for the current catalog. The legacy Python generators
 `bin/gen-ext.py`, `bin/ext-index.py`, `bin/list-cate.py`, `bin/list-lang.py`
 and `bin/list-license.py` target older page layouts and are deprecated.
 
-Generation reads the database selected by `-d, --database` or `PGURL`. Usage guides come from the pgext source checkout. From another directory the CLI uses `~/pgsty/pgext`. Set `PGEXT_SOURCE_DIR` to select a different checkout. Page generators also accept `--stub-dir`. Use `make build` or `make dev` in the site checkout to render or preview the resulting tree.
+Generation reads the local `pgext` database by default. Override it with `-d, --database` or `PGURL`. Usage guides come from the pgext source checkout. From another directory the CLI uses `~/pgsty/pgext`. Set `PGEXT_SOURCE_DIR` to select a different checkout. Page generators also accept `--stub-dir`. Use `make build` or `make dev` in the site checkout to render or preview the resulting tree.
 
 Edit the English and Chinese RPM/DEB release notes in `~/pgsty/pgext.cloud/content/release/`. Run `python3 bin/changelog.py` to regenerate `db/changelog.csv` from those notes. The script accepts the same `-D, --dir` and `PGEXT_SITE_DIR` site-root overrides.
 

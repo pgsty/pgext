@@ -3,14 +3,14 @@
 单二进制交付：网页资产经 `go:embed` 内嵌，数据全部来自 PostgreSQL 的 `pgext` schema。
 
 ```bash
-pgext serve                                    # 本地开发：postgres:///data（或 $PGURL）
-pgext serve --db postgres://user:pw@host/data  # 显式连接串
+pgext serve                                    # 本地开发：postgres:///pgext（或 $PGURL）
+pgext serve --db postgres://user@host/pgext    # 显式连接串
 pgext serve --db mydb --listen :8080           # 库名简写 + 自定义端口
 PGEXT_RELOAD_TOKEN=secret pgext serve           # 可选：启用带认证的手工刷新
 pgext serve --site-url https://staging.example  # canonical/hreflang/sitemap 使用的对外域名
 ```
 
-连接串优先级：`--db` > 全局 `-d/--database` > 环境变量 `PGURL` > `postgres:///data`。
+连接串优先级：`--db` > 全局 `-d/--database` > 环境变量 `PGURL` > `postgres:///pgext`。
 首次启动前用 `pgext init` 初始化目录和包矩阵。在与二进制版本相同的源码目录内，依次运行
 `pgext doc load --dry-run` 和 `pgext doc load`，将中英文用法写入同一个数据库。
 启动后可用 `GET /api/v1/ext/pg_ngt/doc?lang=zh` 验证中文正文。
@@ -238,5 +238,5 @@ go test ./...
 
 Go 测试使用内存快照覆盖双语页面、真实 404、语言链接、站点地图、首页数字、PG/OS 矩阵切片及加载失败。安装 Node 时，`TestBrowserAndServerCardsMatch` 会用同一份 bootstrap 输入逐字节比较 Go 与 JS 的卡片和表格行。ES 模块测试覆盖筛选、排序、缓存刷新、悬浮卡以及语言化链接。Node 仅用于开发测试。
 
-用本机目录库预览可运行 `go run . serve --db 'postgresql://postgres@%2Ftmp:5432/data' --listen 127.0.0.1:8433 --site-url http://127.0.0.1:8433`。
+用本机目录库预览可运行 `go run . serve --db 'postgresql://postgres@%2Ftmp:5432/pgext' --listen 127.0.0.1:8433 --site-url http://127.0.0.1:8433`。
 通过 `curl --noproxy '*' http://127.0.0.1:8433/zh/list/lang` 可查看浏览器执行 JS 之前的完整 HTML。

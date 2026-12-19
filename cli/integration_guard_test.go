@@ -49,6 +49,7 @@ func TestDisposableIntegrationDatabaseName(t *testing.T) {
 	}{
 		{name: "pgext_test", want: true},
 		{name: "pgext_test_review_123", want: true},
+		{name: "pgext", want: false},
 		{name: "data", want: false},
 		{name: "postgres", want: false},
 		{name: "template1", want: false},

@@ -134,7 +134,7 @@ func closeDatabase(cmd *cobra.Command, args []string) {
 
 func init() {
 	// Global flags
-	rootCmd.PersistentFlags().StringVarP(&dbURL, "database", "d", "", "database connection URL or name")
+	rootCmd.PersistentFlags().StringVarP(&dbURL, "database", "d", "", "database connection URL or name (default: $PGURL or "+cli.DefaultPGURL+")")
 	rootCmd.PersistentFlags().StringVarP(&logLevel, "log-level", "l", "info", "log level (debug, info, warn, error)")
 	rootCmd.PersistentFlags().StringVar(&logPath, "log-file", "", "log file path (default: stderr)")
 	rootCmd.PersistentFlags().BoolVar(&debug, "debug", false, "enable debug mode (shorthand for --log-level=debug)")

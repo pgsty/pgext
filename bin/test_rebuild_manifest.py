@@ -53,6 +53,13 @@ def official_mobility_packages():
     return packages
 
 
+class CatalogConnectionTest(unittest.TestCase):
+    def test_psql_defaults_and_overrides(self):
+        for value, expected in [("", "pgext"), ("other", "other"), ("service=custom", "service=custom")]:
+            with self.subTest(value=value), mock.patch.dict("os.environ", {"PGURL": value}):
+                self.assertEqual(manifest.psql_cmd("-At"), ["psql", "-X", "-d", expected, "-At"])
+
+
 class PGDGSupplementPolicyTest(unittest.TestCase):
     def test_pg19_target_replaces_pg14(self):
         self.assertEqual(manifest.parse_pg_array("{14,18,19,20}"), [18, 19])

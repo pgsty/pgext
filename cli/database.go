@@ -17,7 +17,8 @@ import (
 	"github.com/sirupsen/logrus"
 )
 
-const defaultPGURL = "postgres:///data"
+// DefaultPGURL selects the same local catalog as psql pgext.
+const DefaultPGURL = "postgres:///pgext"
 
 var (
 	// DB is the global database connection pool
@@ -75,7 +76,7 @@ func ResolvePGURL(pgurl string) string {
 		if envURL := os.Getenv("PGURL"); envURL != "" {
 			pgurl = envURL
 		} else {
-			pgurl = defaultPGURL
+			pgurl = DefaultPGURL
 		}
 	}
 

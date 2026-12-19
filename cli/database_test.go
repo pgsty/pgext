@@ -2,11 +2,11 @@ package cli
 
 import "testing"
 
-func TestResolvePGURLDefaultsToDataDatabase(t *testing.T) {
+func TestResolvePGURLDefaultsToPgextDatabase(t *testing.T) {
 	t.Setenv("PGURL", "")
 
 	got := ResolvePGURL("")
-	want := "postgres:///data"
+	want := "postgres:///pgext"
 
 	if got != want {
 		t.Fatalf("ResolvePGURL(\"\") = %q, want %q", got, want)
@@ -23,8 +23,8 @@ func TestResolvePGURLPreservesExplicitConnections(t *testing.T) {
 	}{
 		{
 			name: "explicit simple database",
-			in:   "data",
-			want: "postgres:///data",
+			in:   "catalog",
+			want: "postgres:///catalog",
 		},
 		{
 			name: "explicit URL",
@@ -33,8 +33,8 @@ func TestResolvePGURLPreservesExplicitConnections(t *testing.T) {
 		},
 		{
 			name: "keyword value connection",
-			in:   "host=/tmp port=5432 dbname=data user=postgres",
-			want: "host=/tmp port=5432 dbname=data user=postgres",
+			in:   "host=/tmp port=5432 dbname=catalog user=postgres",
+			want: "host=/tmp port=5432 dbname=catalog user=postgres",
 		},
 		{
 			name: "environment fallback",

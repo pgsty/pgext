@@ -57,8 +57,8 @@ schema and catalog loaded (pgext init), keeps an in-memory snapshot of
 the catalog as its cache, and renders English and Chinese catalog pages.
 The JSON query API lives under /api/v1. Web assets are embedded in the binary.`,
 	Example: `
-  pgext serve                                    # local dev: postgres:///data (or $PGURL)
-  pgext serve --db postgres://user:pw@host/data  # explicit connection string
+  pgext serve                                    # local dev: ` + cli.DefaultPGURL + ` (or $PGURL)
+  pgext serve --db postgres://user@host/pgext    # explicit connection string
   pgext serve --db mydb --listen :8080           # database name shorthand, custom port
   curl localhost:8432/api/v1/ext?q=vector        # query the API
 `,
@@ -87,7 +87,7 @@ The JSON query API lives under /api/v1. Web assets are embedded in the binary.`,
 }
 
 func init() {
-	serveCmd.Flags().StringVar(&serveDB, "db", "", "database connection URL or name (default: $PGURL or postgres:///data)")
+	serveCmd.Flags().StringVar(&serveDB, "db", "", "database connection URL or name (overrides -d and PGURL)")
 	serveCmd.Flags().StringVar(&serveListen, "listen", ":8432", "listen address")
 	serveCmd.Flags().DurationVar(&serveCacheTTL, "cache-ttl", 5*time.Minute, "catalog snapshot refresh interval")
 	serveCmd.Flags().StringVar(&serveReloadToken, "reload-token", os.Getenv("PGEXT_RELOAD_TOKEN"), "token enabling POST /api/v1/reload (default: $PGEXT_RELOAD_TOKEN; disabled when empty)")

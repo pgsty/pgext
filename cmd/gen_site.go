@@ -52,7 +52,7 @@ var genSiteCmd = &cobra.Command{
 	Long:  "Generate extension, list and OS pages, the availability matrix and catalog CSV snapshots in the Hugo checkout.",
 	Example: `  pgext gen site
   pgext gen site -D ../pgext-preview
-  PGEXT_SITE_DIR=/tmp/preview pgext gen site -d data`,
+  PGEXT_SITE_DIR=/tmp/preview pgext gen site -d pgext`,
 	Args: cobra.NoArgs,
 	RunE: generateCatalogSite,
 }

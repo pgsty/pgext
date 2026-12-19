@@ -192,7 +192,7 @@ operating systems and PostgreSQL major versions. Hugo pages are written below
 --static-output is omitted, it defaults to a static directory alongside the
 content output directory.`,
 	Example: `  pgext gen matrix
-  pgext gen matrix -d data
+  pgext gen matrix -d pgext
   pgext gen matrix -o /tmp/content --static-output /tmp/static`,
 	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
@@ -281,7 +281,7 @@ var allCmd = &cobra.Command{
 Each generator uses its normal default output directory. All generators are
 attempted, and the command returns a combined error if any step fails.`,
 	Example: `  pgext gen all           # Run every generator
-  pgext gen all -d data   # Use the local data database`,
+  pgext gen all -d pgext  # Use the local pgext database`,
 	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		var runErrors []error

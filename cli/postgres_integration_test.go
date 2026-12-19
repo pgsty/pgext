@@ -11,7 +11,7 @@ import (
 	"pgext/server"
 )
 
-// Uses only the explicitly disposable integration database, never data.pgext.
+// Run only in an explicitly selected disposable integration database.
 func TestPG19PackageCatalogIntegration(t *testing.T) {
 	setupDisposableIntegrationDB(t)
 	ctx := context.Background()

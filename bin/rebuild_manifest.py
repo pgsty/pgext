@@ -542,9 +542,7 @@ def git_status(repo: pathlib.Path) -> str:
 
 def psql_cmd(*extra_args: str) -> list[str]:
     pgurl = os.environ.get("PGURL", "").strip()
-    if pgurl:
-        return ["psql", "-X", pgurl, *extra_args]
-    return ["psql", "-X", "-h", "/tmp", "-p", "5432", "-d", "data", "-U", "postgres", *extra_args]
+    return ["psql", "-X", "-d", pgurl or "pgext", *extra_args]
 
 
 def load_catalog_db_export() -> tuple[bytes, str]:

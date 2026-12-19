@@ -2,7 +2,7 @@
 """
 Generate language-based extension listings for Hugo content.
 
-Reads pgext.extension from postgres:///vonng (overridable) and writes:
+Reads pgext.extension from postgres:///pgext (overridable) and writes:
   - content/list/lang.md
   - content/list/lang.zh.md
 """
@@ -15,7 +15,7 @@ from typing import Dict, List, Optional
 
 import psycopg2
 
-from site_paths import add_site_dir
+from site_paths import add_catalog_dsn, add_site_dir
 
 LANGUAGE_NAV_ORDER = ["C", "C++", "Rust", "Java", "Python", "SQL", "Data"]
 
@@ -56,7 +56,7 @@ class Extension:
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Render language-based extension lists.")
     add_site_dir(parser)
-    parser.add_argument("--dsn", default="postgres:///vonng", help="PostgreSQL connection string")
+    add_catalog_dsn(parser, "--dsn")
     parser.add_argument(
         "--output",
         default=None,

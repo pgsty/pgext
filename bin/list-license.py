@@ -8,7 +8,7 @@ by reading from the pgext database schema.
 Usage:
     python list-license.py [PGURL] [OUTPUT_DIR]
 
-    PGURL: PostgreSQL connection URL (default: postgres:///vonng)
+    PGURL: PostgreSQL connection name or DSN (default: $PGURL or postgres:///pgext)
     OUTPUT_DIR: Output directory for generated files (default: <site>/content/list/)
 """
 
@@ -21,7 +21,7 @@ from typing import Dict, List
 
 import psycopg2
 
-from site_paths import add_site_dir
+from site_paths import add_catalog_dsn, add_site_dir
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(levelname)s: %(message)s')
@@ -242,8 +242,7 @@ def main():
     """Main entry point"""
     parser = argparse.ArgumentParser(description='Generate license-grouped extension lists')
     add_site_dir(parser)
-    parser.add_argument('pgurl', nargs='?', default='postgres:///vonng',
-                        help='PostgreSQL connection URL (default: postgres:///vonng)')
+    add_catalog_dsn(parser, "pgurl", nargs="?")
     parser.add_argument('output_dir', nargs='?', default=None,
                         help='Output directory for generated files')
     parser.add_argument('--verbose', '-v', action='store_true',

@@ -49,7 +49,7 @@ func newDocCommand() *cobra.Command {
 		Use:   "load",
 		Short: "Atomically sync stub/ and stub-zh/ into pgext.doc against pgext.universe",
 		Example: `  pgext doc load --dry-run
-  pgext doc load --pgurl 'host=/tmp port=5432 dbname=data user=postgres'`,
+  pgext doc load --pgurl 'host=/tmp port=5432 dbname=pgext user=postgres'`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			enDir, zhDir, err := resolveStubDirs(loadEN, loadZH)
 			if err != nil {

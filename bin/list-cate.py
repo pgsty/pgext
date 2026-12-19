@@ -5,7 +5,7 @@ Generate PostgreSQL Extension Category List Pages
 Usage:
     python list-cate.py [PGURL] [OUTPUT_DIR]
 
-    PGURL: PostgreSQL connection URL (default: postgres:///)
+    PGURL: PostgreSQL connection name or DSN (default: $PGURL or postgres:///pgext)
     OUTPUT_DIR: Output directory for list files (default: <site>/content/list/)
 """
 
@@ -15,7 +15,7 @@ from typing import List, Optional
 
 import psycopg2
 
-from site_paths import add_site_dir
+from site_paths import add_catalog_dsn, add_site_dir
 
 
 # ============================================================
@@ -225,10 +225,7 @@ def main():
         description='Generate category list pages for Hugo'
     )
     add_site_dir(parser)
-    parser.add_argument(
-        'pgurl', nargs='?', default='postgres:///',
-        help='PostgreSQL connection URL (default: postgres:///)'
-    )
+    add_catalog_dsn(parser, "pgurl", nargs="?")
     parser.add_argument(
         'output_dir', nargs='?', default=None,
         help='Output directory (default: <site>/content/list/)'

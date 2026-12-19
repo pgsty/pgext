@@ -65,4 +65,4 @@ def dump_catalog(destination, pgurl):
 
 
 if __name__ == "__main__":
-    dump_catalog(Path("db"), os.environ["PGURL"])
+    dump_catalog(Path("db"), os.environ.get("PGURL") or "postgres:///pgext")

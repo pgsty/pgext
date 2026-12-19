@@ -1,7 +1,9 @@
 VERSION ?= $(shell git describe --tags --match 'v[0-9]*' --dirty 2>/dev/null || echo dev)
 COMMIT  := $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
 LD_FLAGS := -s -w -X pgext/cmd.Version=$(VERSION) -X pgext/cmd.Commit=$(COMMIT)
-PGURL   ?= postgres:///data
+# Pass the literal DSN through the environment, including spaces and dollar signs.
+override PGURL := $(or $(value PGURL),postgres:///pgext)
+export PGURL
 
 .DEFAULT_GOAL := build
 .PHONY: build b dev serve s gen check check-stubs d da dump load dumps loads dd d2 dump2 load2 gr arm amd 2j rs
@@ -31,41 +33,40 @@ d: amd 2j rs
 
 da: dump dd d2
 # dump extension data to data dir
-dump: export PGURL := $(value PGURL)
 dump:
 	python3 bin/dump_catalog.py
 load:
-	cat db/pg.csv         | psql $(PGURL) -c "COPY pgext.pg         FROM STDIN CSV HEADER;"
-	cat db/os.csv         | psql $(PGURL) -c "COPY pgext.os         FROM STDIN CSV HEADER;"
-	cat db/category.csv   | psql $(PGURL) -c "COPY pgext.category   FROM STDIN CSV HEADER;"
-	cat db/repository.csv | psql $(PGURL) -c "COPY pgext.repository FROM STDIN CSV HEADER;"
-	cat db/extension.csv  | psql $(PGURL) -c "COPY pgext.extension  FROM STDIN CSV HEADER;"
-	psql "$(PGURL)" -X -v ON_ERROR_STOP=1 -1 -c "\copy pgext.universe FROM 'db/universe.csv' CSV HEADER" -f db/universe-sequence.sql
-	cat db/changelog.csv  | psql $(PGURL) -c "COPY pgext.changelog  FROM STDIN CSV HEADER;"
+	cat db/pg.csv         | psql "$$PGURL" -c "COPY pgext.pg         FROM STDIN CSV HEADER;"
+	cat db/os.csv         | psql "$$PGURL" -c "COPY pgext.os         FROM STDIN CSV HEADER;"
+	cat db/category.csv   | psql "$$PGURL" -c "COPY pgext.category   FROM STDIN CSV HEADER;"
+	cat db/repository.csv | psql "$$PGURL" -c "COPY pgext.repository FROM STDIN CSV HEADER;"
+	cat db/extension.csv  | psql "$$PGURL" -c "COPY pgext.extension  FROM STDIN CSV HEADER;"
+	psql "$$PGURL" -X -v ON_ERROR_STOP=1 -1 -c "\copy pgext.universe FROM 'db/universe.csv' CSV HEADER" -f db/universe-sequence.sql
+	cat db/changelog.csv  | psql "$$PGURL" -c "COPY pgext.changelog  FROM STDIN CSV HEADER;"
 
 dumps:
-	pg_dump $(PGURL) -c -x -n pgext -f tmp/pgext.sql
+	pg_dump "$$PGURL" -c -x -n pgext -f tmp/pgext.sql
 loads:
-	psql $(PGURL) -f tmp/pgext.sql
+	psql "$$PGURL" -f tmp/pgext.sql
 
 # dump extension data to data dir
 dd:
-	psql $(PGURL) -c "COPY (SELECT * FROM pgext.category   ORDER BY id)       TO STDOUT CSV HEADER;"  > ~/pgsty/repo/ext/data/category.csv
-	psql $(PGURL) -c "COPY (SELECT * FROM pgext.repository ORDER BY id)       TO STDOUT CSV HEADER;"  > ~/pgsty/repo/ext/data/repository.csv
-	psql $(PGURL) -c "COPY (SELECT * FROM pgext.pig) TO STDOUT CSV HEADER;"  > ~/pgsty/repo/ext/data/extension.csv
+	psql "$$PGURL" -c "COPY (SELECT * FROM pgext.category   ORDER BY id)       TO STDOUT CSV HEADER;"  > ~/pgsty/repo/ext/data/category.csv
+	psql "$$PGURL" -c "COPY (SELECT * FROM pgext.repository ORDER BY id)       TO STDOUT CSV HEADER;"  > ~/pgsty/repo/ext/data/repository.csv
+	psql "$$PGURL" -c "COPY (SELECT * FROM pgext.pig) TO STDOUT CSV HEADER;"  > ~/pgsty/repo/ext/data/extension.csv
 
 # dump extension data to data dir
 d2:
-	psql $(PGURL) -c "COPY (SELECT * FROM pgext.pig) TO STDOUT CSV HEADER;"  > ~/pgsty/pig/cli/ext/assets/extension.csv
+	psql "$$PGURL" -c "COPY (SELECT * FROM pgext.pig) TO STDOUT CSV HEADER;"  > ~/pgsty/pig/cli/ext/assets/extension.csv
 
 
 # dump extension data to data dir
 dump2:
-	psql $(PGURL) -c "COPY (SELECT * FROM pgext.bin ORDER BY pg,os,name DESC)  TO STDOUT CSV HEADER;"  > db/bin.csv
-	psql $(PGURL) -c "COPY (SELECT * FROM pgext.pkg ORDER BY pkg,os,pg) TO STDOUT CSV HEADER;"         > db/pkg.csv
+	psql "$$PGURL" -c "COPY (SELECT * FROM pgext.bin ORDER BY pg,os,name DESC)  TO STDOUT CSV HEADER;"  > db/bin.csv
+	psql "$$PGURL" -c "COPY (SELECT * FROM pgext.pkg ORDER BY pkg,os,pg) TO STDOUT CSV HEADER;"         > db/pkg.csv
 load2:
-	cat db/bin.csv         | psql $(PGURL) -c "COPY pgext.bin FROM STDIN CSV HEADER;"
-	cat db/pkg.csv         | psql $(PGURL) -c "COPY pgext.pkg FROM STDIN CSV HEADER;"
+	cat db/bin.csv         | psql "$$PGURL" -c "COPY pgext.bin FROM STDIN CSV HEADER;"
+	cat db/pkg.csv         | psql "$$PGURL" -c "COPY pgext.pkg FROM STDIN CSV HEADER;"
 
 gr:
 	goreleaser release --clean --skip=publish
