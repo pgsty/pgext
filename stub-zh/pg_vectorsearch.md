@@ -2,16 +2,16 @@
 
 来源：
 
-- [README.md](https://github.com/timescale/pg_vectorsearch/blob/v0.2.0/README.md)
-- [sql/pg_vectorsearch.sql](https://github.com/timescale/pg_vectorsearch/blob/v0.2.0/sql/pg_vectorsearch.sql)
-- [docs/maintenance.md](https://github.com/timescale/pg_vectorsearch/blob/v0.2.0/docs/maintenance.md)
-- [docs/tuning.md](https://github.com/timescale/pg_vectorsearch/blob/v0.2.0/docs/tuning.md)
-- [CHANGELOG.md](https://github.com/timescale/pg_vectorsearch/blob/v0.2.0/CHANGELOG.md)
-- [VERSION](https://github.com/timescale/pg_vectorsearch/blob/v0.2.0/VERSION)
-- [meson.build](https://github.com/timescale/pg_vectorsearch/blob/v0.2.0/meson.build)
-- [pg_vectorsearch.control.in](https://github.com/timescale/pg_vectorsearch/blob/v0.2.0/pg_vectorsearch.control.in)
+- [README.md](https://github.com/timescale/pg_vectorsearch/blob/v0.3.0/README.md)
+- [sql/pg_vectorsearch.sql](https://github.com/timescale/pg_vectorsearch/blob/v0.3.0/sql/pg_vectorsearch.sql)
+- [docs/maintenance.md](https://github.com/timescale/pg_vectorsearch/blob/v0.3.0/docs/maintenance.md)
+- [docs/tuning.md](https://github.com/timescale/pg_vectorsearch/blob/v0.3.0/docs/tuning.md)
+- [CHANGELOG.md](https://github.com/timescale/pg_vectorsearch/blob/v0.3.0/CHANGELOG.md)
+- [VERSION](https://github.com/timescale/pg_vectorsearch/blob/v0.3.0/VERSION)
+- [meson.build](https://github.com/timescale/pg_vectorsearch/blob/v0.3.0/meson.build)
+- [pg_vectorsearch.control.in](https://github.com/timescale/pg_vectorsearch/blob/v0.3.0/pg_vectorsearch.control.in)
 
-`pg_vectorsearch` 0.2.0 是使用 PRISM 索引进行近似最近邻检索的 alpha 扩展，支持 PostgreSQL 18 和 19、原生 `vec32` / `vec16` 类型以及可选的 pgvector 互操作。当前面向测试，行为与维护要求仍在演进。
+`pg_vectorsearch` 0.3.0 是使用 PRISM 索引进行近似最近邻检索的 alpha 扩展，支持 PostgreSQL 18 和 19、原生 `vec32` / `vec16` 类型以及可选的 pgvector 互操作。当前面向测试，行为与维护要求仍在演进。
 
 ### 核心用法
 
@@ -39,7 +39,11 @@ ORDER BY embedding <-> '[3,1,2]' LIMIT 5;
 
 可用 `prism_index_settings` 检查配置，并按维护指南处理持续更新。`prism_rebalance` 仅支持关闭 `centroid_fastscan` 的单层 RaBitQ 质心页索引，不支持默认多层格式。DELETE 留下墓碑，退役页仅能通过 REINDEX 回收。早期候选发布版不支持原位升级。
 
-### 升级到 0.2.0
+### 从 0.2.0 升级到 0.3.0
+
+PGSTY 软件包依赖 OpenBLAS。安装新包并重新连接后执行 `ALTER EXTENSION pg_vectorsearch UPDATE TO '0.3.0'`。已有的 0.2.0 PRISM 索引可直接使用，无需重建。此版本修复了极端数值的余弦距离计算和距离相同时的排序问题。启用 `prism.adaptive_probing` 后，`prism.nprobe` 表示扫描的最大簇数。自适应探测默认关闭。
+
+### 将更早的索引升级到 0.2.0
 
 安装匹配文件，打开尚未加载旧库的新会话，更新 SQL 扩展并重建全部 PRISM 索引：
 

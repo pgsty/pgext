@@ -2,14 +2,14 @@
 
 来源：
 
-- [Official source](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.9.2/Changes)
-- [Official source](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.9.2/LICENSE)
-- [Official source](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.9.2/pg_integrity_checksums.control)
+- [2.10.0 Changes](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.10.0/Changes)
+- [pg_integrity_checksums--2.9.2--2.10.0.sql](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.10.0/sql/pg_integrity_checksums--2.9.2--2.10.0.sql)
+- [pg_integrity_checksums.control](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.10.0/pg_integrity_checksums.control)
 
-- [当前版本资料](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.9.1/README.md)
-- [当前版本资料](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.9.1/pg_integrity_checksums.control)
-- [当前版本资料](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.9.1/Changes)
-- [当前版本资料](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.9.1/pg_integrity_checksums--2.9.0--2.9.1.sql)
+- [2.9.1 README.md](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.9.1/README.md)
+- [2.9.1 pg_integrity_checksums.control](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.9.1/pg_integrity_checksums.control)
+- [2.9.1 Changes](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.9.1/Changes)
+- [2.9.1 pg_integrity_checksums--2.9.0--2.9.1.sql](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.9.1/pg_integrity_checksums--2.9.0--2.9.1.sql)
 
 - [2.9.0 Changes](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.9.0/Changes)
 - [2.8.0 到 2.9.0 SQL](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.9.0/pg_integrity_checksums--2.8.0--2.9.0.sql)
@@ -114,3 +114,9 @@ ALTER EXTENSION pg_integrity_checksums UPDATE TO '2.9.0';
 对于编码既非 UTF8 也非 SQL_ASCII 的数据库，如果旧基线在客户端编码等于服务器编码的会话中计算，包含 XML 的逻辑校验和可能变化。2.9.2 消除了 XML 序列化对会话编码的依赖；此项修复不影响 UTF8 与 SQL_ASCII 数据库。
 
 物理校验和现在包含此前被误当作空闲空间的 BRIN 范围映射内容及相关旧版索引页数据。应重新采集 BRIN 索引、从 PostgreSQL 10 或更早版本升级的索引，以及包含它们的数据库级物理基线。此项物理校验修复不改变逻辑校验和。安装匹配文件、升级扩展并替换已加载旧库的会话。已支持 PostgreSQL 19。2.9.2 使用 PostgreSQL License，早期版本保留原许可证。
+
+### 2.10.0 的逻辑校验值
+
+2.10.0 修正了 `fnv64` 和 `xxh3` 对 `NULL` 的编码，数组、复合类型和范围内的空值也受影响。升级后请重新采集受影响的逻辑校验基线，包括这些表的 CLI v2 基线。物理校验值、`fnv32` 和 `crc32c` 的结果不变。
+
+用 `pg_integrity_checksums_progress()` 可查看运行中的扫描。启用并行工作进程后，`pg_table_row_checksums()` 返回的行顺序不固定。需要按顺序比较时，请指定 `ORDER BY`。

@@ -2,14 +2,14 @@
 
 Sources:
 
-- [Official source](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.9.2/Changes)
-- [Official source](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.9.2/LICENSE)
-- [Official source](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.9.2/pg_integrity_checksums.control)
+- [2.10.0 Changes](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.10.0/Changes)
+- [pg_integrity_checksums--2.9.2--2.10.0.sql](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.10.0/sql/pg_integrity_checksums--2.9.2--2.10.0.sql)
+- [pg_integrity_checksums.control](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.10.0/pg_integrity_checksums.control)
 
-- [Current version source](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.9.1/README.md)
-- [Current version source](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.9.1/pg_integrity_checksums.control)
-- [Current version source](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.9.1/Changes)
-- [Current version source](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.9.1/pg_integrity_checksums--2.9.0--2.9.1.sql)
+- [2.9.1 README.md](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.9.1/README.md)
+- [2.9.1 pg_integrity_checksums.control](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.9.1/pg_integrity_checksums.control)
+- [2.9.1 Changes](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.9.1/Changes)
+- [2.9.1 pg_integrity_checksums--2.9.0--2.9.1.sql](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.9.1/pg_integrity_checksums--2.9.0--2.9.1.sql)
 
 - [2.9.0 Changes](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.9.0/Changes)
 - [2.8.0 to 2.9.0 SQL](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.9.0/pg_integrity_checksums--2.8.0--2.9.0.sql)
@@ -114,3 +114,9 @@ On PostgreSQL 17+, table, index, bucket and database scans use read streams; Pos
 In databases using neither UTF8 nor SQL_ASCII, logical checksums involving XML can change when the old baseline was computed with client encoding equal to server encoding. Version 2.9.2 removes that session-dependent XML serialization. UTF8 and SQL_ASCII databases are unaffected by this fix.
 
 Physical checksums now include BRIN range-map contents and relevant legacy index-page data previously treated as unused space. Recapture physical baselines for BRIN indexes and indexes upgraded from PostgreSQL 10 or earlier, including database-level physical baselines containing them. This physical fix does not change logical checksums. Install matching files, update the extension and replace sessions loading the old library. PostgreSQL 19 is supported. Version 2.9.2 is distributed under the PostgreSQL License; earlier releases retain their original license.
+
+### Logical checksums in 2.10.0
+
+Version 2.10.0 fixes how `fnv64` and `xxh3` encode `NULL`, including nulls inside arrays, composite values and ranges. After upgrading, recapture affected logical baselines, including CLI v2 baselines for these tables. Physical checksums and the `fnv32` and `crc32c` results are unchanged.
+
+`pg_integrity_checksums_progress()` reports active scans. With parallel workers enabled, `pg_table_row_checksums()` can return rows in any order. Use `ORDER BY` when comparing ordered output.

@@ -3,13 +3,13 @@
 来源：
 
 - [PGDG PG18 RPM 软件包](https://download.postgresql.org/pub/repos/yum/18/redhat/rhel-9.9-x86_64/)
-- [PGSTY 3.7.1 RPM（PG19，EL9）](https://repo.pigsty.io/yum/pgsql/el9.x86_64/postgres-decoderbufs_19-3.7.1-1PGSTY.el9.x86_64.rpm)
-- [Debezium decoderbufs 3.7.1.Final README](https://github.com/debezium/postgres-decoderbufs/blob/v3.7.1.Final/README.md)
-- [输出插件控制文件](https://github.com/debezium/postgres-decoderbufs/blob/v3.7.1.Final/decoderbufs.control)
+- [Debezium 3.8](https://debezium.io/releases/3.8/)
+- [Debezium decoderbufs 3.8.0.Final README](https://github.com/debezium/postgres-decoderbufs/blob/v3.8.0.Final/README.md)
+- [输出插件控制文件](https://github.com/debezium/postgres-decoderbufs/blob/v3.8.0.Final/decoderbufs.control)
 - [3.8.0.Beta1 README](https://github.com/debezium/postgres-decoderbufs/blob/v3.8.0.Beta1/README.md)
 - [3.8.0.Beta1 control](https://github.com/debezium/postgres-decoderbufs/blob/v3.8.0.Beta1/decoderbufs.control)
 - [PGDG packages](https://apt.postgresql.org/pub/repos/apt/pool/main/p/postgres-decoderbufs/)
-- [Protocol Buffers 消息定义](https://github.com/debezium/postgres-decoderbufs/blob/v3.7.1.Final/proto/pg_logicaldec.proto)
+- [Protocol Buffers 消息定义](https://github.com/debezium/postgres-decoderbufs/blob/v3.8.0.Final/proto/pg_logicaldec.proto)
 
 `decoderbufs` 是 Debezium PostgreSQL 连接器使用的逻辑解码输出插件。它将 WAL 中的变更转换为 Protocol Buffers 消息，无需执行 `CREATE EXTENSION`。
 
@@ -23,6 +23,8 @@ wal_level = logical
 max_wal_senders = 8
 max_replication_slots = 4
 ```
+
+在 PostgreSQL 19 上，创建复制槽前应将 `decoderbufs` 加入 `output_plugin_libraries`，保留 `pgoutput` 等原有条目。
 
 复制用户还需要 `REPLICATION` 属性和匹配的 `pg_hba.conf` 规则。请按实际网络环境配置身份验证。
 
@@ -60,4 +62,4 @@ FROM pg_logical_slot_get_changes(
 
 消费者确认进度前，逻辑复制槽会保留 WAL。监控 `pg_replication_slots`，确认复制槽已废弃后再将其删除，防止磁盘耗尽。请使用对应版本的 Debezium 连接器测试表结构变更、复制标识、类型映射和大事务。
 
-上游注明构建需要 PostgreSQL 9.6 及以上版本和 protobuf-c。3.7.1.Final 与 3.8.0.Beta1 的控制文件均为 0.1.0。截至 2026-12-16，PGDG 为 PostgreSQL 15–18 提供 3.8.0.Beta1 预发布版 RPM，为 15–19 提供同一预发布版的 DEB。PostgreSQL 19 的 PGSTY RPM 仍为 3.7.1。部署前请核对完整包版本及其与 Debezium 连接器的兼容性。
+3.8.0.Final 的控制文件仍标为 0.1.0。PGDG 为 PostgreSQL 15–18 提供 RPM，为 15–19 提供 DEB。本批核对的 PGDG 包为 3.8.0.Beta1。PGSTY 为 EL9 和 EL10 上的 PostgreSQL 19 构建了 3.8.0.Final RPM。部署前应查看完整包版本中的预发布标记，并核对连接器兼容性。

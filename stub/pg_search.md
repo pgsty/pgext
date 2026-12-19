@@ -2,10 +2,10 @@
 
 Sources:
 
-- [0.28.0.mdx](https://api.pgxn.org/src/pg_search/pg_search-0.28.0/docs/project/changelog/0.28.0.mdx)
-- [pg_search.control](https://api.pgxn.org/src/pg_search/pg_search-0.28.0/pg_search/pg_search.control)
-- [Cargo.toml](https://api.pgxn.org/src/pg_search/pg_search-0.28.0/pg_search/Cargo.toml)
-- [pg_search--0.27.1--0.28.0.sql](https://api.pgxn.org/src/pg_search/pg_search-0.28.0/pg_search/sql/pg_search--0.27.1--0.28.0.sql)
+- [0.28.2.mdx](https://api.pgxn.org/src/pg_search/pg_search-0.28.2/docs/project/changelog/0.28.2.mdx)
+- [pg_search.control](https://api.pgxn.org/src/pg_search/pg_search-0.28.2/pg_search/pg_search.control)
+- [Cargo.toml](https://api.pgxn.org/src/pg_search/pg_search-0.28.2/pg_search/Cargo.toml)
+- [pg_search--0.28.1--0.28.2.sql](https://api.pgxn.org/src/pg_search/pg_search-0.28.2/pg_search/sql/pg_search--0.28.1--0.28.2.sql)
 - [Official source](https://www.paradedb.com/docs/project/changelog/0.27.1.md)
 - [Official source](https://api.pgxn.org/src/pg_search/pg_search-0.27.1/pg_search/pg_search.control)
 
@@ -45,7 +45,7 @@ Sources:
 - [Query vectors](https://github.com/paradedb/paradedb/blob/v0.25.11/docs/documentation/vector/querying.mdx)
 - [Hybrid-search overview](https://github.com/paradedb/paradedb/blob/v0.25.11/docs/documentation/hybrid/overview.mdx)
 
-`pg_search` 0.28.0 adds ParadeDB's full-text, structured, vector, and hybrid search index to PostgreSQL. Version 0.25 uses the `paradedb` index access method; the older `bm25` access-method name remains a compatibility alias. The extension must load through `shared_preload_libraries`. Version 0.28.0 supports building on PostgreSQL 15–19, with prebuilt availability tracked separately. Install `vector` for examples that use pgvector columns.
+`pg_search` 0.28.2 adds ParadeDB's full-text, structured, vector, and hybrid search index to PostgreSQL. Version 0.25 uses the `paradedb` index access method; the older `bm25` access-method name remains a compatibility alias. The extension must load through `shared_preload_libraries`. Version 0.28.2 supports building on PostgreSQL 15–19, with prebuilt availability tracked separately. Install `vector` for examples that use pgvector columns.
 
 ### Install and Build an Index
 
@@ -133,7 +133,7 @@ LIMIT 20;
 - Versions 0.25.4 through 0.25.6 add `paradedb.vector_clusters`, partition-aware index builds, aggregate score joins, unified planner-warning controls, and bitmap-scan intersection. They also fix dropped bitmap-intersection children and sortable encoding for negative high-precision `numeric` values. Validate plans and ordering after the upgrade even when no explicit new index migration is documented.
 - Versions 0.25.7–0.25.10 extend partition-aware concurrent builds, lateral array unnest and join aggregates, and parallel aggregation. Version 0.25.10 restores parallel top-K planning and fixes HOT-redirect row loss, missing JSON-path values, and aggregate defaults whose types cannot preserve the requested value. Review result correctness and query plans after upgrading.
 - Version 0.25.11 fixes a backend crash when a search scan is cancelled or terminated and treats a null `STRING_AGG` delimiter as an empty separator.
-- Since 0.28.0, pgvector is optional. The example installs it explicitly for its column type. Restart PostgreSQL after setting `shared_preload_libraries`.
+- Since 0.28.0, the `vector` extension is optional. The example installs it explicitly for its column type. Restart PostgreSQL after setting `shared_preload_libraries`.
 - Query plans, tokenization, and ranking can change when an index is rebuilt with different field options. Test relevance and vector recall with production-shaped data before rollout.
 
 ### 0.26.0 Migration
@@ -198,4 +198,8 @@ Replace old `paradedb.*_inlist_pushdown_max_*` settings with `paradedb.hash_join
 
 ### Upgrade to 0.28.0
 
-Version 0.28.0 adds `pdb.vector` and removes the hard dependency on `vector`. It builds on PostgreSQL 19. Validate proximity matches and rankings against representative queries. Nested proximity clauses keep their ranges, and values persisted in the new `pdb.query` proximity format do not parse on older releases. Retain the standby and index migration steps described below when crossing 0.27.0.
+Version 0.28.0 adds `pdb.vector` and removes the hard dependency on `vector`. It builds on PostgreSQL 19. Validate proximity matches and rankings against representative queries. Nested proximity clauses keep their ranges, and values persisted in the new `pdb.query` proximity format do not parse on older releases. Retain the standby and index migration steps described above when crossing 0.27.0.
+
+### Upgrade to 0.28.2
+
+Version 0.28.2 restores the SQL upgrade path from 0.27.2 to 0.28.x. It fixes cases where a join filter changed `pdb.score()` and where grouped results reached a parent node in the wrong order. After updating the package and restarting PostgreSQL, run `ALTER EXTENSION pg_search UPDATE TO '0.28.2'` in each database that uses it.

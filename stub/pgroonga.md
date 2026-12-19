@@ -2,22 +2,20 @@
 
 Sources:
 
-- [PGSTY 4.1.1-2 RPM for PG18 on EL9](https://repo.pigsty.io/yum/pgsql/el9.x86_64/pgroonga_18-4.1.1-2PGSTY.el9.x86_64.rpm)
+- [Groonga 16.2.0](https://github.com/groonga/groonga/releases/tag/v16.2.0)
 - [PGroonga 4.1.1 release](https://github.com/pgroonga/pgroonga/releases/tag/4.1.1)
 - [Extension control](https://github.com/pgroonga/pgroonga/blob/4.1.1/pgroonga.control)
 - [SQL operators and functions](https://github.com/pgroonga/pgroonga/blob/4.1.1/data/pgroonga.sql)
 - [Search tutorial](https://pgroonga.github.io/tutorial/)
 - [Upgrade guide](https://pgroonga.github.io/upgrade/)
 - [4.1.0 maintenance fixes](https://github.com/pgroonga/pgroonga/releases/tag/4.1.0)
-- [Groonga 16.1.9](https://github.com/groonga/groonga/commit/de887589c276211128648c84a67d54fa43f92c6e)
 - [Bookworm runtime](https://repo.pigsty.io/apt/pgsql/bookworm/pool/main/g/groonga/libgroonga0_16.0.5-1_amd64.deb)
-- [Noble runtime](https://repo.pigsty.io/apt/pgsql/noble/pool/main/g/groonga/libgroonga0_16.1.8-1_amd64.deb)
 
 `pgroonga` 4.1.1 provides Groonga-backed indexes for multilingual full-text search. It installs the `pgroonga` access method and SQL operators; ordinary use does not require shared preload.
 
 ### Core Workflow
 
-Install compatible PGroonga and Groonga libraries, then create the extension as an administrator:
+For PostgreSQL, install PGroonga for the server’s major version and its Groonga runtime. For IvorySQL 5.7, install `ivorysql-18-contrib`. For IvorySQL 6.0, install `ivorysql-19-contrib`. Both packages include PGroonga 4.1.1. Connect to the target database as an administrator and run the following example.
 
 ```sql
 CREATE EXTENSION pgroonga;
@@ -45,7 +43,7 @@ PGroonga manages derived index files in addition to table data. Plan disk capaci
 
 ### Groonga and PostGIS Raster
 
-On EL9 and EL10, the PGSTY 4.1.1-2 RPM requires Groonga 16.1.9 or newer. The Groonga 16.1.9 runtime uses Arrow and Arrow Compute 26.0.1. The Noble runtime also uses Arrow 26. Debian 12 packages Groonga 16.0.5 with Arrow 24. When combining PGroonga and PostGIS Raster in a backend, check the libraries used by both Groonga and GDAL. Older EL 8/9 combinations with mismatched Arrow libraries could crash on backend exit. Validate the installed builds together, including closing the session.
+On EL9 and EL10, PGroonga 4.1.1-3 RPMs require Groonga 16.2.0 or later. The 4.1.1-2 DEBs for Debian 13 and Ubuntu 22.04, 24.04 and 26.04 have the same minimum. Debian 12 keeps 4.1.1-1 with Groonga 16.0.5. These builds use Arrow 26, except on Debian 12 where they use Arrow 24. When combining PGroonga and PostGIS Raster in a backend, check the libraries used by both Groonga and GDAL. Older EL 8/9 combinations with mismatched Arrow libraries could crash on backend exit. Validate the installed builds together, including closing the session.
 
 MeCab tokenization additionally needs the matching Groonga tokenizer plugin and dictionary. Installing the PostgreSQL extension alone does not supply every optional tokenizer; verify the requested tokenizer before building an index that names it.
 

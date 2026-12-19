@@ -1,9 +1,9 @@
-
-
-
 ## Usage
 
-> Sources: [pg_stat_backtrace upstream README](https://github.com/Nickyoung0/pg_stat_backtrace), [upstream changelog](https://github.com/Nickyoung0/pg_stat_backtrace/blob/main/CHANGELOG.md), local source tarball `pg_stat_backtrace-1.0.0.tar.gz`.
+Sources:
+
+- [README](https://github.com/Nickyoung0/pg_stat_backtrace/blob/v1.0.1/README.md)
+- [CHANGELOG](https://github.com/Nickyoung0/pg_stat_backtrace/blob/v1.0.1/CHANGELOG.md)
 
 `pg_stat_backtrace` captures or logs the C-level stack backtrace of a PostgreSQL backend or auxiliary process on the same Linux host. It uses `ptrace(PTRACE_SEIZE)` plus `libunwind`; it does not use `shared_preload_libraries` and does not send `SIGSTOP` to the target.
 
@@ -80,7 +80,7 @@ SELECT pg_get_backtrace(pg_backend_pid());
 
 ### Operational Caveats
 
-- Version 1.0.0 supports PostgreSQL 14-18. Upstream 1.0.0 also advertises PostgreSQL 19 compatibility.
+- Version 1.0.1 checks that the unwinding library can link into a shared object at build time. The SQL version remains 1.0. PGSTY packages target PostgreSQL 15–19.
 - The extension is Linux-only and depends on `libunwind` / `libunwind-ptrace` at build and runtime.
 - On hosts with Yama ptrace restrictions, backend-to-backend capture may require `kernel.yama.ptrace_scope = 0`.
 - The target process is briefly paused while the stack is unwound. Avoid tight loops against critical processes such as `walwriter`, `checkpointer`, or synchronous-replication `walsender` on busy primaries.

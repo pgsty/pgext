@@ -2,16 +2,16 @@
 
 Sources:
 
-- [README.md](https://github.com/timescale/pg_vectorsearch/blob/v0.2.0/README.md)
-- [sql/pg_vectorsearch.sql](https://github.com/timescale/pg_vectorsearch/blob/v0.2.0/sql/pg_vectorsearch.sql)
-- [docs/maintenance.md](https://github.com/timescale/pg_vectorsearch/blob/v0.2.0/docs/maintenance.md)
-- [docs/tuning.md](https://github.com/timescale/pg_vectorsearch/blob/v0.2.0/docs/tuning.md)
-- [CHANGELOG.md](https://github.com/timescale/pg_vectorsearch/blob/v0.2.0/CHANGELOG.md)
-- [VERSION](https://github.com/timescale/pg_vectorsearch/blob/v0.2.0/VERSION)
-- [meson.build](https://github.com/timescale/pg_vectorsearch/blob/v0.2.0/meson.build)
-- [pg_vectorsearch.control.in](https://github.com/timescale/pg_vectorsearch/blob/v0.2.0/pg_vectorsearch.control.in)
+- [README.md](https://github.com/timescale/pg_vectorsearch/blob/v0.3.0/README.md)
+- [sql/pg_vectorsearch.sql](https://github.com/timescale/pg_vectorsearch/blob/v0.3.0/sql/pg_vectorsearch.sql)
+- [docs/maintenance.md](https://github.com/timescale/pg_vectorsearch/blob/v0.3.0/docs/maintenance.md)
+- [docs/tuning.md](https://github.com/timescale/pg_vectorsearch/blob/v0.3.0/docs/tuning.md)
+- [CHANGELOG.md](https://github.com/timescale/pg_vectorsearch/blob/v0.3.0/CHANGELOG.md)
+- [VERSION](https://github.com/timescale/pg_vectorsearch/blob/v0.3.0/VERSION)
+- [meson.build](https://github.com/timescale/pg_vectorsearch/blob/v0.3.0/meson.build)
+- [pg_vectorsearch.control.in](https://github.com/timescale/pg_vectorsearch/blob/v0.3.0/pg_vectorsearch.control.in)
 
-`pg_vectorsearch` 0.2.0 is an alpha extension for approximate nearest-neighbor search with the PRISM index. It supports PostgreSQL 18 and 19, native `vec32` / `vec16` types and optional pgvector interoperability. It is intended for testing, with evolving behavior and maintenance requirements.
+`pg_vectorsearch` 0.3.0 is an alpha extension for approximate nearest-neighbor search with the PRISM index. It supports PostgreSQL 18 and 19, native `vec32` / `vec16` types and optional pgvector interoperability. It is intended for testing, with evolving behavior and maintenance requirements.
 
 ### Core Workflow
 
@@ -39,7 +39,11 @@ Load representative data before building the index. L2 and cosine indexes suppor
 
 Inspect `prism_index_settings` and follow the maintenance guide for churn. `prism_rebalance` supports only flat RaBitQ centroid-page indexes with `centroid_fastscan` off, not the default multilevel format. DELETE leaves tombstones, and retired pages are reclaimed only by REINDEX. There is no in-place upgrade from the earlier release candidates.
 
-### Upgrade to 0.2.0
+### Upgrade from 0.2.0 to 0.3.0
+
+The PGSTY packages require OpenBLAS. After installing the new package, reconnect and run `ALTER EXTENSION pg_vectorsearch UPDATE TO '0.3.0'`. Existing 0.2.0 PRISM indexes can be used without a rebuild. The release fixes cosine distances for extreme values and ordering when distances tie. If you enable `prism.adaptive_probing`, `prism.nprobe` sets the maximum number of clusters to scan. Adaptive probing is off by default.
+
+### Upgrading older indexes to 0.2.0
 
 Install matching files, start a fresh session that has not loaded the old library, update the SQL extension and rebuild every PRISM index:
 

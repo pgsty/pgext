@@ -2,10 +2,10 @@
 
 来源：
 
-- [0.28.0.mdx](https://api.pgxn.org/src/pg_search/pg_search-0.28.0/docs/project/changelog/0.28.0.mdx)
-- [pg_search.control](https://api.pgxn.org/src/pg_search/pg_search-0.28.0/pg_search/pg_search.control)
-- [Cargo.toml](https://api.pgxn.org/src/pg_search/pg_search-0.28.0/pg_search/Cargo.toml)
-- [pg_search--0.27.1--0.28.0.sql](https://api.pgxn.org/src/pg_search/pg_search-0.28.0/pg_search/sql/pg_search--0.27.1--0.28.0.sql)
+- [0.28.2.mdx](https://api.pgxn.org/src/pg_search/pg_search-0.28.2/docs/project/changelog/0.28.2.mdx)
+- [pg_search.control](https://api.pgxn.org/src/pg_search/pg_search-0.28.2/pg_search/pg_search.control)
+- [Cargo.toml](https://api.pgxn.org/src/pg_search/pg_search-0.28.2/pg_search/Cargo.toml)
+- [pg_search--0.28.1--0.28.2.sql](https://api.pgxn.org/src/pg_search/pg_search-0.28.2/pg_search/sql/pg_search--0.28.1--0.28.2.sql)
 - [Official source](https://www.paradedb.com/docs/project/changelog/0.27.1.md)
 - [Official source](https://api.pgxn.org/src/pg_search/pg_search-0.27.1/pg_search/pg_search.control)
 
@@ -45,7 +45,7 @@
 - [查询向量](https://github.com/paradedb/paradedb/blob/v0.25.11/docs/documentation/vector/querying.mdx)
 - [混合搜索概述](https://github.com/paradedb/paradedb/blob/v0.25.11/docs/documentation/hybrid/overview.mdx)
 
-`pg_search` 0.28.0 为 PostgreSQL 增加 ParadeDB 的全文、结构化、向量和混合搜索索引。版本 0.25 使用 `paradedb` 索引访问方法；旧的 `bm25` 访问方法名称仍保留为兼容别名。该扩展必须通过 `shared_preload_libraries` 加载。0.28.0 支持在 PostgreSQL 15–19 上构建，预构建包的可用性另行记录。使用 pgvector 类型的示例需要安装 `vector`。
+`pg_search` 0.28.2 为 PostgreSQL 增加 ParadeDB 的全文、结构化、向量和混合搜索索引。版本 0.25 使用 `paradedb` 索引访问方法；旧的 `bm25` 访问方法名称仍保留为兼容别名。该扩展必须通过 `shared_preload_libraries` 加载。0.28.2 支持在 PostgreSQL 15–19 上构建，预构建包的可用性另行记录。使用 pgvector 类型的示例需要安装 `vector`。
 
 ### 安装并构建索引
 
@@ -199,3 +199,7 @@ Join Scan 现在支持在 `INNER` 和 `SEMI`（`IN` / `EXISTS`）连接中对向
 ### 升级至 0.28.0
 
 0.28.0 新增 `pdb.vector`，并取消对 `vector` 的硬依赖。该版本可在 PostgreSQL 19 上构建。用代表性查询检查邻近匹配及排序。嵌套邻近子句保留各自的范围，以新版 `pdb.query` 邻近格式持久化的值无法在旧版本解析。跨越 0.27.0 升级时仍需执行本文记录的备库和索引迁移步骤。
+
+### 升级到 0.28.2
+
+0.28.2 补齐了从 0.27.2 到 0.28.x 的 SQL 升级路径，修复了连接过滤条件影响 `pdb.score()` 评分、分组结果未按上层节点要求排序的问题。更新软件包并重启 PostgreSQL 后，在每个使用该扩展的数据库中执行 `ALTER EXTENSION pg_search UPDATE TO '0.28.2'`。

@@ -2,9 +2,10 @@
 
 Sources:
 
-- [v0.0.10](https://github.com/aiyou178/pg_pinyin/releases/tag/v0.0.10)
-- [readme.md](https://github.com/aiyou178/pg_pinyin/blob/v0.0.10/readme.md)
-- [pg_pinyin--0.0.9--0.0.10.sql](https://github.com/aiyou178/pg_pinyin/blob/v0.0.10/pg_pinyin--0.0.9--0.0.10.sql)
+- [v0.0.11](https://github.com/aiyou178/pg_pinyin/releases/tag/v0.0.11)
+- [readme.md](https://github.com/aiyou178/pg_pinyin/blob/v0.0.11/readme.md)
+- [pg_pinyin--0.0.10--0.0.11.sql](https://github.com/aiyou178/pg_pinyin/blob/v0.0.11/pg_pinyin--0.0.10--0.0.11.sql)
+- [sql/data/NOTICE.md](https://github.com/aiyou178/pg_pinyin/blob/v0.0.11/sql/data/NOTICE.md)
 
 - [Upstream source](https://github.com/aiyou178/pg_pinyin/releases/tag/v0.0.9)
 - [Upstream source](https://github.com/aiyou178/pg_pinyin/blob/v0.0.9/readme.md)
@@ -18,7 +19,7 @@ Sources:
 
 pg_pinyin romanizes Chinese text and exposes tokenizer and query helpers for search applications. Use pg_pinyin to create stable Pinyin search keys, tokenize Han text, or expand Pinyin input into a pg_search regular-expression query.
 
-0.0.10 supports PostgreSQL 15–19. Install the library for the matching server major before applying the packaged SQL update.
+0.0.11 supports PostgreSQL 15–19. Install the library for the matching server major before applying the packaged SQL update.
 
 ### Create the Extension
 
@@ -88,4 +89,6 @@ Version 0.0.10 adds PostgreSQL 19 GA support. Its minimum server minors are 15.2
 
 Longest-first parsing can now backtrack when a complete sequence exists: tuikuanguize resolves to tui kuan gui ze. Explicit spaces, apostrophes and tone boundaries still constrain parsing. Dictionary lookup caches now respect snapshot and command state, savepoint rollback, dictionary refresh and suffix-table changes. Tokenizer cast caching respects role and privilege changes, including casts returning SQL NULL.
 
-After installing matching files, reconnect and run `ALTER EXTENSION pg_pinyin UPDATE TO '0.0.10'`. The migration preserves live dictionaries and stored generated values; it does not retroactively recompute stored search keys. Independent SQL-backend users must refresh sql/pinyin.sql and sql/word.sql. Test existing search inputs and regenerate derived keys deliberately when required.
+### Embedded dictionary in 0.0.11
+
+Install the matching package, reconnect and run `ALTER EXTENSION pg_pinyin UPDATE TO '0.0.11'`. The upgrade preserves existing function OIDs, generated columns and custom dictionary rows. When the tables match the bundled dictionary, lookups can use an embedded read-only copy. Check `pinyin_dictionary_status()` before changing any entries. The package includes the dictionary attribution and licenses.

@@ -2,9 +2,10 @@
 
 来源：
 
-- [v0.0.10](https://github.com/aiyou178/pg_pinyin/releases/tag/v0.0.10)
-- [readme.md](https://github.com/aiyou178/pg_pinyin/blob/v0.0.10/readme.md)
-- [pg_pinyin--0.0.9--0.0.10.sql](https://github.com/aiyou178/pg_pinyin/blob/v0.0.10/pg_pinyin--0.0.9--0.0.10.sql)
+- [v0.0.11](https://github.com/aiyou178/pg_pinyin/releases/tag/v0.0.11)
+- [readme.md](https://github.com/aiyou178/pg_pinyin/blob/v0.0.11/readme.md)
+- [pg_pinyin--0.0.10--0.0.11.sql](https://github.com/aiyou178/pg_pinyin/blob/v0.0.11/pg_pinyin--0.0.10--0.0.11.sql)
+- [sql/data/NOTICE.md](https://github.com/aiyou178/pg_pinyin/blob/v0.0.11/sql/data/NOTICE.md)
 
 - [Upstream source](https://github.com/aiyou178/pg_pinyin/releases/tag/v0.0.9)
 - [Upstream source](https://github.com/aiyou178/pg_pinyin/blob/v0.0.9/readme.md)
@@ -18,7 +19,7 @@
 
 pg_pinyin 对中文文本进行拉丁化，并提供分词器和查询辅助工具，适用于搜索应用。使用 pg_pinyin 可以创建稳定的拼音搜索键、分汉字文本或扩展拼音输入为 pg_search 正则表达式查询。
 
-0.0.10 支持 PostgreSQL 15–19。安装对应主版本的库后，再应用随包 SQL 升级脚本。
+0.0.11 支持 PostgreSQL 15–19。安装对应主版本的库后，再应用随包 SQL 升级脚本。
 
 ### 创建扩展
 
@@ -88,4 +89,6 @@ pinyin_word_romanize_batch(text[]) 接受独立的纯文本文档，支持 NULL 
 
 最长优先解析在存在完整音节序列时可以回溯：tuikuanguize 会解析为 tui kuan gui ze。显式空格、撇号和声调边界仍约束解析。词典查找缓存现在遵循快照与命令状态，并正确处理保存点回滚、词典刷新和后缀表变化。分词器类型转换缓存遵循角色与权限变化，包括返回 SQL NULL 的转换。
 
-安装匹配文件后重新连接，执行 `ALTER EXTENSION pg_pinyin UPDATE TO '0.0.10'`。迁移保留现有词典和已存储的生成列值，不会追溯重算搜索键。独立 SQL 后端用户需更新 sql/pinyin.sql 和 sql/word.sql。应测试现有搜索输入，并按实际需要显式重建派生键。
+### 0.0.11 的内置词典
+
+安装对应的软件包，重新连接后执行 `ALTER EXTENSION pg_pinyin UPDATE TO '0.0.11'`。升级保留已有函数的 OID、生成列和自定义词条。词典表与随包词典一致时，查询可直接读取编译时嵌入的只读副本。修改词条前，可用 `pinyin_dictionary_status()` 查看词典状态。软件包包含词典来源及许可说明。

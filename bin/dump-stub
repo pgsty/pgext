@@ -1,6 +1,7 @@
 #!/usr/bin/env sh
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+export PGURL="${PGURL:-postgres:///pgext}"
 export PGEXT_SOURCE_DIR="${PGEXT_SOURCE_DIR:-$ROOT}"
 if [ -x "$ROOT/pgext" ] && "$ROOT/pgext" doc dump --help >/dev/null 2>&1; then
   exec "$ROOT/pgext" doc dump "$@"
