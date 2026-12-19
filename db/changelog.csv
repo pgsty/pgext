@@ -1,4 +1,20 @@
 ds,pkg,old_ver,new_ver,note_en,note_zh
+2026-12-19,decoderbufs,3.7.1,3.8.0,3.8.0.Final for PG19 on EL9/10. Include decoderbufs in output_plugin_libraries before creating a slot,为 EL9/10 的 PG19 补充 3.8.0.Final，建槽前需将 decoderbufs 加入 output_plugin_libraries
+2026-12-19,fsm_core,1.4.2,1.7.0,Include intermediate upgrades through 1.5.0 and 1.6.0. Active instances now have status active,包含经过 1.5.0 和 1.6.0 的升级脚本，活动实例的状态由 NULL 改为 active
+2026-12-19,groonga,16.1.9-1,16.2.0-1,Upgrade RPM 16.1.9-1 and DEB 16.1.8-1 to 16.2.0-1 with Arrow 26. Debian 12 keeps Groonga 16.0.5 and Arrow 24,RPM 从 16.1.9-1、DEB 从 16.1.8-1 升至 16.2.0-1，使用 Arrow 26。Debian 12 保留 Groonga 16.0.5 和 Arrow 24
+2026-12-19,ivorysql-18,5.6-2,5.7-1,PostgreSQL 18.7 from the IvorySQL 5.7 stable branch snapshot aa3bf9e36825,使用 IvorySQL 5.7 稳定分支快照 aa3bf9e36825，对应 PostgreSQL 18.7
+2026-12-19,ivorysql-18-contrib,5.6-6,5.7-1,"Rebuild 38 extensions for IvorySQL 5.7, upgrading from RPM 5.6-6 and DEB 5.6-4. On x86_64, vectorscale requires AVX2 and FMA",为 IvorySQL 5.7 重建 38 个第三方扩展，原版本为 RPM 5.6-6、DEB 5.6-4。x86_64 上的 vectorscale 需要 AVX2 和 FMA
+2026-12-19,ivorysql-19-contrib,,6.0-1,"Add 32 third-party extensions for the existing 6.0-2 kernel, including postgis_sfcgal on both architectures",为已有 6.0-2 内核补齐 32 个第三方扩展，两种架构均包含 postgis_sfcgal
+2026-12-19,kyber,0.1.1,0.2.0,Testing release for PG15–19. Includes the upgrade path through 0.1.2,PG15–19 测试版，包含经 0.1.2 升级的脚本
+2026-12-19,pg_integrity_checksums,2.9.2,2.10.0,Recapture fnv64 and xxh3 logical baselines for data containing NULL. Add scan progress reporting,含 NULL 的 fnv64 和 xxh3 逻辑校验基线需要重采，新增扫描进度查询
+2026-12-19,pg_lock_tree,1.5.2,1.5.3,Fix indirect waiters behind prepared transactions and validate retention intervals,修正预备事务后的间接等待链，校验清理和归档的保留时间
+2026-12-19,pg_pinyin,0.0.10,0.0.11,Embed the dictionary for faster lookups and include data attribution and licenses,内置词典加速查询，随包提供数据来源和许可说明
+2026-12-19,pg_search,0.28.0,0.28.2,Fix join scoring and grouped result ordering. Restore the SQL upgrade path from 0.27.2,修复连接查询评分和分组结果排序，补齐从 0.27.2 升级的 SQL 脚本
+2026-12-19,pg_stat_backtrace,1.0.0,1.0.1,Check libunwind linkage at build time. SQL version remains 1.0,构建时检查 libunwind 链接，SQL 版本仍为 1.0
+2026-12-19,pg_vectorsearch,0.2.0,0.3.0,Alpha for PG18–19. Add adaptive probing. Existing 0.2.0 PRISM indexes need no rebuild,PG18–19 试用版，新增自适应探测，0.2.0 的 PRISM 索引无需重建
+2026-12-19,pgdog,0.1.68,0.1.69,Fix cross-shard subqueries and a crash when LIMIT or OFFSET receives NULL. Reduce memory use for cross-shard aggregates,修复跨分片子查询和 LIMIT 或 OFFSET 参数为 NULL 时的崩溃，降低跨分片聚合的内存占用
+2026-12-19,pgroonga,4.1.1-2,4.1.1-3,Rebuild PGroonga and pgroonga_database with Groonga 16.2.0. RPM 4.1.1-2 → 4.1.1-3 and DEB 4.1.1-1 → 4.1.1-2. Debian 12 keeps 4.1.1-1,使用 Groonga 16.2.0 重建 PGroonga 和 pgroonga_database。RPM 从 4.1.1-2 升至 4.1.1-3，DEB 从 4.1.1-1 升至 4.1.1-2。Debian 12 保留 4.1.1-1
+2026-12-16,kyber,,0.1.1,New for PG15–19. Subscribe to query results over SQL. PG15–18 require wal_level=logical. Preloading is optional,新增 PG15–19 包，支持通过 SQL 订阅查询结果的变化。PG15–18 需要 wal_level=logical，预加载可选
 2026-12-16,pg_pinecone,,0.15.0,New for PG17–19. Requires pgvector. Enable vector first. PGSTY uses pgrx 0.20.1 for PG19 support,新增 PG17–19 包，依赖 pgvector，须先启用 vector。PGSTY 使用 pgrx 0.20.1 适配 PG19
 2026-12-15,fsm_core,1.4.1,1.4.2,PG15–19. Includes the SQL upgrade from 1.4.1,支持 PG15–19，包含从 1.4.1 升级的 SQL 脚本
 2026-12-15,groonga,16.1.8-2,16.1.9-1,EL9/10 build from the upstream Package workflow with Arrow 26.0.1,EL9/10 包采用上游 Package 工作流源码，使用 Arrow 26.0.1 构建
