@@ -1795,12 +1795,20 @@ func TestDefaultGroupsFollowPlatformPGVersion(t *testing.T) {
 	}
 }
 
-func TestVersionedIvorySQLPackageAliases(t *testing.T) {
-	for _, config := range []string{renderRPMTemplateForTest(t, "el8.aarch64", "el8"), renderDEBTemplateForTest(t, "u24.x86_64", "u24")} {
-		fields := strings.Join(strings.Fields(config), " ")
-		for _, alias := range []string{`ivorysql18: "ivorysql-18 ivorysql-18-contrib"`, `ivorysql19: "ivorysql-19"`} {
-			if !strings.Contains(fields, alias) {
-				t.Errorf("missing %s", alias)
+func TestIvorySQLPackageAlias(t *testing.T) {
+	for _, platform := range []string{"el9.aarch64", "u24.x86_64"} {
+		code, _, _ := strings.Cut(platform, ".")
+		config := renderConfigTemplateForTest(t, platform, code)
+		alias := renderedPackageAliasValue(config, "ivorysql")
+		for _, pg := range []string{"18", "19"} {
+			want := "ivorysql-" + pg + " ivorysql-" + pg + "-contrib"
+			if got := strings.ReplaceAll(alias, "$v", pg); got != want {
+				t.Errorf("%s PG%s ivorysql = %q, want %q", platform, pg, got, want)
+			}
+		}
+		for _, retired := range []string{"ivorysql18", "ivorysql19"} {
+			if renderedPackageAliasValue(config, retired) != "" {
+				t.Errorf("%s has retired alias %s", platform, retired)
 			}
 		}
 	}

@@ -632,7 +632,6 @@ func GetConfigConstants() *ConfigConstants {
 			"mimus-$v-documentdb mimus-$v-postgis mimus-$v-anon mimus-$v-vchord " +
 			"mimus-$v-vector mimus-$v-wal2json mimus-$v-cron mimus-$v-lolor " +
 			"mimus-$v-snowflake mimus-$v-pgaudit mimus-$v-pg-stat-monitor mimus-$v-set-user mimus-$v-credcheck"
-		ivorySQL     = "ivorysql-$v{{ ' ivorysql-18-contrib' if pg_version | default(18) | int == 18 else '' }}"
 		commonInfra  = "nginx dnsmasq etcd haproxy vip-manager node-exporter keepalived-exporter pg-exporter pgbackrest-exporter redis-exporter redis valkey silo mcli sow pig lego"
 		commonAddons = "grafana grafana-plugins grafana-victoriametrics-ds grafana-victorialogs-ds victoria-metrics victoria-logs victoria-traces vlogscli vmutils vector alertmanager"
 		commonExtra  = "blackbox-exporter nginx-exporter pev2 docker-ce docker-compose-plugin restic grafana-infinity-ds"
@@ -705,9 +704,7 @@ func GetConfigConstants() *ConfigConstants {
 			{"polardb", "polardb-$v", "polardb-$v"},
 			{"openhalo", "openhalodb-$v", "openhalodb-$v"},
 			{"openhalodb", "openhalodb-$v", "openhalodb-$v"},
-			{"ivorysql", ivorySQL, ivorySQL},
-			{"ivorysql18", "ivorysql-18 ivorysql-18-contrib", "ivorysql-18 ivorysql-18-contrib"},
-			{"ivorysql19", "ivorysql-19", "ivorysql-19"},
+			{"ivorysql", "ivorysql-$v ivorysql-$v-contrib", "ivorysql-$v ivorysql-$v-contrib"},
 			{"babelfish", "babelfish-$v", "babelfish-$v"},
 			{"orioledb", "orioledb-$v", "orioledb-$v"},
 			{"pgedge", "pgedge-$v", "pgedge-$v"},
