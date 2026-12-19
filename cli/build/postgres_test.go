@@ -4,11 +4,10 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
-	"strings"
 	"testing"
 )
 
-func TestPG19BuildTargetsAndPG18ToolDefault(t *testing.T) {
+func TestPG19BuildTargetsAndToolDefault(t *testing.T) {
 	for _, family := range []string{"rpm", "deb"} {
 		t.Run(family, func(t *testing.T) {
 			e := testEngine(t)
@@ -18,14 +17,18 @@ func TestPG19BuildTargetsAndPG18ToolDefault(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			defaultArgs := strings.Join(cmd.Args, " ")
-			if !strings.Contains(defaultArgs, "18") || strings.Contains(defaultArgs, "19") {
-				t.Fatalf("unexpected tool default: %s", defaultArgs)
+			wantServer, wantDevel := "postgresql19-server", "postgresql19-devel"
+			wantOld := "postgresql18-server"
+			if family == "deb" {
+				wantServer, wantDevel, wantOld = "postgresql-19", "postgresql-server-dev-19", "postgresql-18"
 			}
-			e.Options.PG = "19"
+			if !slices.Contains(cmd.Args, wantServer) || !slices.Contains(cmd.Args, wantDevel) || slices.Contains(cmd.Args, wantOld) {
+				t.Fatalf("unexpected tool default: %v", cmd.Args)
+			}
+			e.Options.PG = "18"
 			cmd, err = e.toolCommand("full")
-			if err != nil || !strings.Contains(strings.Join(cmd.Args, " "), "19") {
-				t.Fatalf("explicit PG19 tools: %+v, %v", cmd, err)
+			if err != nil || !slices.Contains(cmd.Args, wantOld) || slices.Contains(cmd.Args, wantServer) {
+				t.Fatalf("explicit PG18 tools: %+v, %v", cmd, err)
 			}
 		})
 	}

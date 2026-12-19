@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -358,13 +359,24 @@ func TestAllSupportedToolPlans(t *testing.T) {
 			}
 			e := testEngine(t)
 			e.Platform = p
+			e.Options.PG = ""
 			e.Options.Plan = true
 			cmd, err := e.toolCommand("full")
+			if !db.SupportsOSPG(code, db.DefaultPGVersion) {
+				if err == nil {
+					t.Fatalf("%s.%s unexpectedly accepted default PG%d", code, arch, db.DefaultPGVersion)
+				}
+				continue
+			}
 			if err != nil {
 				t.Fatal(err)
 			}
-			if strings.Contains(strings.Join(cmd.Args, " "), "postgresql19") {
-				t.Fatal("tool installation must default to PostgreSQL 18")
+			wantPkg := fmt.Sprintf("postgresql%d-server", db.DefaultPGVersion)
+			if p.Family == "deb" {
+				wantPkg = fmt.Sprintf("postgresql-%d", db.DefaultPGVersion)
+			}
+			if !slices.Contains(cmd.Args, wantPkg) {
+				t.Fatalf("%s.%s tool installation missing %s: %v", code, arch, wantPkg, cmd.Args)
 			}
 		}
 	}

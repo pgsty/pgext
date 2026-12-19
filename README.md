@@ -34,10 +34,9 @@ Catalog snapshot for **2026-12-16**. [PGEXT 1.11.2 release notes and upgrade ins
 | PostgreSQL targets | **15, 16, 17, 18, 19** |
 | Linux targets | **16** OS/architecture combinations: EL 8/9/10, Debian 12/13, Ubuntu 22.04/24.04/26.04; `x86_64` and `aarch64` |
 
-PostgreSQL 18 remains the default for generated configurations and build-tool
-installation. Standard PostgreSQL extension builds target PG15–18 on EL8
-and PG15–19 on EL9, EL10, Debian, and Ubuntu. IvorySQL has its own kernel
-and ships its PG19 package on both EL8 architectures.
+PGEXT 1.11.2 defaults to PostgreSQL 18. The current source defaults to
+PostgreSQL 19 for generated configurations and `pgext env tool`.
+The catalog snapshot includes EL8, which is no longer maintained.
 Stable PGDG 19 APT and YUM (EL9/EL10) repositories are enabled by default.
 
 The broad directory lives in [`pgext.universe`](db/universe.csv); the packaged
@@ -90,9 +89,9 @@ For a source build, use `./pgext` in the examples below.
 
 ## Build extensions
 
-Build natively on EL 8/9/10, Debian 12/13, or Ubuntu 22.04/24.04/26.04,
-on `amd64` or `arm64` (EL 8 supports PG15–18; EL 9/10, Debian, and Ubuntu support PG15–19). Inside the Linux host or container, prepare the
-environment once (root or sudo is needed for system package operations):
+Build PG15–19 extensions on EL 9/10, Debian 12/13, or Ubuntu 22.04/24.04/26.04
+on `amd64` or `arm64`. Prepare the environment once inside the Linux host or
+container. System package operations require root or sudo.
 
 ```bash
 pgext env
@@ -313,7 +312,12 @@ make build                    # build the pgext binary
 
 ### Check Pigsty and PIG package aliases
 
-`pgext gen conf` and the final step of `pgext gen all` write to `~/pigsty/roles/node_id/vars` by default. Use the current source and a temporary directory to preview changes. With `PGURL` set to the catalog database and sibling Pigsty and PIG checkouts, run the following from the PGEXT checkout.
+Extension categories such as `pgsql-stat` use the default major's package list.
+For a PG18 cluster, set `pg_version: 18` and replace `pgsql-stat` with
+`pg18-stat` wherever it appears in `pg_extensions` or `repo_extra_packages`.
+Changing `pg_version` alone updates package names but keeps the same extensions.
+
+`pgext gen conf` and the final step of `pgext gen all` write to `~/pigsty/roles/node_id/vars` by default. Use the current source and a temporary directory to preview changes. With the local `pgext` catalog (or `PGURL` set) and sibling Pigsty and PIG checkouts, run the following from the PGEXT checkout.
 
 ```bash
 go run . status

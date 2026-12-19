@@ -1756,14 +1756,14 @@ func TestDebTemplateDebianChinaComponents(t *testing.T) {
 	}
 }
 
-func TestPG19ConfigurationKeepsPG18DefaultGroups(t *testing.T) {
+func TestDefaultGroupsFollowPlatformPGVersion(t *testing.T) {
 	for _, tc := range []struct {
-		os, separator string
-		wantPG19      bool
+		os, separator, wantDefault string
+		wantPG19                   bool
 	}{
-		{"el8", "_", false},
-		{"el9", "_", true},
-		{"u24", "-", true},
+		{"el8", "_", "stable", false},
+		{"el9", "_", "new", true},
+		{"u24", "-", "new", true},
 	} {
 		t.Run(tc.os, func(t *testing.T) {
 			g := &PigstyConfigGenerator{osName: tc.os + ".x86_64", osCode: tc.os, arch: "x86_64", constants: GetConfigConstants()}
@@ -1775,8 +1775,11 @@ func TestPG19ConfigurationKeepsPG18DefaultGroups(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if got := renderedPackageAliasValue(rendered, "pgsql-gis"); got != "stable"+tc.separator+"$v" {
-				t.Fatalf("default group switched away from PG18: %q", got)
+			if got := renderedPackageAliasValue(rendered, "pgsql-gis"); got != tc.wantDefault+tc.separator+"$v" {
+				t.Fatalf("default group = %q, want %q", got, tc.wantDefault+tc.separator+"$v")
+			}
+			if got := renderedPackageAliasValue(rendered, "pg18-gis"); got != "stable"+tc.separator+"18" {
+				t.Fatalf("PG18 group = %q, want %q", got, "stable"+tc.separator+"18")
 			}
 			if tc.wantPG19 {
 				if got := renderedPackageAliasValue(rendered, "pg19-gis"); got != "new"+tc.separator+"19" {

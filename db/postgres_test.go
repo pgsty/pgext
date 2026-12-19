@@ -32,8 +32,8 @@ func TestPostgreSQLTargetsMatchEmbeddedCatalog(t *testing.T) {
 	if !reflect.DeepEqual(active, SupportedPGVersions()) {
 		t.Fatalf("embedded PostgreSQL targets %v differ from build targets %v", active, SupportedPGVersions())
 	}
-	if DefaultPGVersion != 18 || SupportsPGVersion(14) || !SupportsPGVersion(19) || SupportsPGVersion(20) {
-		t.Fatal("build targets must be PG15–19 with the PG18 default")
+	if DefaultPGVersion != 19 || SupportsPGVersion(14) || !SupportsPGVersion(19) || SupportsPGVersion(20) {
+		t.Fatal("build targets must be PG15–19 with the PG19 default")
 	}
 }
 

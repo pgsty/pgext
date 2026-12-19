@@ -2,7 +2,7 @@ package db
 
 // DefaultPGVersion is the recommended major for generated configurations.
 // It is deliberately independent of the newest supported catalog target.
-const DefaultPGVersion = 18
+const DefaultPGVersion = 19
 
 const (
 	MinPGVersion = 15

@@ -726,8 +726,8 @@ func (g *CCListGenerator) GenerateOverviewPage(outputPath string) error {
 `+"```bash"+`
 curl -fsSL https://repo.pigsty.cc/pig | bash  # 安装 pig 命令行工具
 pig repo add pigsty pgdg -u                   # 在您的 Linux 发行版上配置软件仓库
-pig install pg18                              # 从 PGDG 官方仓库安装 PostgreSQL 18 内核包
-pig install pg_duckdb -v 18                   # 例：针对 PG 18 安装 pg_duckdb
+pig install pg19                              # 从 PGDG 官方仓库安装 PostgreSQL 19 内核包
+pig install pg_duckdb -v 19                   # 例：针对 PG 19 安装 pg_duckdb
 `+"```"+`
 
 一切都皆可用 PostgreSQL 解决！请参阅我们的博客文章：[**PostgreSQL 正在吞噬数据库世界！**](/blog/pg/pg-eat-db-world)
@@ -757,8 +757,8 @@ pig install pg_duckdb -v 18                   # 例：针对 PG 18 安装 pg_duc
 `+"```bash"+`
 curl -fsSL https://repo.pigsty.io/pig | bash   # Install pig CLI tool
 pig repo add pigsty pgdg -u                    # Configure repos on your Linux distro
-pig install pg18                               # Install PostgreSQL 18 kernel from PGDG
-pig install pg_duckdb -v 18                    # e.g., install pg_duckdb for PG 18
+pig install pg19                               # Install PostgreSQL 19 kernel from PGDG
+pig install pg_duckdb -v 19                    # e.g., install pg_duckdb for PG 19
 `+"```"+`
 
 Everything can be solved with PostgreSQL! Check out our blog post: [**PostgreSQL is eating the database world!**](/blog/pg/pg-eat-db-world)

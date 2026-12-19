@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"text/template"
@@ -302,6 +303,11 @@ func (g *PigstyConfigGenerator) buildTemplateData(
 	catExts map[int]map[string]*CategoryPkgList,
 	extMappings []ExtensionMapping,
 ) map[string]interface{} {
+	pgVersions := db.SupportedPGVersionsForOS(g.osCode)
+	defaultPG := db.DefaultPGVersion
+	if !slices.Contains(pgVersions, defaultPG) && len(pgVersions) > 0 {
+		defaultPG = pgVersions[0]
+	}
 	return map[string]interface{}{
 		"OSName":          g.osName,
 		"OSCode":          g.osCode,
@@ -310,8 +316,8 @@ func (g *PigstyConfigGenerator) buildTemplateData(
 		"TunedProfileDir": g.tunedProfileDir(),
 		"Constants":       g.constants,
 		"Extensions":      extensions,
-		"PGVersions":      db.SupportedPGVersionsForOS(g.osCode),
-		"DefaultPG":       db.DefaultPGVersion,
+		"PGVersions":      pgVersions,
+		"DefaultPG":       defaultPG,
 		"CategoryExts":    catExts,
 		"Categories":      categories,
 		"ExtMappings":     extMappings,

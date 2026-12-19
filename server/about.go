@@ -27,7 +27,7 @@ func (c rc) aboutHTML() string {
 		`<li><span class="tag">oss</span>` + c.t("about.oss") + `</li>` +
 		`</ul></div>` +
 		`<div><h3>` + c.t("about.start") + `</h3>` +
-		mdCodeHTML(`bash`, "curl -fsSL https://repo.pigsty.io/pig | bash  # install pig cli\npig repo set                  # setup package repositories\npig install pg18              # install PostgreSQL 18\npig install pg_duckdb -v 18    # install pg_duckdb for PG 18") +
+		mdCodeHTML(`bash`, "curl -fsSL https://repo.pigsty.io/pig | bash  # install pig cli\npig repo set                  # setup package repositories\npig install pg19              # install PostgreSQL 19\npig install pg_duckdb -v 19    # install pg_duckdb for PG 19") +
 		`<p><a href="` + c.t("about.startUrl") + `" target="_blank" rel="noopener">` + c.t("about.guide") + ` ↗</a></p></div>` +
 		`<div><h3>` + c.t("about.build") + `</h3>` +
 		`<p>` + c.t("about.buildIntro") + `</p>` +
