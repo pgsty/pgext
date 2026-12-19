@@ -152,6 +152,9 @@ func TestOperationalGuideLinksResolve(t *testing.T) {
 	for _, name := range []string{"README.md", "AGENTS.md"} {
 		path := filepath.Join("..", name)
 		body, err := os.ReadFile(path)
+		if name == "AGENTS.md" && os.IsNotExist(err) {
+			continue // Local instructions are not part of a clean checkout.
+		}
 		if err != nil {
 			t.Fatal(err)
 		}

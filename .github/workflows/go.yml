@@ -29,13 +29,16 @@ permissions:
 
 jobs:
   verify:
-    name: Format, Vet, Build, Test
+    name: Format, Vet, Build, Test (PG${{ matrix.pg }})
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      matrix:
+        pg: [18, 19]
     services:
       postgres:
-        image: postgres:18
+        image: postgres:${{ matrix.pg }}
         env:
           POSTGRES_DB: pgext_test_ci
           POSTGRES_PASSWORD: pgext_test
