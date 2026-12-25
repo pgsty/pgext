@@ -2,8 +2,9 @@
 
 Sources:
 
+- [PostGIS 3.7.1 release](https://postgis.net/2026/12/PostGIS-Patch-Releases/)
 - [PostGIS 3.7 SFCGAL reference](https://postgis.net/docs/manual-3.7/reference_sfcgal.html)
-- [PostGIS 3.7.0 extension control](https://github.com/postgis/postgis/blob/3.7.0/extensions/postgis_sfcgal/postgis_sfcgal.control.in)
+- [PostGIS 3.7.1 extension control](https://github.com/postgis/postgis/blob/3.7.1/extensions/postgis_sfcgal/postgis_sfcgal.control.in)
 - [Extrude a geometry](https://postgis.net/docs/manual-3.7/CG_Extrude.html)
 - [Calculate volume](https://postgis.net/docs/manual-3.7/CG_Volume.html)
 

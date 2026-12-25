@@ -2,9 +2,9 @@
 
 Sources:
 
-- [fsm_core 1.7.0](https://github.com/pgfsm/fsm/releases/tag/fsm_core-v1.7.0)
-- [fsm_core-1.7.0.zip](https://github.com/pgfsm/fsm/releases/download/fsm_core-v1.7.0/fsm_core-1.7.0.zip)
-- [1.7.0 README](https://github.com/pgfsm/fsm/blob/fsm_core-v1.7.0/packages/database-src/README.md)
+- [fsm_core 1.8.0](https://github.com/pgfsm/fsm/releases/tag/fsm_core-v1.8.0)
+- [fsm_core-1.8.0.zip](https://github.com/pgfsm/fsm/releases/download/fsm_core-v1.8.0/fsm_core-1.8.0.zip)
+- [1.8.0 README](https://github.com/pgfsm/fsm/blob/fsm_core-v1.8.0/packages/database-src/README.md)
 - [fsm_core 1.4.2](https://github.com/pgfsm/fsm/releases/tag/fsm_core-v1.4.2)
 - [fsm_core-1.4.2.zip](https://github.com/pgfsm/fsm/releases/download/fsm_core-v1.4.2/fsm_core-1.4.2.zip)
 - [README.md](https://github.com/pgfsm/fsm/blob/fsm_core-v1.4.2/packages/database-src/README.md)
@@ -19,16 +19,18 @@ Sources:
 - [README.md](https://github.com/pgfsm/fsm/blob/fsm_core-v1.4.0/packages/database-src/README.md)
 - [fsm_core-1.3.1.zip](https://github.com/pgfsm/fsm/releases/download/fsm_core-v1.3.1/fsm_core-1.3.1.zip)
 
-`fsm_core` 1.7.0 stores finite-state-machine definitions, instances, transitions and event history in PostgreSQL. Its SQL interface loads validated JSON, creates instances by name and version, and submits events through `pgmq` queues.
+`fsm_core` 1.8.0 stores finite-state-machine definitions, instances, transitions and event history in PostgreSQL. Its SQL interface loads validated JSON, creates instances by name and version, and submits events through `pgmq` queues.
 
-### Upgrade from 1.4.2 to 1.7.0
+In 1.8.0 a stop event cancels pending tasks and sets the instance status to `stopped`.
+
+### Upgrade from 1.4.2 to 1.8.0
 
 Install the package for your PostgreSQL major. Check the available upgrade path and verify the version after the update.
 
 ```sql
 SELECT path FROM pg_extension_update_paths('fsm_core')
-WHERE source = '1.4.2' AND target = '1.7.0';
-ALTER EXTENSION fsm_core UPDATE TO '1.7.0';
+WHERE source = '1.4.2' AND target = '1.8.0';
+ALTER EXTENSION fsm_core UPDATE TO '1.8.0';
 SELECT fsm_core.version();
 ```
 

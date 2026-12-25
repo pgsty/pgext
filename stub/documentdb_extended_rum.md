@@ -2,6 +2,9 @@
 
 Sources:
 
+- [DocumentDB 1.3 release](https://github.com/documentdb/documentdb/releases/tag/v1.3-0)
+- [1.3 control](https://github.com/documentdb/documentdb/blob/v1.3-0/pg_documentdb_extended_rum/documentdb_extended_rum.control)
+- [1.2 → 1.3 SQL](https://github.com/documentdb/documentdb/blob/v1.3-0/pg_documentdb_extended_rum/sql/documentdb_extended_rum--1.2-0--1.3-0.sql)
 - [DocumentDB Extended RUM README](https://github.com/documentdb/documentdb/blob/v1.0-0/pg_documentdb_extended_rum/README.md)
 - [`documentdb_extended_rum` control file](https://github.com/documentdb/documentdb/blob/v1.0-0/pg_documentdb_extended_rum/documentdb_extended_rum.control)
 - [Access-method SQL definitions](https://github.com/documentdb/documentdb/blob/v1.0-0/pg_documentdb_extended_rum/sql/documentdb_extended_rum--0.106-0.sql)
@@ -43,6 +46,10 @@ DocumentDB deployment tooling normally owns this configuration. Existing databas
 Install and upgrade this component with matching `documentdb` and `documentdb_core` binaries. Do not build indexes with its internal operator classes directly unless following upstream development guidance; create and manage indexes through the DocumentDB APIs so metadata stays consistent.
 
 In 1.0-0, `documentdb.rum_library_load_option` continues to default to `require_documentdb_extended_rum`. The release fixes concurrent root-split handling in vacuum, restores vacuum delays and interrupt checks, and enables targeted posting-tree pruning and empty entry-leaf pruning by default. Apply the matching upgrade SQL and validate existing indexes through supported DocumentDB operations.
+
+### DocumentDB 1.3 changes
+
+The SQL version is `1.3-0`. Back up the database and upgrade the installed DocumentDB components together.
 
 ### DocumentDB 1.2 changes
 

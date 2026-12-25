@@ -2,13 +2,13 @@
 
 Sources:
 
-- [README.md](https://github.com/HexaCluster/pg_dbms_job/blob/v2.1/README.md)
-- [pg_dbms_job.control](https://github.com/HexaCluster/pg_dbms_job/blob/v2.1/pg_dbms_job.control)
-- [sql/pg_dbms_job--2.1.0.sql](https://github.com/HexaCluster/pg_dbms_job/blob/v2.1/sql/pg_dbms_job--2.1.0.sql)
-- [updates/pg_dbms_job--2.0.0--2.1.0.sql](https://github.com/HexaCluster/pg_dbms_job/blob/v2.1/updates/pg_dbms_job--2.0.0--2.1.0.sql)
-- [ChangeLog](https://github.com/HexaCluster/pg_dbms_job/blob/v2.1/ChangeLog)
+- [README.md](https://github.com/HexaCluster/pg_dbms_job/blob/v2.2/README.md)
+- [pg_dbms_job.control](https://github.com/HexaCluster/pg_dbms_job/blob/v2.2/pg_dbms_job.control)
+- [sql/pg_dbms_job--2.2.0.sql](https://github.com/HexaCluster/pg_dbms_job/blob/v2.2/sql/pg_dbms_job--2.2.0.sql)
+- [updates/pg_dbms_job--2.1.0--2.2.0.sql](https://github.com/HexaCluster/pg_dbms_job/blob/v2.2/updates/pg_dbms_job--2.1.0--2.2.0.sql)
+- [ChangeLog](https://github.com/HexaCluster/pg_dbms_job/blob/v2.2/ChangeLog)
 
-`pg_dbms_job` 2.1.0 schedules SQL and PL/pgSQL jobs through an Oracle-style DBMS_JOB interface. It requires PostgreSQL 10 or later according to upstream documentation. Since 2.0, scheduling uses a PostgreSQL background worker; the old external scheduler command no longer describes this version.
+`pg_dbms_job` 2.2.0 schedules SQL and PL/pgSQL jobs through an Oracle-style DBMS_JOB interface. It requires PostgreSQL 10 or later according to upstream documentation. Since 2.0, scheduling uses a PostgreSQL background worker; the old external scheduler command no longer describes this version.
 
 ### Enable the Scheduler
 
@@ -64,12 +64,12 @@ CALL dbms_job.remove(12345);
 
 The interval and change procedures adjust recurrence or multiple job attributes. Notification polling uses naptime in milliseconds; fallback queue polling uses job_queue_interval in seconds. Size job_queue_processes together with PostgreSQL background-worker capacity and the workload.
 
-### Upgrade to 2.1.0
+### Upgrade to 2.2.0
 
-Version 2.1.0 fixes scheduler recovery after termination while the server remains running. The postmaster can restart the scheduler after its worker restart interval; server shutdown still stops it normally. Install matching library and SQL files, reload the preloaded library through a planned server restart, and use the supplied upgrade chain:
+Jobs and their interval expressions now run as the job owner. A job cannot use `SET ROLE`, `RESET ROLE` or `SET SESSION AUTHORIZATION`. A failed interval evaluation marks that job as broken. Install the matching library and SQL files, restart PostgreSQL, then update the jobs database.
 
 ```sql
-ALTER EXTENSION pg_dbms_job UPDATE TO '2.1.0';
+ALTER EXTENSION pg_dbms_job UPDATE TO '2.2.0';
 ```
 
-Check scheduler activity and representative jobs after the upgrade, especially if the jobs database was dropped or the scheduler was terminated.
+Review the roles reported by the update. Revoke unnecessary `TRIGGER`, `TRUNCATE` and `REFERENCES` privileges on tables in `dbms_job`. Check scheduler activity and a representative job after the restart.

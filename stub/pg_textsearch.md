@@ -2,13 +2,13 @@
 
 Sources:
 
-- [1.6.1 README](https://github.com/timescale/pg_textsearch/blob/v1.6.1/README.md)
-- [1.6.1 control](https://github.com/timescale/pg_textsearch/blob/v1.6.1/pg_textsearch.control)
-- [1.6.1 SQL](https://github.com/timescale/pg_textsearch/blob/v1.6.1/sql/pg_textsearch--1.6.1.sql)
-- [1.6.1 upgrade guide](https://github.com/timescale/pg_textsearch/blob/v1.6.1/UPGRADING.md)
-- [1.6.1 release](https://github.com/timescale/pg_textsearch/releases/tag/v1.6.1)
+- [1.7.0 README](https://github.com/timescale/pg_textsearch/blob/v1.7.0/README.md)
+- [1.7.0 control](https://github.com/timescale/pg_textsearch/blob/v1.7.0/pg_textsearch.control)
+- [1.7.0 SQL](https://github.com/timescale/pg_textsearch/blob/v1.7.0/sql/pg_textsearch--1.7.0.sql)
+- [1.7.0 upgrade guide](https://github.com/timescale/pg_textsearch/blob/v1.7.0/UPGRADING.md)
+- [1.7.0 release](https://github.com/timescale/pg_textsearch/releases/tag/v1.7.0)
 
-`pg_textsearch` 1.6.1 provides BM25-ranked text search on PostgreSQL 17–19 through the `bm25` access method and `<@>` operator.
+`pg_textsearch` 1.7.0 provides BM25-ranked text search on PostgreSQL 17–19 through the `bm25` access method and `<@>` operator.
 
 ### Enable and Query
 
@@ -70,15 +70,15 @@ Mutating maintenance functions require index ownership and do not operate on par
 
 The `bm25` access-method name conflicts with other providers such as `pg_search` and `vchord_bm25`. RLS hides rows but BM25 corpus statistics still reflect all indexed rows. Superusers can set `pg_textsearch.allow_rls` to off to reject new or rebuilt combinations with RLS; this does not disable existing indexes.
 
-### Upgrade to 1.6.1
+### Upgrade to 1.7.0
 
-Install matching libraries and SQL files, restart PostgreSQL, then update every database:
+Version 1.7.0 adds multi-field BM25 indexes and per-field weights. Pause writes, install matching libraries on the primary and every replica, and restart PostgreSQL on each node. Update each database on the primary before resuming writes. New index data can be unreadable by older binaries.
 
 ```sql
-ALTER EXTENSION pg_textsearch UPDATE TO '1.6.1';
+ALTER EXTENSION pg_textsearch UPDATE TO '1.7.0';
 ```
 
-Version 1.6.1 fixes score reuse with ordered scans, correlated filters and RLS, standalone scoring during concurrent VACUUM, and parallel builds of partial expression indexes. Upgrading from 1.6.0 requires no REINDEX. The following repair guidance concerns older affected indexes. Earlier parallel builds involving HOT chains could omit rows, and interrupted VACUUM could leave incorrect counts or bitmaps. Rebuild affected indexes; upgrading binaries and SQL cannot repair their contents.
+Most indexes can be reused when upgrading from 1.6.1 within the same PostgreSQL major. Check the upgrade guide for high term frequencies and major-version upgrades. Rebuild older indexes affected by incomplete parallel builds over HOT chains or by interrupted VACUUM.
 
 ```sql
 REINDEX INDEX docs_idx;

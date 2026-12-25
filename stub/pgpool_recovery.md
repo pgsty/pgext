@@ -2,13 +2,13 @@
 
 Sources:
 
-- [SQL control file](https://github.com/pgpool/pgpool2/blob/V4_7_4/src/sql/pgpool-recovery/pgpool_recovery.control)
-- [SQL functions in 1.4](https://github.com/pgpool/pgpool2/blob/V4_7_4/src/sql/pgpool-recovery/pgpool_recovery--1.4.sql)
-- [Installation and recovery database](https://github.com/pgpool/pgpool2/blob/V4_7_4/doc/src/sgml/installation.sgml)
-- [Online recovery in Pgpool-II 4.7.4](https://github.com/pgpool/pgpool2/blob/V4_7_4/doc/src/sgml/online-recovery.sgml)
-- [Recovery helper implementation](https://github.com/pgpool/pgpool2/blob/V4_7_4/src/sql/pgpool-recovery/pgpool-recovery.c)
+- [SQL control file](https://github.com/pgpool/pgpool2/blob/V4_8_0/src/sql/pgpool-recovery/pgpool_recovery.control)
+- [SQL functions in 1.4](https://github.com/pgpool/pgpool2/blob/V4_8_0/src/sql/pgpool-recovery/pgpool_recovery--1.4.sql)
+- [Installation and recovery database](https://github.com/pgpool/pgpool2/blob/V4_8_0/doc/src/sgml/installation.sgml)
+- [Online recovery in Pgpool-II 4.8.0](https://github.com/pgpool/pgpool2/blob/V4_8_0/doc/src/sgml/online-recovery.sgml)
+- [Recovery helper implementation](https://github.com/pgpool/pgpool2/blob/V4_8_0/src/sql/pgpool-recovery/pgpool-recovery.c)
 
-`pgpool_recovery` supplies the backend functions Pgpool-II calls during online recovery. Pgpool-II 4.7.4 ships SQL extension version 1.4.
+`pgpool_recovery` supplies the backend functions Pgpool-II calls during online recovery. Pgpool-II 4.8.0 ships SQL extension version 1.4.
 
 ### Install in the recovery database
 

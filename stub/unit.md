@@ -2,12 +2,13 @@
 
 Sources:
 
-- [Official source](https://github.com/df7cb/postgresql-unit/blob/7.11/README.md)
-- [Official source](https://github.com/df7cb/postgresql-unit/blob/7.11/unit.control)
-- [Official source](https://github.com/df7cb/postgresql-unit/blob/7.11/Makefile)
-- [Official source](https://github.com/df7cb/postgresql-unit/releases/tag/7.11)
+- [unit--7--8.sql.in](https://github.com/df7cb/postgresql-unit/blob/8.0/unit--7--8.sql.in)
+- [Official source](https://github.com/df7cb/postgresql-unit/blob/8.0/README.md)
+- [Official source](https://github.com/df7cb/postgresql-unit/blob/8.0/unit.control)
+- [Official source](https://github.com/df7cb/postgresql-unit/blob/8.0/Makefile)
+- [Official source](https://github.com/df7cb/postgresql-unit/releases/tag/8.0)
 
-`unit` 7.11 provides physical quantities with dimensional arithmetic and conversion. The package release keeps SQL/control version 7 and depends on `plpgsql`. It uses compiled code and installs unit-definition tables; install with administrative privileges. Shared preload is not required.
+`unit` 8.0 provides physical quantities with dimensional arithmetic and conversion. The package release uses SQL/control version 8 and depends on `plpgsql`. It uses compiled code and installs unit-definition tables; install with administrative privileges. Shared preload is not required.
 
 ### Quantities and Conversion
 
@@ -29,4 +30,4 @@ Input supports fractions, time notation, prefixes and Unicode exponents. Version
 
 ### Maintenance
 
-The `unit_prefixes` and `unit_units` tables may be created in a chosen installation schema, but the extension is not relocatable afterwards. Preserve locally customized definitions when upgrading. Install matching library and data files, reconnect sessions using the old library, and check the installed SQL version before choosing an available upgrade path; release 7.11 itself keeps version 7.
+Back up local definitions in `unit_prefixes` and `unit_units`. Version 8.0 fixes temporary table handling in `unit_load`. Install matching library and data files, reconnect sessions and run `ALTER EXTENSION unit UPDATE TO '8'` when upgrading from SQL version 7. The extension cannot be relocated after installation.

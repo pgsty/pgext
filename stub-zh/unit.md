@@ -2,12 +2,13 @@
 
 来源：
 
-- [Official source](https://github.com/df7cb/postgresql-unit/blob/7.11/README.md)
-- [Official source](https://github.com/df7cb/postgresql-unit/blob/7.11/unit.control)
-- [Official source](https://github.com/df7cb/postgresql-unit/blob/7.11/Makefile)
-- [Official source](https://github.com/df7cb/postgresql-unit/releases/tag/7.11)
+- [unit--7--8.sql.in](https://github.com/df7cb/postgresql-unit/blob/8.0/unit--7--8.sql.in)
+- [Official source](https://github.com/df7cb/postgresql-unit/blob/8.0/README.md)
+- [Official source](https://github.com/df7cb/postgresql-unit/blob/8.0/unit.control)
+- [Official source](https://github.com/df7cb/postgresql-unit/blob/8.0/Makefile)
+- [Official source](https://github.com/df7cb/postgresql-unit/releases/tag/8.0)
 
-`unit` 7.11 提供具有量纲运算和转换能力的物理量类型。软件包发行版保留 SQL/control 版本 7，依赖 `plpgsql`。它包含编译代码并安装单位定义表，需要管理权限安装，无需共享预加载。
+`unit` 8.0 提供具有量纲运算和转换能力的物理量类型。软件包使用 SQL/control 版本 8，依赖 `plpgsql`。它包含编译代码并安装单位定义表，需要管理权限安装，无需共享预加载。
 
 ### 物理量与转换
 
@@ -29,4 +30,4 @@ SELECT '5 kg'::unit * '9.81 m/s^2'::unit;
 
 ### 维护
 
-`unit_prefixes` 和 `unit_units` 表可以安装到选定模式，但安装后扩展不可重定位。升级时保留本地自定义单位。安装匹配的库和数据文件，并重连使用旧库的会话；选择可用升级路径前检查当前 SQL 版本。7.11 发行版本身仍使用 SQL 版本 7。
+备份 `unit_prefixes` 和 `unit_units` 中的自定义单位。8.0 修复了 `unit_load` 对临时表的处理。安装匹配的库和数据文件，重连会话。从 SQL 版本 7 升级时执行 `ALTER EXTENSION unit UPDATE TO '8'`。扩展安装后不可迁移到其他模式。

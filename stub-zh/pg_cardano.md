@@ -2,14 +2,15 @@
 
 来源：
 
-- [1.3.0 发布说明](https://github.com/cardano-community/pg_cardano/releases/tag/v1.3.0)
-- [1.3.0 交易解码接口](https://github.com/cardano-community/pg_cardano/blob/v1.3.0/README.md)
-- [1.3.0 控制文件](https://github.com/cardano-community/pg_cardano/blob/v1.3.0/pg_cardano.control)
+- [pg_cardano--1.3.0--1.3.1.sql](https://github.com/cardano-community/pg_cardano/blob/v1.3.1/sql/pg_cardano--1.3.0--1.3.1.sql)
+- [1.3.1 发布说明](https://github.com/cardano-community/pg_cardano/releases/tag/v1.3.1)
+- [1.3.1 交易解码接口](https://github.com/cardano-community/pg_cardano/blob/v1.3.1/README.md)
+- [1.3.1 控制文件](https://github.com/cardano-community/pg_cardano/blob/v1.3.1/pg_cardano.control)
 - [从 1.2.3 升至 1.3.0 的 SQL](https://github.com/cardano-community/pg_cardano/blob/v1.3.0/sql/pg_cardano--1.2.3--1.3.0.sql)
 - [1.2.3 发布说明](https://github.com/cardano-community/pg_cardano/releases/tag/v1.2.3)
 - [1.2.2 发布说明](https://github.com/cardano-community/pg_cardano/releases/tag/V1.2.2)
 
-`pg_cardano` 1.3.0 来自 cardano-community 仓库，提供面向 Cardano 的二进制与密码学函数。本次发布记录了 PostgreSQL 15–19 与 pgrx 0.20.1 支持。
+`pg_cardano` 1.3.1 来自 cardano-community 仓库，提供面向 Cardano 的二进制与密码学函数。本次发布记录了 PostgreSQL 15–19 与 pgrx 0.20.1 支持。
 
 ### 核心用法
 
@@ -55,3 +56,7 @@ CIP-88 池注册和签名载荷的映射现在要求整数键，仍接受未知�
 ```sql
 ALTER EXTENSION pg_cardano UPDATE TO '1.3.0';
 ```
+
+### 升级到 1.3.1
+
+此版本修复上游 Linux 预编译包的加载问题。安装匹配的文件后，在 1.3.0 上执行 `ALTER EXTENSION pg_cardano UPDATE TO '1.3.1'`。上游提供的 SQL 脚本为空，只更新版本记录，保留现有对象定义。

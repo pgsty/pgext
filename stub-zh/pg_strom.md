@@ -1,9 +1,10 @@
-
-
-
 ## 用法
 
-> [pg_strom: 使用 GPU 和 NVMe 加速大数据处理](https://github.com/heterodb/pg-strom)
+来源：
+
+- [PG-Strom 6.2](https://github.com/heterodb/pg-strom/tree/v6.2)
+- [pg_strom.control](https://github.com/heterodb/pg-strom/blob/v6.2/src/pg_strom.control)
+- [pg_strom--6.0--6.2.sql](https://github.com/heterodb/pg-strom/blob/v6.2/src/sql/pg_strom--6.0--6.2.sql)
 
 PG-Strom 是一个 PostgreSQL 扩展，可将分析型 SQL 工作负载卸载到 GPU 处理器上执行。
 它能自动从 SQL 生成 GPU 代码，加速扫描、连接、聚合和排序操作。
@@ -32,7 +33,7 @@ PG-Strom 是一个 PostgreSQL 扩展，可将分析型 SQL 工作负载卸载到
 
 ### 前置条件
 
-PG-Strom 需要 NVIDIA GPU（计算能力 7.5+ / Turing 及以上）、CUDA Toolkit 12.2+ 和 PostgreSQL 15+。
+PG-Strom RPM 面向 EL9/10 的 x86_64 平台。PostgreSQL 17–19 使用 6.2，PostgreSQL 15–16 使用 6.1（SQL 版本 6.0）。请核对所选 RPM 的 NVIDIA 驱动和 CUDA 依赖。
 必须通过 `shared_preload_libraries` 预加载。
 
 ```ini
@@ -45,7 +46,7 @@ work_mem = 1GB
 
 ```sql
 CREATE EXTENSION pg_strom;
-SELECT pgstrom.device_info;  -- 验证 GPU 检测
+SELECT * FROM pgstrom.gpu_device_info;
 ```
 
 
@@ -55,7 +56,7 @@ PG-Strom 用 GPU 并行扫描替代顺序扫描。WHERE 子句过滤条件被编
 在 EXPLAIN 输出中显示为 `GpuScan`。
 
 ```sql
--- GPU 会自动加速此过滤扫描
+-- GPU will accelerate this filtered scan automatically
 EXPLAIN (ANALYZE, COSTS OFF)
 SELECT * FROM lineorder WHERE lo_quantity > 40 AND lo_discount BETWEEN 1 AND 3;
 ```
@@ -140,7 +141,7 @@ Arrow_Fdw 将 Apache Arrow 文件映射为外部表，支持对列式数据的 G
 结合 GPUDirect SQL，数据可直接从 NVMe 存储传输到 GPU。
 
 ```sql
--- 从 Arrow 文件创建外部表
+-- Create a foreign table from an Arrow file
 CREATE FOREIGN TABLE arrow_logs (
     ts         timestamp,
     sensor_id  int,
@@ -148,13 +149,13 @@ CREATE FOREIGN TABLE arrow_logs (
 ) SERVER arrow_fdw
   OPTIONS (file '/data/logs/sensor_2024.arrow');
 
--- GPU 加速查询
+-- Query with GPU acceleration
 SELECT sensor_id, avg(signal)
   FROM arrow_logs
  WHERE ts BETWEEN '2024-01-01' AND '2024-06-30'
  GROUP BY sensor_id;
 
--- 映射整个 Arrow 文件目录
+-- Map an entire directory of Arrow files
 CREATE FOREIGN TABLE arrow_archive (
     ts         timestamp,
     device_id  int,
@@ -176,23 +177,23 @@ GPU 缓存在 GPU 设备内存中保留 PostgreSQL 表的副本，用于对频�
 （适合约 10GB 以内的表）。同步基于日志，通过行级触发器实现。
 
 ```sql
--- 在表上启用 GPU 缓存
+-- Enable GPU Cache on a table
 CREATE TRIGGER row_sync
   AFTER INSERT OR UPDATE OR DELETE ON realtime_metrics
   FOR ROW EXECUTE FUNCTION pgstrom.gpucache_sync_trigger();
 ALTER TABLE realtime_metrics ENABLE ALWAYS TRIGGER row_sync;
 
--- 使用自定义参数
+-- With custom parameters
 CREATE TRIGGER row_sync
   AFTER INSERT OR UPDATE OR DELETE ON dpoints
   FOR ROW EXECUTE FUNCTION pgstrom.gpucache_sync_trigger(
     'gpu_device_id=0,max_num_rows=5000000,redo_buffer_size=200m,gpu_sync_interval=4'
   );
 
--- 监控 GPU 缓存状态
+-- Monitor GPU Cache status
 SELECT * FROM pgstrom.gpucache_info;
 
--- 启动时预加载表（postgresql.conf）
+-- Preload tables at startup (postgresql.conf)
 -- pg_strom.gpucache_auto_preload = 'mydb.public.realtime_metrics'
 ```
 
@@ -205,12 +206,12 @@ GPUDirect SQL 支持从 NVMe-SSD 存储到 GPU 内存的点对点 DMA 传输，
 要求：NVMe-SSD 存储、NVIDIA GPUDirect Storage 支持、`nvidia-fs` 内核模块。
 
 ```sql
--- GPUDirect SQL 对 NVMe 上的大表自动激活
--- 阈值由以下参数控制：
+-- GPUDirect SQL activates automatically for large tables on NVMe
+-- The threshold is controlled by:
 SET pg_strom.gpudirect_threshold = '2GB';
 SET pg_strom.gpudirect_enabled = on;
 
--- 检查 GPUDirect 驱动状态
+-- Check GPUDirect driver status
 SHOW pg_strom.gpudirect_driver;
 ```
 
@@ -224,7 +225,7 @@ PG-Strom 可在 GPU 上加速多个 PostGIS 函数，包括
 GpuJoin 可利用 GiST（R-Tree）索引加速空间连接。
 
 ```sql
--- GPU 加速的空间过滤
+-- GPU-accelerated spatial filter
 EXPLAIN (ANALYZE, COSTS OFF)
 SELECT * FROM gps_points
  WHERE st_contains(
@@ -232,7 +233,7 @@ SELECT * FROM gps_points
     st_makepoint(longitude, latitude)
  );
 
--- GPU 加速的空间连接（带 GiST 索引）
+-- GPU-accelerated spatial join with GiST index
 EXPLAIN (ANALYZE, COSTS OFF)
 SELECT a.id, b.name
   FROM gps_points a, city_boundaries b
@@ -262,19 +263,19 @@ PG-Strom 提供为 GPU 处理优化的额外数据类型：
 ### 系统视图与函数
 
 ```sql
--- GPU 设备属性
-SELECT * FROM pgstrom.device_info;
+-- GPU device properties
+SELECT * FROM pgstrom.gpu_device_info;
 
--- GPU 缓存状态
+-- GPU Cache status
 SELECT * FROM pgstrom.gpucache_info;
 
--- 模块版本信息
+-- Module version info
 SELECT pgstrom.githash();
 
--- 将 Arrow 文件导入为外部表
+-- Import Arrow file as foreign table
 SELECT pgstrom.arrow_fdw_import_file('arrow_table', '/data/file.arrow');
 
--- GPU 缓存管理
+-- GPU Cache management
 SELECT pgstrom.gpucache_apply_redo('realtime_metrics'::regclass);
 SELECT pgstrom.gpucache_compaction('realtime_metrics'::regclass);
 SELECT pgstrom.gpucache_recovery('realtime_metrics'::regclass);

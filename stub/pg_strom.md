@@ -1,9 +1,10 @@
-
-
-
 ## Usage
 
-> [pg_strom: Big-data processing acceleration using GPU and NVME](https://github.com/heterodb/pg-strom)
+Sources:
+
+- [PG-Strom 6.2](https://github.com/heterodb/pg-strom/tree/v6.2)
+- [pg_strom.control](https://github.com/heterodb/pg-strom/blob/v6.2/src/pg_strom.control)
+- [pg_strom--6.0--6.2.sql](https://github.com/heterodb/pg-strom/blob/v6.2/src/sql/pg_strom--6.0--6.2.sql)
 
 PG-Strom is a PostgreSQL extension that offloads analytical SQL workloads to GPU processors.
 It automatically generates GPU code from SQL, accelerating scan, join, aggregation, and sort operations.
@@ -32,7 +33,7 @@ Full documentation is available at [https://heterodb.github.io/pg-strom/](https:
 
 ### Prerequisites
 
-PG-Strom requires an NVIDIA GPU (compute capability 7.5+ / Turing or later), CUDA Toolkit 12.2+, and PostgreSQL 15+.
+PG-Strom RPMs target EL9/10 on x86_64. PostgreSQL 17–19 use 6.2, while PostgreSQL 15–16 use 6.1 with SQL version 6.0. Check the NVIDIA driver and CUDA dependencies of the selected RPM.
 It must be loaded via `shared_preload_libraries`.
 
 ```ini
@@ -45,7 +46,7 @@ work_mem = 1GB
 
 ```sql
 CREATE EXTENSION pg_strom;
-SELECT pgstrom.device_info;  -- verify GPU detection
+SELECT * FROM pgstrom.gpu_device_info;
 ```
 
 
@@ -271,7 +272,7 @@ precision can be reduced to save memory and increase GPU throughput.
 
 ```sql
 -- GPU device properties
-SELECT * FROM pgstrom.device_info;
+SELECT * FROM pgstrom.gpu_device_info;
 
 -- GPU Cache status
 SELECT * FROM pgstrom.gpucache_info;

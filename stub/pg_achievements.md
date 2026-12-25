@@ -2,14 +2,12 @@
 
 Sources:
 
-- [CHANGELOG.md](https://api.pgxn.org/src/pg_achievements/pg_achievements-1.2.2/CHANGELOG.md)
+- [README.md](https://github.com/VictorNagibator/pg_achievements/blob/1ff2af105892f641180311d31cc05671a9759843/README.md)
+- [pg_achievements.control](https://github.com/VictorNagibator/pg_achievements/blob/1ff2af105892f641180311d31cc05671a9759843/pg_achievements.control)
+- [CHANGELOG.md](https://github.com/VictorNagibator/pg_achievements/blob/1ff2af105892f641180311d31cc05671a9759843/CHANGELOG.md)
+- [pg_achievements--1.2.2.sql](https://github.com/VictorNagibator/pg_achievements/blob/1ff2af105892f641180311d31cc05671a9759843/sql/pg_achievements--1.2.2.sql)
 
-- [README.md](https://api.pgxn.org/src/pg_achievements/pg_achievements-1.2.2/README.md)
-- [pg_achievements.control](https://api.pgxn.org/src/pg_achievements/pg_achievements-1.2.2/pg_achievements.control)
-- [sql/pg_achievements--1.2.2.sql](https://api.pgxn.org/src/pg_achievements/pg_achievements-1.2.2/sql/pg_achievements--1.2.2.sql)
-- [LICENSE](https://api.pgxn.org/src/pg_achievements/pg_achievements-1.2.2/LICENSE)
-
-`pg_achievements` awards achievements from database activity and displays notices in the originating session. Release 1.2.2 installs SQL version 1.2.2. It requires PostgreSQL 14–19 on Linux, a superuser installer, and cluster-wide preload; the fixed `achievements` schema lives in one configured database.
+`pg_achievements` awards achievements from database activity and displays notices in the originating session. Release 1.2.3 installs SQL version 1.2.2. It requires PostgreSQL 14–19 on Linux, a superuser installer, and cluster-wide preload; the fixed `achievements` schema lives in one configured database.
 
 ### Enable and Inspect
 
@@ -62,3 +60,7 @@ Install matching files, restart PostgreSQL, then run `ALTER EXTENSION pg_achieve
 Install the matching library, restart PostgreSQL and run the SQL upgrade above. PostgreSQL 14 and 15 are now supported. On 14, the unavailable `merge` counter is hidden from progress, catalog and rarity views; it is excluded from the collection trophy and cannot be used by `achievements.define()`. It becomes available after upgrading PostgreSQL to 15 or later.
 
 The earlier 1.2.1 library fixes are included: every execution of an extended-protocol prepared statement counts when query IDs are enabled. Malformed statements, custom-award text, role renames and worker recovery no longer trigger the documented tracking failures. Attempt counters still count at parse analysis; `compute_query_id = off` limits prepared-statement tracking across transactions.
+
+### Library update to 1.2.3
+
+From 1.2.2, replace the library and restart PostgreSQL. The SQL version stays at 1.2.2 and no `ALTER EXTENSION` is needed. The worker can now save progress even when `default_transaction_read_only` is on. The `rows_processed` counter includes cursor fetches and partial result batches. A `ROLLBACK` does not undo `achievements.reset()`.

@@ -2,32 +2,22 @@
 
 Sources:
 
-- [Upstream README at the reviewed commit](https://github.com/mausimag/pgflake/blob/f07f73395258fefdae982f7b24393d7f02625e77/README.md)
-- [Version 0.0.1 SQL objects](https://github.com/mausimag/pgflake/blob/f07f73395258fefdae982f7b24393d7f02625e77/pgflake--0.0.1.sql)
-- [C implementation](https://github.com/mausimag/pgflake/blob/f07f73395258fefdae982f7b24393d7f02625e77/pgflake.c)
+- [README.md](https://github.com/mausimag/pgflake/blob/3314cd785743ffa580712c740192c5d238ba1cf6/README.md)
+- [pgflake.control](https://github.com/mausimag/pgflake/blob/3314cd785743ffa580712c740192c5d238ba1cf6/pgflake.control)
+- [pgflake.c](https://github.com/mausimag/pgflake/blob/3314cd785743ffa580712c740192c5d238ba1cf6/pgflake.c)
+- [pgflake--0.0.2.sql](https://github.com/mausimag/pgflake/blob/3314cd785743ffa580712c740192c5d238ba1cf6/pgflake--0.0.2.sql)
+- [pgflake--0.0.1--0.0.2.sql](https://github.com/mausimag/pgflake/blob/3314cd785743ffa580712c740192c5d238ba1cf6/pgflake--0.0.1--0.0.2.sql)
 
-`pgflake` 0.0.1 intends to generate sortable 64-bit Snowflake-style IDs from 41 time bits, 10 instance bits, and 12 sequence bits. The reviewed implementation does not provide reliable time ordering or cross-session uniqueness, so treat it as an abandoned prototype rather than a production ID generator.
+`pgflake` 0.0.2 generates 64-bit identifiers with 41 bits of elapsed milliseconds, 10 instance bits and 12 sequence bits. It now coordinates sessions through shared memory. Upstream tested this release on PostgreSQL 18.
 
-### Demonstration
+Add `pgflake` to `shared_preload_libraries` and restart the server. Keep `pgflake.start_epoch` in Unix milliseconds consistent across generators. Assign each generator a distinct `pgflake.instance_id` and use identical settings across its sessions. Install as a superuser.
 
 ```sql
 CREATE EXTENSION pgflake;
-CREATE TABLE event (
-  event_id bigint PRIMARY KEY DEFAULT pgflake_generate(),
-  payload jsonb NOT NULL
-);
-SELECT pgflake_extract_time(event_id),
-       pgflake_extract_instance(event_id),
-       pgflake_extract_sequence(event_id)
-FROM event;
+CREATE TABLE events (id bigint PRIMARY KEY DEFAULT pgflake_generate());
+INSERT INTO events DEFAULT VALUES
+RETURNING id, pgflake_extract_time(id), pgflake_extract_instance(id),
+          pgflake_extract_sequence(id);
 ```
 
-The extractors return the encoded time, instance, and sequence components; they do not repair or validate a generated ID. Keep the `PRIMARY KEY` or another uniqueness constraint when evaluating the prototype.
-
-### Integrity defects
-
-The intended configuration parameters are `pgflake.instance_id` and `pgflake.start_epoch`, but the module registers them through stack-local variables and copies their values only during library initialization. A later `SET` does not update the generation state and may write through invalid storage. Do not rely on runtime GUC changes without correcting the C code.
-
-The implementation converts `clock_gettime` by dividing `tv_nsec` by 1000 rather than 1000000. The encoded value is therefore not milliseconds, can move backward at each second boundary, and overlaps values from other seconds. Its `last_time`, `sequence`, and spinlock are also backend-local, so two sessions using the same instance ID can emit an identical value. Assigning one instance ID per PostgreSQL server does not distinguish those sessions.
-
-Sequence rollover contains a second time-arithmetic error, and backward clocks are not rejected. NTP does not fix these implementation defects. The repository documents PostgreSQL 11.4 and 12 only; do not use this version to generate persistent identifiers unless the code is repaired, concurrency-tested across backends, and reviewed again.
+To upgrade from 0.0.1, install the new files, preload and restart, then run `ALTER EXTENSION pgflake UPDATE TO '0.0.2'` in each database. The generator rejects a backward clock until it catches up. Shared state resets on restart, so synchronize clocks and keep a uniqueness constraint.

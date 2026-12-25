@@ -2,6 +2,11 @@
 
 来源：
 
+- [0.28.4.mdx](https://api.pgxn.org/src/pg_search/pg_search-0.28.4/docs/project/changelog/0.28.4.mdx)
+- [pg_search.control](https://api.pgxn.org/src/pg_search/pg_search-0.28.4/pg_search/pg_search.control)
+- [Cargo.toml](https://api.pgxn.org/src/pg_search/pg_search-0.28.4/pg_search/Cargo.toml)
+- [pg_search--0.28.2--0.28.3.sql](https://api.pgxn.org/src/pg_search/pg_search-0.28.4/pg_search/sql/pg_search--0.28.2--0.28.3.sql)
+- [pg_search--0.28.3--0.28.4.sql](https://api.pgxn.org/src/pg_search/pg_search-0.28.4/pg_search/sql/pg_search--0.28.3--0.28.4.sql)
 - [0.28.2.mdx](https://api.pgxn.org/src/pg_search/pg_search-0.28.2/docs/project/changelog/0.28.2.mdx)
 - [pg_search.control](https://api.pgxn.org/src/pg_search/pg_search-0.28.2/pg_search/pg_search.control)
 - [Cargo.toml](https://api.pgxn.org/src/pg_search/pg_search-0.28.2/pg_search/Cargo.toml)
@@ -45,7 +50,7 @@
 - [查询向量](https://github.com/paradedb/paradedb/blob/v0.25.11/docs/documentation/vector/querying.mdx)
 - [混合搜索概述](https://github.com/paradedb/paradedb/blob/v0.25.11/docs/documentation/hybrid/overview.mdx)
 
-`pg_search` 0.28.2 为 PostgreSQL 增加 ParadeDB 的全文、结构化、向量和混合搜索索引。版本 0.25 使用 `paradedb` 索引访问方法；旧的 `bm25` 访问方法名称仍保留为兼容别名。该扩展必须通过 `shared_preload_libraries` 加载。0.28.2 支持在 PostgreSQL 15–19 上构建，预构建包的可用性另行记录。使用 pgvector 类型的示例需要安装 `vector`。
+`pg_search` 0.28.4 为 PostgreSQL 增加 ParadeDB 的全文、结构化、向量和混合搜索索引。版本 0.25 使用 `paradedb` 索引访问方法；旧的 `bm25` 访问方法名称仍保留为兼容别名。该扩展必须通过 `shared_preload_libraries` 加载。0.28.4 支持在 PostgreSQL 15–19 上构建，预构建包的可用性另行记录。使用 pgvector 类型的示例需要安装 `vector`。
 
 ### 安装并构建索引
 
@@ -203,3 +208,9 @@ Join Scan 现在支持在 `INNER` 和 `SEMI`（`IN` / `EXISTS`）连接中对向
 ### 升级到 0.28.2
 
 0.28.2 补齐了从 0.27.2 到 0.28.x 的 SQL 升级路径，修复了连接过滤条件影响 `pdb.score()` 评分、分组结果未按上层节点要求排序的问题。更新软件包并重启 PostgreSQL 后，在每个使用该扩展的数据库中执行 `ALTER EXTENSION pg_search UPDATE TO '0.28.2'`。
+
+### 升级到 0.28.4
+
+0.28.4 新增 `pdb.json_dynamic`。用 `match_key` 或 `match_path` 为 JSON 字段指定类型和分词器，建索引后新增的键也适用。`pdb.create_paradedb_test_table()` 创建的默认表名已从 `bm25_test_table` 改为 `paradedb_test_table`。请更新引用旧表名的脚本。
+
+从 0.28.2 升级时，安装匹配的动态库和途经 0.28.3 的两份 SQL 升级脚本。重启 PostgreSQL 后，在每个使用该扩展的数据库中执行 `ALTER EXTENSION pg_search UPDATE TO '0.28.4'`。

@@ -2,12 +2,13 @@
 
 Sources:
 
-- [Official source](https://github.com/Murat7Ay/pg_kv/blob/bf45bbfd6f29782701a4e6c9bf9c672a0c02bc8f/README.md)
-- [Official source](https://github.com/Murat7Ay/pg_kv/blob/bf45bbfd6f29782701a4e6c9bf9c672a0c02bc8f/pg_kv.control)
-- [Official source](https://github.com/Murat7Ay/pg_kv/blob/bf45bbfd6f29782701a4e6c9bf9c672a0c02bc8f/Cargo.toml)
-- [Official source](https://github.com/Murat7Ay/pg_kv/blob/bf45bbfd6f29782701a4e6c9bf9c672a0c02bc8f/src/lib.rs)
+- [MIGRATION.md](https://github.com/Murat7Ay/pg_kv/blob/v1.0.0/docs/MIGRATION.md)
+- [Official source](https://github.com/Murat7Ay/pg_kv/blob/v1.0.0/README.md)
+- [Official source](https://github.com/Murat7Ay/pg_kv/blob/v1.0.0/pg_kv.control)
+- [Official source](https://github.com/Murat7Ay/pg_kv/blob/v1.0.0/Cargo.toml)
+- [Official source](https://github.com/Murat7Ay/pg_kv/blob/v1.0.0/src/lib.rs)
 
-`pg_kv` 0.1.0 provides a shared-memory cache, counters, token-bucket rate limiting and sorted sets. This early release targets PostgreSQL 15–18 and is not production ready.
+`pg_kv` 1.0.0 provides a shared-memory cache, counters, hashes, sets, sorted sets and token-bucket rate limiting on PostgreSQL 15–19.
 
 ### Core Workflow
 
@@ -40,3 +41,7 @@ Restart settings include `pg_kv.max_entries`, `pg_kv.max_key_bytes`, `pg_kv.max_
 ### Durability Boundary
 
 Cache changes survive transaction rollback but disappear on a server restart or crash. They are not WAL logged or replicated; a standby has its own cache. Use this for disposable state, not authoritative records or a globally coordinated limiter across independent servers.
+
+### Upgrade from 0.1.0
+
+Check dependencies on `kv.stats()` before upgrading. Save the definitions of dependent views, drop those views and allow for the larger default shared-memory allocation. Install the new files and restart PostgreSQL. **The restart empties the cache.** Run `ALTER EXTENSION pg_kv UPDATE TO '1.0.0'` in each affected database and recreate the views against the new result columns.

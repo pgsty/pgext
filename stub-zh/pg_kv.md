@@ -2,12 +2,13 @@
 
 来源：
 
-- [官方资料](https://github.com/Murat7Ay/pg_kv/blob/bf45bbfd6f29782701a4e6c9bf9c672a0c02bc8f/README.md)
-- [官方资料](https://github.com/Murat7Ay/pg_kv/blob/bf45bbfd6f29782701a4e6c9bf9c672a0c02bc8f/pg_kv.control)
-- [官方资料](https://github.com/Murat7Ay/pg_kv/blob/bf45bbfd6f29782701a4e6c9bf9c672a0c02bc8f/Cargo.toml)
-- [官方资料](https://github.com/Murat7Ay/pg_kv/blob/bf45bbfd6f29782701a4e6c9bf9c672a0c02bc8f/src/lib.rs)
+- [MIGRATION.md](https://github.com/Murat7Ay/pg_kv/blob/v1.0.0/docs/MIGRATION.md)
+- [官方资料](https://github.com/Murat7Ay/pg_kv/blob/v1.0.0/README.md)
+- [官方资料](https://github.com/Murat7Ay/pg_kv/blob/v1.0.0/pg_kv.control)
+- [官方资料](https://github.com/Murat7Ay/pg_kv/blob/v1.0.0/Cargo.toml)
+- [官方资料](https://github.com/Murat7Ay/pg_kv/blob/v1.0.0/src/lib.rs)
 
-`pg_kv` 0.1.0 提供共享内存缓存、计数器、令牌桶限流与有序集合。该早期版本面向 PostgreSQL 15–18，尚不适合生产使用。
+`pg_kv` 1.0.0 在 PostgreSQL 15–19 上提供共享内存缓存、计数器、哈希表、集合、有序集合和令牌桶限流。
 
 ### 核心流程
 
@@ -40,3 +41,7 @@ SELECT * FROM kv.stats();
 ### 持久性边界
 
 缓存修改不会随事务回滚撤销，但服务器重启或崩溃后会丢失。它不写入 WAL，也不复制；备库拥有独立缓存。适合可丢弃状态，不适合作为权威数据，或跨独立服务器协调的全局限流器。
+
+### 从 0.1.0 升级
+
+升级前检查 `kv.stats()` 的依赖，保存依赖视图的定义并删除这些视图，为增大的默认共享内存预留空间。安装新版文件并重启 PostgreSQL。**重启会清空缓存。** 在每个已安装扩展的数据库中执行 `ALTER EXTENSION pg_kv UPDATE TO '1.0.0'`，再按新的返回列重建视图。

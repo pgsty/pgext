@@ -2,6 +2,14 @@
 
 Sources:
 
+- [README.md](https://github.com/VictorNagibator/pg_integrity_checksums/blob/b50903d662355a7bfcad928db874c7e543debd18/README.md)
+- [pg_integrity_checksums.control](https://github.com/VictorNagibator/pg_integrity_checksums/blob/b50903d662355a7bfcad928db874c7e543debd18/pg_integrity_checksums.control)
+- [Changes](https://github.com/VictorNagibator/pg_integrity_checksums/blob/b50903d662355a7bfcad928db874c7e543debd18/Changes)
+- [functions.md](https://github.com/VictorNagibator/pg_integrity_checksums/blob/b50903d662355a7bfcad928db874c7e543debd18/docs/functions.md)
+- [operations.md](https://github.com/VictorNagibator/pg_integrity_checksums/blob/b50903d662355a7bfcad928db874c7e543debd18/docs/operations.md)
+- [upgrading.md](https://github.com/VictorNagibator/pg_integrity_checksums/blob/b50903d662355a7bfcad928db874c7e543debd18/docs/upgrading.md)
+- [pg_integrity_checksums--2.10.0--2.11.0.sql](https://github.com/VictorNagibator/pg_integrity_checksums/blob/b50903d662355a7bfcad928db874c7e543debd18/sql/pg_integrity_checksums--2.10.0--2.11.0.sql)
+- [pg_integrity_checksums--2.11.0.sql](https://github.com/VictorNagibator/pg_integrity_checksums/blob/b50903d662355a7bfcad928db874c7e543debd18/sql/pg_integrity_checksums--2.11.0.sql)
 - [2.10.0 Changes](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.10.0/Changes)
 - [pg_integrity_checksums--2.9.2--2.10.0.sql](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.10.0/sql/pg_integrity_checksums--2.9.2--2.10.0.sql)
 - [pg_integrity_checksums.control](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.10.0/pg_integrity_checksums.control)
@@ -120,3 +128,19 @@ Physical checksums now include BRIN range-map contents and relevant legacy index
 Version 2.10.0 fixes how `fnv64` and `xxh3` encode `NULL`, including nulls inside arrays, composite values and ranges. After upgrading, recapture affected logical baselines, including CLI v2 baselines for these tables. Physical checksums and the `fnv32` and `crc32c` results are unchanged.
 
 `pg_integrity_checksums_progress()` reports active scans. With parallel workers enabled, `pg_table_row_checksums()` can return rows in any order. Use `ORDER BY` when comparing ordered output.
+
+### Compare selected columns in 2.11.0
+
+To compare copies that differ in audit fields or column layout, pass the same column names in the same order on both systems. For an existing orders table with the columns shown, use the following query.
+
+```sql
+SET pg_integrity_checksums.max_read_rate = '50MB';
+SELECT pg_table_columns_checksum('public.orders', ARRAY['id', 'amount']);
+RESET pg_integrity_checksums.max_read_rate;
+```
+
+The rate limit covers storage reads across all workers of a parallel scan, including TOAST. Shared-buffer hits do not count. The default is unlimited. The optional `columns` argument of `pg_table_bucket_checksums` and `pg_table_row_checksums` selects values to compare independently of the bucket key.
+
+Before upgrading from 2.10.0, check dependent objects and any custom grants on those two functions. The upgrade drops and recreates them with new signatures. Install matching files, run `ALTER EXTENSION pg_integrity_checksums UPDATE TO '2.11.0'` in each database and reconnect sessions that loaded the old library.
+
+Recapture logical baselines affected by geometric coordinates containing negative zero or NaN, unpopulated materialized views, PostgreSQL 18+ virtual generated columns or PostgreSQL 19 `regdatabase` values. Also recapture physical database baselines taken with `include_toast` enabled and `include_system` disabled.

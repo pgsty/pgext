@@ -2,11 +2,11 @@
 
 来源：
 
-- [v4.0.3 发布](https://github.com/pgRouting/pgrouting/releases/tag/v4.0.3)
-- [v4.0.3 README](https://github.com/pgRouting/pgrouting/blob/v4.0.3/README.md)
+- [v4.1.0 发布](https://github.com/pgRouting/pgrouting/releases/tag/v4.1.0)
+- [v4.1.0 README](https://github.com/pgRouting/pgrouting/blob/v4.1.0/README.md)
 - [官方文档](https://docs.pgrouting.org/latest/en/index.html)
 
-pgRouting 4.0.3 扩展 PostGIS/PostgreSQL 地理空间数据库，提供地理空间路径规划和其他网络分析功能。此版本修复了正向和反向代价不同时，无向 `pgr_aStar`、`pgr_bdAstar` 与 `pgr_bdDijkstra` 结果中重复节点和边的问题。若此前曾在该条件下物化结果，应重新验证保存的路径及下游行数。
+pgRouting 4.1.0 在 PostgreSQL 14 及以上版本的 PostGIS 上提供路径规划和网络分析功能。旧签名 `pgr_hawickCircuits(text)` 已弃用，升级前请检查枚举环路的调用。
 
 该库包含以下特性：
 
@@ -462,6 +462,6 @@ SELECT * FROM pgr_floydWarshall(
   'SELECT id, source, target, cost, reverse_cost FROM edges');
 ```
 
-### 升级至 4.0.3
+### 升级至 4.1.0
 
 保持 PostgreSQL、PostGIS 与 pgRouting 库版本兼容。替换服务器文件后，使用可用的 `ALTER EXTENSION pgrouting UPDATE` 路径，并重连仍持有旧库的会话。保留拓扑、代价单位及依赖对象；替换物化结果前，测试有代表性的有向与无向路径。无需共享预加载。

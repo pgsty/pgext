@@ -2,6 +2,9 @@
 
 Sources:
 
+- [DocumentDB 1.3 release](https://github.com/documentdb/documentdb/releases/tag/v1.3-0)
+- [1.3 control](https://github.com/documentdb/documentdb/blob/v1.3-0/pg_documentdb/documentdb.control)
+- [1.2 → 1.3 SQL](https://github.com/documentdb/documentdb/blob/v1.3-0/pg_documentdb/sql/documentdb--1.2-0--1.3-0.sql)
 - [DocumentDB v1.0-0 README](https://github.com/documentdb/documentdb/blob/v1.0-0/README.md)
 - [DocumentDB v1.0-0 changelog](https://github.com/documentdb/documentdb/blob/v1.0-0/CHANGELOG.md)
 - [`documentdb` control file](https://github.com/documentdb/documentdb/blob/v1.0-0/pg_documentdb/documentdb.control)
@@ -69,6 +72,10 @@ Release 1.0-0 adds the first generally available release line. It fixes permissi
 The official DocumentDB Local container enables usage telemetry by default; native packages are unaffected. Set DOCUMENTDB_USAGE_TELEMETRY=false, NO_ANALYTICS=1 or DO_NOT_TRACK=1 to disable it in the container.
 
 MongoDB compatibility is not identical to every MongoDB server version. Test operators, index behavior, transactions, schema validation, authentication, and driver behavior used by the application. Match `documentdb`, `documentdb_core`, gateway, and optional distributed/index components to the same release line.
+
+### DocumentDB 1.3 changes
+
+The SQL version is `1.3-0`. Back up the database and upgrade the installed DocumentDB components together. Dynamic cursors are enabled by default. If the original collection is replaced, `getMore` now returns an error. Start a new query to read the replacement collection.
 
 ### DocumentDB 1.2 changes
 

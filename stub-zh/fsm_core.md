@@ -2,9 +2,9 @@
 
 来源：
 
-- [fsm_core 1.7.0](https://github.com/pgfsm/fsm/releases/tag/fsm_core-v1.7.0)
-- [fsm_core-1.7.0.zip](https://github.com/pgfsm/fsm/releases/download/fsm_core-v1.7.0/fsm_core-1.7.0.zip)
-- [1.7.0 README](https://github.com/pgfsm/fsm/blob/fsm_core-v1.7.0/packages/database-src/README.md)
+- [fsm_core 1.8.0](https://github.com/pgfsm/fsm/releases/tag/fsm_core-v1.8.0)
+- [fsm_core-1.8.0.zip](https://github.com/pgfsm/fsm/releases/download/fsm_core-v1.8.0/fsm_core-1.8.0.zip)
+- [1.8.0 README](https://github.com/pgfsm/fsm/blob/fsm_core-v1.8.0/packages/database-src/README.md)
 - [fsm_core 1.4.2](https://github.com/pgfsm/fsm/releases/tag/fsm_core-v1.4.2)
 - [fsm_core-1.4.2.zip](https://github.com/pgfsm/fsm/releases/download/fsm_core-v1.4.2/fsm_core-1.4.2.zip)
 - [README.md](https://github.com/pgfsm/fsm/blob/fsm_core-v1.4.2/packages/database-src/README.md)
@@ -19,16 +19,18 @@
 - [README.md](https://github.com/pgfsm/fsm/blob/fsm_core-v1.4.0/packages/database-src/README.md)
 - [fsm_core-1.3.1.zip](https://github.com/pgfsm/fsm/releases/download/fsm_core-v1.3.1/fsm_core-1.3.1.zip)
 
-`fsm_core` 1.7.0 在 PostgreSQL 中保存有限状态机定义、实例、转换和事件历史。其 SQL 接口用于加载经过校验的 JSON、按名称和版本创建实例，并通过 `pgmq` 队列提交事件。
+`fsm_core` 1.8.0 在 PostgreSQL 中保存有限状态机定义、实例、转换和事件历史。其 SQL 接口用于加载经过校验的 JSON、按名称和版本创建实例，并通过 `pgmq` 队列提交事件。
 
-### 从 1.4.2 升级到 1.7.0
+在 1.8.0 中，停止事件会取消待调度任务，并将实例状态设为 `stopped`。
+
+### 从 1.4.2 升级到 1.8.0
 
 安装与 PostgreSQL 主版本匹配的软件包。先检查可用升级路径，升级后核对版本。
 
 ```sql
 SELECT path FROM pg_extension_update_paths('fsm_core')
-WHERE source = '1.4.2' AND target = '1.7.0';
-ALTER EXTENSION fsm_core UPDATE TO '1.7.0';
+WHERE source = '1.4.2' AND target = '1.8.0';
+ALTER EXTENSION fsm_core UPDATE TO '1.8.0';
 SELECT fsm_core.version();
 ```
 

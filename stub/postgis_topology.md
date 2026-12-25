@@ -2,8 +2,9 @@
 
 Sources:
 
+- [PostGIS 3.7.1 release](https://postgis.net/2026/12/PostGIS-Patch-Releases/)
 - [PostGIS 3.7 topology reference](https://postgis.net/docs/manual-3.7/Topology.html)
-- [PostGIS 3.7.0 extension control](https://github.com/postgis/postgis/blob/3.7.0/extensions/postgis_topology/postgis_topology.control.in)
+- [PostGIS 3.7.1 extension control](https://github.com/postgis/postgis/blob/3.7.1/extensions/postgis_topology/postgis_topology.control.in)
 - [Building a topology from geometry](https://postgis.net/docs/manual-3.7/toTopoGeom.html)
 - [Layer lookup](https://postgis.net/docs/manual-3.7/FindLayer.html)
 

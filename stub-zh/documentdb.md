@@ -2,6 +2,9 @@
 
 来源：
 
+- [DocumentDB 1.3 发布说明](https://github.com/documentdb/documentdb/releases/tag/v1.3-0)
+- [1.3 control](https://github.com/documentdb/documentdb/blob/v1.3-0/pg_documentdb/documentdb.control)
+- [1.2 → 1.3 SQL](https://github.com/documentdb/documentdb/blob/v1.3-0/pg_documentdb/sql/documentdb--1.2-0--1.3-0.sql)
 - [DocumentDB v1.0-0 README](https://github.com/documentdb/documentdb/blob/v1.0-0/README.md)
 - [DocumentDB v1.0-0 changelog](https://github.com/documentdb/documentdb/blob/v1.0-0/CHANGELOG.md)
 - [`documentdb` control file](https://github.com/documentdb/documentdb/blob/v1.0-0/pg_documentdb/documentdb.control)
@@ -69,6 +72,10 @@ FROM documentdb_api_catalog.bson_aggregation_find(
 官方 DocumentDB Local 容器默认启用使用情况遥测；原生软件包不受影响。容器中可设置 DOCUMENTDB_USAGE_TELEMETRY=false、NO_ANALYTICS=1 或 DO_NOT_TRACK=1 禁用。
 
 MongoDB 兼容性并不等同于所有 MongoDB 服务器版本。应测试应用实际使用的操作符、索引行为、事务、模式验证、身份验证和驱动行为。请确保 `documentdb`、`documentdb_core`、网关及可选的分布式/索引组件来自同一发行系列。
+
+### DocumentDB 1.3 变化
+
+SQL 版本为 `1.3-0`。升级前备份数据库，并同步升级已安装的 DocumentDB 组件。动态游标默认开启。如果原集合被替换，`getMore` 会报错。要读取新集合，请重新发起查询。
 
 ### DocumentDB 1.2 变化
 

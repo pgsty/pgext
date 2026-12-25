@@ -2,9 +2,10 @@
 
 来源：
 
-- [Kyber 0.2.0 使用指南](https://github.com/reylosql/kyber/blob/v0.2.0/extension/README.md)
-- [扩展控制文件](https://github.com/reylosql/kyber/blob/v0.2.0/extension/kyber.control)
-- [SQL 定义](https://github.com/reylosql/kyber/blob/v0.2.0/extension/sql/kyber--0.2.0.sql)
+- [README.md](https://github.com/reylosql/kyber/blob/482f4135f621a20712481359f67d24609e255f71/extension/README.md)
+- [kyber.control](https://github.com/reylosql/kyber/blob/482f4135f621a20712481359f67d24609e255f71/extension/kyber.control)
+- [kyber--0.2.0--0.3.0.sql](https://github.com/reylosql/kyber/blob/482f4135f621a20712481359f67d24609e255f71/extension/sql/kyber--0.2.0--0.3.0.sql)
+- [kyber--0.3.0.sql](https://github.com/reylosql/kyber/blob/482f4135f621a20712481359f67d24609e255f71/extension/sql/kyber--0.3.0.sql)
 
 `kyber` 可以订阅 `SELECT` 查询结果。后台进程解码已提交的 WAL 变更，以订阅者的角色重新执行受影响的查询，再将结果变化发送给客户端。客户端据此更新本地数据，无需反复拉取完整的结果集。
 
@@ -41,6 +42,8 @@ SELECT kyber.unsubscribe(:watch_id);
 
 首条消息的 `rows` 中包含标题 `before`，第二条消息的 `edits` 将标题改为 `after`。把已处理的最后一个 `seq` 传给 `kyber.next` 确认收取，并沿用 `kyber.subscribe` 返回的 `epoch`。示例中每次读取最多等待 10 秒。若客户端积压的消息已丢失，重新订阅即可获取新快照。
 
-### 运行与维护
+### 订阅期限与升级
 
-用 `kyber.server()` 检查工作进程和内存用量。查询临时表时，订阅可能返回 `error`。从 0.1.1 升级时，请安装新包并重启 PostgreSQL，再在各相关数据库中执行 `ALTER EXTENSION kyber UPDATE TO '0.2.0'`。PostgreSQL 会依次执行经过 0.1.2 的随包脚本，保留原有函数标识和权限。此版本仍处于测试阶段。
+使用 `kyber.server()` 查看工作进程。订阅前设置 `kyber.expires_at`，由服务器时钟控制订阅期限。可传带时区的时间戳或 Unix 秒数，毫秒值会被拒绝。留空则不设期限。
+
+从 0.2.0 升级前，检查引用 `kyber.connections` 或 `kyber.proxies` 的外键。引用列必须是 `uuid` 或其上的域类型。确认表所有者具有新建外键所需的 `REFERENCES (id)` 权限。安装新文件并重启 PostgreSQL，然后在每个数据库中执行 `ALTER EXTENSION kyber UPDATE TO '0.3.0'`。

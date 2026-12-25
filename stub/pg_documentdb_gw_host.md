@@ -2,13 +2,13 @@
 
 Sources:
 
-- [Extension control](https://github.com/documentdb/documentdb/blob/v1.0-0/pg_documentdb_gw_host/pg_documentdb_gw_host.control)
-- [Cargo version and supported majors](https://github.com/documentdb/documentdb/blob/v1.0-0/pg_documentdb_gw_host/Cargo.toml)
-- [Worker initialization](https://github.com/documentdb/documentdb/blob/v1.0-0/pg_documentdb_gw_host/src/bgworker.rs)
-- [Required settings](https://github.com/documentdb/documentdb/blob/v1.0-0/pg_documentdb_gw_host/src/gucs.rs)
-- [Official README](https://github.com/documentdb/documentdb/blob/v1.0-0/README.md)
+- [Extension control](https://github.com/documentdb/documentdb/blob/v1.3-0/pg_documentdb_gw_host/pg_documentdb_gw_host.control)
+- [Cargo version and supported majors](https://github.com/documentdb/documentdb/blob/v1.3-0/pg_documentdb_gw_host/Cargo.toml)
+- [Worker initialization](https://github.com/documentdb/documentdb/blob/v1.3-0/pg_documentdb_gw_host/src/bgworker.rs)
+- [Required settings](https://github.com/documentdb/documentdb/blob/v1.3-0/pg_documentdb_gw_host/src/gucs.rs)
+- [Official README](https://github.com/documentdb/documentdb/blob/v1.3-0/README.md)
 
-`pg_documentdb_gw_host` hosts the DocumentDB wire-protocol gateway in a PostgreSQL background worker. Its extension version remains 0.1.0 in DocumentDB 1.0-0. The source declares PostgreSQL 15–18 support and uses pgrx 0.16.0; confirm that the chosen distribution actually includes this optional module.
+`pg_documentdb_gw_host` hosts the DocumentDB wire-protocol gateway in a PostgreSQL background worker. Its extension version remains 0.1.0 in DocumentDB 1.3-0. The source declares PostgreSQL 15–18 support and uses pgrx 0.16.0; confirm that the chosen distribution actually includes this optional module.
 
 ### Enable the Worker
 

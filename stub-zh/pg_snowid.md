@@ -2,16 +2,19 @@
 
 来源：
 
-- [项目说明](https://github.com/rixlhq/snowid-postgres/blob/dc9657255736792bfe2504885032225d174c732e/README.md)
-- [扩展控制文件](https://github.com/rixlhq/snowid-postgres/blob/dc9657255736792bfe2504885032225d174c732e/pg_snowid.control)
-- [函数与共享内存实现](https://github.com/rixlhq/snowid-postgres/blob/dc9657255736792bfe2504885032225d174c732e/src/lib.rs)
+- [README.md](https://github.com/rixlhq/snowid-postgres/blob/1c6dc7205c698a4b59d0117b5b32246260e53883/README.md)
+- [pg_snowid.control](https://github.com/rixlhq/snowid-postgres/blob/1c6dc7205c698a4b59d0117b5b32246260e53883/pg_snowid.control)
+- [lib.rs](https://github.com/rixlhq/snowid-postgres/blob/1c6dc7205c698a4b59d0117b5b32246260e53883/src/lib.rs)
+- [generators.rs](https://github.com/rixlhq/snowid-postgres/blob/1c6dc7205c698a4b59d0117b5b32246260e53883/src/generators.rs)
+- [CHANGELOG.md](https://github.com/rixlhq/snowid-postgres/blob/1c6dc7205c698a4b59d0117b5b32246260e53883/CHANGELOG.md)
+- [pg_snowid--3.4.4--3.4.5.sql](https://github.com/rixlhq/snowid-postgres/blob/1c6dc7205c698a4b59d0117b5b32246260e53883/sql/pg_snowid--3.4.4--3.4.5.sql)
+- [Cargo.toml](https://github.com/rixlhq/snowid-postgres/blob/1c6dc7205c698a4b59d0117b5b32246260e53883/Cargo.toml)
 
 pg_snowid 在 PostgreSQL 中生成按时间排序的 64 位 Snowflake 类标识符及紧凑 Base62 表示。它在共享内存中维护各键对应的生成器，分布式部署中每个 PostgreSQL 实例都需要不同的节点 ID。
 
 ### 核心流程
 
 把 `pg_snowid` 加入 `shared_preload_libraries`，重启 PostgreSQL，创建扩展，并在生成任何 ID 前设置节点：
-
 
 ```sql
 CREATE EXTENSION pg_snowid;
@@ -43,6 +46,13 @@ SELECT id, snowid_get_timestamp(id) FROM event;
 
 在持续高负载下，普通生成函数会推进逻辑时间而不是等待，因此嵌入时间戳可能领先于墙上时钟。try 变体保持墙上时间语义，但可能返回 null 或短批次。节点 ID 不会自动推导；不同实例复用节点 ID 有碰撞风险，而且生成器一旦存在，更改节点需要重启 PostgreSQL。不同生成器键彼此独立，而键不在位布局中，因此在没有应用级测试及约束策略前，不要假设不同键之间全局唯一。
 
-### 3.3.0 版本
+### 3.4.5 的生成器限制
 
-3.3.0迁移至 pgrx0.20.1，支持 PostgreSQL18和19。安装与目标大版本匹配的二进制，并通过重启替换预加载模块。修改既有安装前应检查可用 SQL 升级路径；发布版本号本身不能证明存在升级脚本。故障切换时应保留节点 ID 与生成器键策略。
+PostgreSQL 18 和 19 的限制相同。无锁共享表在重启前最多容纳全服务器 1,024 个不同的键。请在 1 到 2,147,483,647 之间选择稳定的键。每次请求都分配新键可能耗尽槽位。时间戳是相对 UTC 2024 年 1 月 1 日零时的毫秒偏移量，比较实际时间前需先转换。
+
+```sql
+SELECT to_timestamp((snowid_get_timestamp(id) + 1704067200000) / 1000.0)
+FROM event;
+```
+
+替换与服务端大版本对应的预加载库，重启后检查已安装的 SQL 升级路径。每次重启或故障切换后，应在首次写入前重新设置节点 ID。

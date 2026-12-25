@@ -2,16 +2,19 @@
 
 Sources:
 
-- [Official README](https://github.com/rixlhq/snowid-postgres/blob/dc9657255736792bfe2504885032225d174c732e/README.md)
-- [Extension control file](https://github.com/rixlhq/snowid-postgres/blob/dc9657255736792bfe2504885032225d174c732e/pg_snowid.control)
-- [Function and shared-memory implementation](https://github.com/rixlhq/snowid-postgres/blob/dc9657255736792bfe2504885032225d174c732e/src/lib.rs)
+- [README.md](https://github.com/rixlhq/snowid-postgres/blob/1c6dc7205c698a4b59d0117b5b32246260e53883/README.md)
+- [pg_snowid.control](https://github.com/rixlhq/snowid-postgres/blob/1c6dc7205c698a4b59d0117b5b32246260e53883/pg_snowid.control)
+- [lib.rs](https://github.com/rixlhq/snowid-postgres/blob/1c6dc7205c698a4b59d0117b5b32246260e53883/src/lib.rs)
+- [generators.rs](https://github.com/rixlhq/snowid-postgres/blob/1c6dc7205c698a4b59d0117b5b32246260e53883/src/generators.rs)
+- [CHANGELOG.md](https://github.com/rixlhq/snowid-postgres/blob/1c6dc7205c698a4b59d0117b5b32246260e53883/CHANGELOG.md)
+- [pg_snowid--3.4.4--3.4.5.sql](https://github.com/rixlhq/snowid-postgres/blob/1c6dc7205c698a4b59d0117b5b32246260e53883/sql/pg_snowid--3.4.4--3.4.5.sql)
+- [Cargo.toml](https://github.com/rixlhq/snowid-postgres/blob/1c6dc7205c698a4b59d0117b5b32246260e53883/Cargo.toml)
 
 pg_snowid generates time-ordered 64-bit Snowflake-like identifiers and compact Base62 representations in PostgreSQL. It keeps per-key generators in shared memory and needs a distinct node ID for each PostgreSQL instance in a distributed deployment.
 
 ### Core Workflow
 
 Add `pg_snowid` to `shared_preload_libraries`, restart PostgreSQL, create the extension, and set the node before generating any ID:
-
 
 ```sql
 CREATE EXTENSION pg_snowid;
@@ -43,6 +46,13 @@ The generator key passed to `snowid_generate` is an integer-like OID value. Keep
 
 Under sustained load, normal generation advances a logical timestamp rather than waiting, so an embedded timestamp can be ahead of wall-clock time. The try variants preserve wall-clock behavior but may return null or a short batch. Node ID is not derived automatically; reusing it across instances risks collisions, and changing it after a generator exists requires a PostgreSQL restart. Separate generator keys are independent and the key is absent from the bit layout, so do not assume global uniqueness across keys without an application-level test and constraint strategy.
 
-### Version 3.3.0
+### Generator limits in 3.4.5
 
-Version3.3.0 moves to pgrx0.20.1 and supports PostgreSQL18 and19. Install the binary for the selected major and restart to replace the preloaded module. Inspect available SQL upgrade paths before altering an existing installation; the release version alone does not prove an upgrade script exists. Preserve the node-ID and generator-key policy across failover.
+PostgreSQL 18 and 19 share the same limits. The lock-free table holds 1,024 distinct keys across the server until restart. Use stable keys between 1 and 2,147,483,647. Allocating one per request can exhaust the table. The timestamp is a millisecond offset from 2024-01-01 UTC. Convert it before comparing it with wall-clock time.
+
+```sql
+SELECT to_timestamp((snowid_get_timestamp(id) + 1704067200000) / 1000.0)
+FROM event;
+```
+
+Replace the preloaded library for the correct server major, restart, then check the installed SQL upgrade path. Reapply the node ID before the first write after every restart or failover.

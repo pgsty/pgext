@@ -2,6 +2,14 @@
 
 来源：
 
+- [README.md](https://github.com/VictorNagibator/pg_integrity_checksums/blob/b50903d662355a7bfcad928db874c7e543debd18/README.md)
+- [pg_integrity_checksums.control](https://github.com/VictorNagibator/pg_integrity_checksums/blob/b50903d662355a7bfcad928db874c7e543debd18/pg_integrity_checksums.control)
+- [Changes](https://github.com/VictorNagibator/pg_integrity_checksums/blob/b50903d662355a7bfcad928db874c7e543debd18/Changes)
+- [functions.md](https://github.com/VictorNagibator/pg_integrity_checksums/blob/b50903d662355a7bfcad928db874c7e543debd18/docs/functions.md)
+- [operations.md](https://github.com/VictorNagibator/pg_integrity_checksums/blob/b50903d662355a7bfcad928db874c7e543debd18/docs/operations.md)
+- [upgrading.md](https://github.com/VictorNagibator/pg_integrity_checksums/blob/b50903d662355a7bfcad928db874c7e543debd18/docs/upgrading.md)
+- [pg_integrity_checksums--2.10.0--2.11.0.sql](https://github.com/VictorNagibator/pg_integrity_checksums/blob/b50903d662355a7bfcad928db874c7e543debd18/sql/pg_integrity_checksums--2.10.0--2.11.0.sql)
+- [pg_integrity_checksums--2.11.0.sql](https://github.com/VictorNagibator/pg_integrity_checksums/blob/b50903d662355a7bfcad928db874c7e543debd18/sql/pg_integrity_checksums--2.11.0.sql)
 - [2.10.0 Changes](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.10.0/Changes)
 - [pg_integrity_checksums--2.9.2--2.10.0.sql](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.10.0/sql/pg_integrity_checksums--2.9.2--2.10.0.sql)
 - [pg_integrity_checksums.control](https://api.pgxn.org/src/pg_integrity_checksums/pg_integrity_checksums-2.10.0/pg_integrity_checksums.control)
@@ -120,3 +128,19 @@ ALTER EXTENSION pg_integrity_checksums UPDATE TO '2.9.0';
 2.10.0 修正了 `fnv64` 和 `xxh3` 对 `NULL` 的编码，数组、复合类型和范围内的空值也受影响。升级后请重新采集受影响的逻辑校验基线，包括这些表的 CLI v2 基线。物理校验值、`fnv32` 和 `crc32c` 的结果不变。
 
 用 `pg_integrity_checksums_progress()` 可查看运行中的扫描。启用并行工作进程后，`pg_table_row_checksums()` 返回的行顺序不固定。需要按顺序比较时，请指定 `ORDER BY`。
+
+### 在 2.11.0 中比较指定列
+
+如果两份数据的审计字段或列布局不同，可在两端按同样的顺序指定要比较的列。以下示例假设订单表已经存在，且包含所示的两列。
+
+```sql
+SET pg_integrity_checksums.max_read_rate = '50MB';
+SELECT pg_table_columns_checksum('public.orders', ARRAY['id', 'amount']);
+RESET pg_integrity_checksums.max_read_rate;
+```
+
+限速按并行扫描的全部工作进程合计，涵盖 TOAST 读取。命中共享缓冲区的块不计入，默认不限速。`pg_table_bucket_checksums` 和 `pg_table_row_checksums` 新增可选参数 `columns`，可独立指定比较列和分桶键。
+
+从 2.10.0 升级前，先检查这两个函数的依赖对象及自定义授权。升级脚本会删除旧函数并按新签名重建。安装匹配的文件后，在每个数据库执行 `ALTER EXTENSION pg_integrity_checksums UPDATE TO '2.11.0'`，已加载旧库的会话需重新连接。
+
+如果几何坐标包含负零或 NaN，或涉及未填充的物化视图、PostgreSQL 18 及以上的虚拟生成列、PostgreSQL 19 的 `regdatabase` 值，请重新采集受影响的逻辑基线。开启 `include_toast` 且关闭 `include_system` 时采集的数据库物理基线也须重采。

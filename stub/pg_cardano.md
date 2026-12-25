@@ -2,14 +2,15 @@
 
 Sources:
 
-- [1.3.0 release](https://github.com/cardano-community/pg_cardano/releases/tag/v1.3.0)
-- [1.3.0 decoder reference](https://github.com/cardano-community/pg_cardano/blob/v1.3.0/README.md)
-- [1.3.0 control](https://github.com/cardano-community/pg_cardano/blob/v1.3.0/pg_cardano.control)
+- [pg_cardano--1.3.0--1.3.1.sql](https://github.com/cardano-community/pg_cardano/blob/v1.3.1/sql/pg_cardano--1.3.0--1.3.1.sql)
+- [1.3.1 release](https://github.com/cardano-community/pg_cardano/releases/tag/v1.3.1)
+- [1.3.1 decoder reference](https://github.com/cardano-community/pg_cardano/blob/v1.3.1/README.md)
+- [1.3.1 control](https://github.com/cardano-community/pg_cardano/blob/v1.3.1/pg_cardano.control)
 - [1.2.3 to 1.3.0 upgrade SQL](https://github.com/cardano-community/pg_cardano/blob/v1.3.0/sql/pg_cardano--1.2.3--1.3.0.sql)
 - [1.2.3 release](https://github.com/cardano-community/pg_cardano/releases/tag/v1.2.3)
 - [1.2.2 release](https://github.com/cardano-community/pg_cardano/releases/tag/V1.2.2)
 
-`pg_cardano` 1.3.0 provides Cardano-oriented binary and cryptographic functions from the cardano-community repository. This release documents PostgreSQL 15–19 and pgrx 0.20.1.
+`pg_cardano` 1.3.1 provides Cardano-oriented binary and cryptographic functions from the cardano-community repository. This release documents PostgreSQL 15–19 and pgrx 0.20.1.
 
 ### Core Workflow
 
@@ -55,3 +56,7 @@ In an existing 1.2.3 database, install the 1.3.0 files and apply the supplied up
 ```sql
 ALTER EXTENSION pg_cardano UPDATE TO '1.3.0';
 ```
+
+### Upgrade to 1.3.1
+
+The release fixes loading of upstream prebuilt Linux binaries. After installing the matching files, run `ALTER EXTENSION pg_cardano UPDATE TO '1.3.1'` from 1.3.0. The supplied SQL script is empty and advances the recorded version without changing objects.

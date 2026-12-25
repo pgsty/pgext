@@ -2,6 +2,9 @@
 
 来源：
 
+- [DocumentDB 1.3 发布说明](https://github.com/documentdb/documentdb/releases/tag/v1.3-0)
+- [1.3 control](https://github.com/documentdb/documentdb/blob/v1.3-0/internal/pg_documentdb_distributed/documentdb_distributed.control)
+- [1.2 → 1.3 SQL](https://github.com/documentdb/documentdb/blob/v1.3-0/internal/pg_documentdb_distributed/sql/documentdb_distributed--1.2-0--1.3-0.sql)
 - [`documentdb_distributed` v1.0-0 控制文件](https://github.com/documentdb/documentdb/blob/v1.0-0/internal/pg_documentdb_distributed/documentdb_distributed.control)
 - [DocumentDB 包范围](https://github.com/documentdb/documentdb/blob/v1.0-0/packaging/README.md)
 - [官方预加载助手](https://github.com/documentdb/documentdb/blob/v1.0-0/scripts/preload_libraries.sh)
@@ -43,6 +46,10 @@ WHERE extname IN ('citus', 'documentdb_core', 'documentdb', 'documentdb_distribu
 - 备份、恢复、故障转移以及滚动升级流程必须包括 Citus 元数据和 DocumentDB 数据。
 
 该组件位于上游 internal 目录中。启用前须确认所用发行包确实包含它的控制文件、SQL 和库；存在基础 DocumentDB 软件包不能证明分布式组件可用。Citus 与所有 DocumentDB 组件须使用兼容的构建。
+
+### DocumentDB 1.3 变化
+
+SQL 版本为 `1.3-0`。升级前备份数据库，并同步升级已安装的 DocumentDB 组件。该内部组件依赖 Citus，PGSTY 包未收录。
 
 ### DocumentDB 1.2 变化
 

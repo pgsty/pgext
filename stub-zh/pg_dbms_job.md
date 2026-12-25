@@ -2,13 +2,13 @@
 
 来源：
 
-- [README.md](https://github.com/HexaCluster/pg_dbms_job/blob/v2.1/README.md)
-- [pg_dbms_job.control](https://github.com/HexaCluster/pg_dbms_job/blob/v2.1/pg_dbms_job.control)
-- [sql/pg_dbms_job--2.1.0.sql](https://github.com/HexaCluster/pg_dbms_job/blob/v2.1/sql/pg_dbms_job--2.1.0.sql)
-- [updates/pg_dbms_job--2.0.0--2.1.0.sql](https://github.com/HexaCluster/pg_dbms_job/blob/v2.1/updates/pg_dbms_job--2.0.0--2.1.0.sql)
-- [ChangeLog](https://github.com/HexaCluster/pg_dbms_job/blob/v2.1/ChangeLog)
+- [README.md](https://github.com/HexaCluster/pg_dbms_job/blob/v2.2/README.md)
+- [pg_dbms_job.control](https://github.com/HexaCluster/pg_dbms_job/blob/v2.2/pg_dbms_job.control)
+- [sql/pg_dbms_job--2.2.0.sql](https://github.com/HexaCluster/pg_dbms_job/blob/v2.2/sql/pg_dbms_job--2.2.0.sql)
+- [updates/pg_dbms_job--2.1.0--2.2.0.sql](https://github.com/HexaCluster/pg_dbms_job/blob/v2.2/updates/pg_dbms_job--2.1.0--2.2.0.sql)
+- [ChangeLog](https://github.com/HexaCluster/pg_dbms_job/blob/v2.2/ChangeLog)
 
-`pg_dbms_job` 2.1.0 通过类似 Oracle DBMS_JOB 的接口调度 SQL 与 PL/pgSQL 作业。上游文档要求 PostgreSQL 10 及以上版本。从 2.0 起，调度器改用 PostgreSQL 后台工作进程；旧的外部调度器命令不适用于本版。
+`pg_dbms_job` 2.2.0 通过类似 Oracle DBMS_JOB 的接口调度 SQL 与 PL/pgSQL 作业。上游文档要求 PostgreSQL 10 及以上版本。从 2.0 起，调度器改用 PostgreSQL 后台工作进程；旧的外部调度器命令不适用于本版。
 
 ### 启用调度器
 
@@ -64,12 +64,12 @@ CALL dbms_job.remove(12345);
 
 interval 与 change 过程可调整周期或多个作业属性。通知轮询使用以毫秒计的 naptime，后备队列轮询使用以秒计的 job_queue_interval。应结合 PostgreSQL 后台工作进程容量与负载配置 job_queue_processes。
 
-### 升级到 2.1.0
+### 升级到 2.2.0
 
-2.1.0 修复了服务器继续运行时调度器被终止后的恢复行为。postmaster 可在工作进程重启间隔后重新启动调度器；关闭服务器时仍会正常停止。安装匹配的库与 SQL 文件，通过计划内服务器重启重新加载预加载库，再使用随附升级链：
+作业及其间隔表达式均以作业所有者的身份执行。作业中禁止使用 `SET ROLE`、`RESET ROLE` 和 `SET SESSION AUTHORIZATION`。间隔表达式求值失败时，该作业会标为失效。安装匹配的库和 SQL 文件，重启 PostgreSQL，再在作业库中更新扩展。
 
 ```sql
-ALTER EXTENSION pg_dbms_job UPDATE TO '2.1.0';
+ALTER EXTENSION pg_dbms_job UPDATE TO '2.2.0';
 ```
 
-升级后应检查调度器活动与代表性作业，尤其是作业数据库曾被删除或调度器曾被终止的情况。
+检查升级时列出的角色，收回它们在 `dbms_job` 模式表上不需要的 `TRIGGER`、`TRUNCATE` 和 `REFERENCES` 权限。重启后检查调度器状态，并验证典型作业。

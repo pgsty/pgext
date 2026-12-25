@@ -2,12 +2,13 @@
 
 来源：
 
+- [PostGIS 3.7.1 发布说明](https://postgis.net/2026/12/PostGIS-Patch-Releases/)
 - [PostGIS 3.7.0 发布](https://postgis.net/2026/10/PostGIS-3.7.0/)
 - [PostGIS 3.7 手册](https://postgis.net/docs/manual-3.7/)
 - [官方发布说明](https://postgis.net/docs/release_notes.html)
 - [当前手册 HTML](https://postgis.net/docs/postgis-en.html)
 
-`postgis` 3.7.0 为 PostgreSQL 增加空间类型、索引与 SQL 函数。对用户来说，最主要的区分是：`geometry` 用于平面或投影坐标工作，`geography` 用于经纬度数据上的球面计算。此主要版本要求 PostgreSQL 14 及以上、GEOS 3.10 及以上以及 PROJ 6.1 及以上。
+`postgis` 3.7.1 为 PostgreSQL 增加空间类型、索引与 SQL 函数。对用户来说，最主要的区分是：`geometry` 用于平面或投影坐标工作，`geography` 用于经纬度数据上的球面计算。此主要版本要求 PostgreSQL 14 及以上、GEOS 3.10 及以上以及 PROJ 6.1 及以上。
 
 ### 基本设置
 

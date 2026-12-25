@@ -2,14 +2,12 @@
 
 来源：
 
-- [CHANGELOG.md](https://api.pgxn.org/src/pg_achievements/pg_achievements-1.2.2/CHANGELOG.md)
+- [README.md](https://github.com/VictorNagibator/pg_achievements/blob/1ff2af105892f641180311d31cc05671a9759843/README.md)
+- [pg_achievements.control](https://github.com/VictorNagibator/pg_achievements/blob/1ff2af105892f641180311d31cc05671a9759843/pg_achievements.control)
+- [CHANGELOG.md](https://github.com/VictorNagibator/pg_achievements/blob/1ff2af105892f641180311d31cc05671a9759843/CHANGELOG.md)
+- [pg_achievements--1.2.2.sql](https://github.com/VictorNagibator/pg_achievements/blob/1ff2af105892f641180311d31cc05671a9759843/sql/pg_achievements--1.2.2.sql)
 
-- [README.md](https://api.pgxn.org/src/pg_achievements/pg_achievements-1.2.2/README.md)
-- [pg_achievements.control](https://api.pgxn.org/src/pg_achievements/pg_achievements-1.2.2/pg_achievements.control)
-- [sql/pg_achievements--1.2.2.sql](https://api.pgxn.org/src/pg_achievements/pg_achievements-1.2.2/sql/pg_achievements--1.2.2.sql)
-- [LICENSE](https://api.pgxn.org/src/pg_achievements/pg_achievements-1.2.2/LICENSE)
-
-`pg_achievements` 根据数据库活动授予成就，并在发起操作的会话中显示通知。发行版 1.2.2 安装的 SQL 扩展版本为 1.2.2。它要求 Linux 上的 PostgreSQL 14–19、超级用户安装权限以及集群预加载；固定的 `achievements` 模式位于指定的一个数据库中。
+`pg_achievements` 根据数据库活动授予成就，并在发起操作的会话中显示通知。发行版 1.2.3 安装的 SQL 扩展版本为 1.2.2。它要求 Linux 上的 PostgreSQL 14–19、超级用户安装权限以及集群预加载；固定的 `achievements` 模式位于指定的一个数据库中。
 
 ### 启用与查看
 
@@ -62,3 +60,7 @@ SET pg_achievements.notice_style = ascii;
 安装匹配的动态库、重启 PostgreSQL 后，执行上面的 SQL 升级。新版支持 PostgreSQL 14 和 15。在 14 上，不可用的 `merge` 计数器会从进度、目录及稀有度视图中隐藏，集齐成就奖杯也不要求它，`achievements.define()` 不允许使用该计数器。将 PostgreSQL 升级到 15 或以上后它会恢复可用。
 
 新版包含此前 1.2.1 动态库的修复：启用查询 ID 后，扩展协议预备语句的每次执行都会计数。错误语句、自定义成就文本、角色重命名和工作进程恢复不再引发已记录的跟踪故障。尝试类计数器仍在解析阶段计数；`compute_query_id = off` 会限制跨事务的预备语句跟踪。
+
+### 更新至 1.2.3 动态库
+
+从 1.2.2 升级时只需替换动态库并重启 PostgreSQL。SQL 版本仍为 1.2.2，无需执行 `ALTER EXTENSION`。即使启用 `default_transaction_read_only`，后台进程也能保存进度。`rows_processed` 会计入游标读取和分批获取的记录。`ROLLBACK` 无法撤销 `achievements.reset()`。

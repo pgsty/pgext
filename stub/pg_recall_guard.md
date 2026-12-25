@@ -2,9 +2,10 @@
 
 Sources:
 
-- [README.md](https://api.pgxn.org/src/pg_recall_guard/pg_recall_guard-0.3.0/README.md)
-- [CHANGELOG.md](https://api.pgxn.org/src/pg_recall_guard/pg_recall_guard-0.3.0/CHANGELOG.md)
-- [pg_recall_guard.control](https://api.pgxn.org/src/pg_recall_guard/pg_recall_guard-0.3.0/pg_recall_guard.control)
+- [README.md](https://github.com/Manuelreyesbravo/pg_recall_guard/blob/735d994a8c7f1c9e1160bb179baa830f9791e5bf/README.md)
+- [CHANGELOG.md](https://github.com/Manuelreyesbravo/pg_recall_guard/blob/735d994a8c7f1c9e1160bb179baa830f9791e5bf/CHANGELOG.md)
+- [pg_recall_guard.control](https://github.com/Manuelreyesbravo/pg_recall_guard/blob/735d994a8c7f1c9e1160bb179baa830f9791e5bf/pg_recall_guard.control)
+- [pg_recall_guard--0.3.0--0.3.1.sql](https://github.com/Manuelreyesbravo/pg_recall_guard/blob/735d994a8c7f1c9e1160bb179baa830f9791e5bf/pg_recall_guard--0.3.0--0.3.1.sql)
 - [pg_recall_guard--0.2.11--0.3.0.sql](https://api.pgxn.org/src/pg_recall_guard/pg_recall_guard-0.3.0/pg_recall_guard--0.2.11--0.3.0.sql)
 - [README.md](https://api.pgxn.org/src/pg_recall_guard/pg_recall_guard-0.2.11/README.md)
 - [pg_recall_guard.control](https://api.pgxn.org/src/pg_recall_guard/pg_recall_guard-0.2.11/pg_recall_guard.control)
@@ -12,7 +13,7 @@ Sources:
 - [pg_recall_guard--0.2.9--0.2.10.sql](https://api.pgxn.org/src/pg_recall_guard/pg_recall_guard-0.2.11/pg_recall_guard--0.2.9--0.2.10.sql)
 - [pg_recall_guard--0.2.10--0.2.11.sql](https://api.pgxn.org/src/pg_recall_guard/pg_recall_guard-0.2.11/pg_recall_guard--0.2.10--0.2.11.sql)
 
-`pg_recall_guard` 0.3.0 measures approximate-nearest-neighbour recall against exact scans and records approved index baselines. It discovers distance operators from PostgreSQL catalogs and no longer requires `tsm_system_rows`.
+`pg_recall_guard` 0.3.1 measures approximate-nearest-neighbour recall against exact scans and records approved index baselines. It discovers distance operators from PostgreSQL catalogs and no longer requires `tsm_system_rows`.
 
 ### Core Workflow
 
@@ -50,3 +51,7 @@ Version 0.2.11 updates documentation and tested compatibility without changing S
 ### 0.3.0 Measurement Restrictions
 
 If row-level security applies to the caller, `recall_guard.measure()` and `evaluate_query()` refuse the measurement and `recall_guard.check()` reports `COULD NOT MEASURE`. Use a role whose existing privileges allow a complete view of the table. Renaming the indexed column now preserves the baseline. Check failures separately from low-recall verdicts.
+
+### Rechecking baselines after a pgvector upgrade
+
+Version 0.3.1 restores the caller’s settings after `recall_guard.check()`. When older baselines lack iterative scan settings, the check uses the earlier defaults and warns instead of silently inheriting pgvector 1.0 defaults. Review those warnings before interpreting a change in recall.

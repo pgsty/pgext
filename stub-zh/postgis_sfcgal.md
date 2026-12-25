@@ -2,8 +2,9 @@
 
 来源：
 
+- [PostGIS 3.7.1 发布说明](https://postgis.net/2026/12/PostGIS-Patch-Releases/)
 - [PostGIS 3.7 SFCGAL 函数参考](https://postgis.net/docs/manual-3.7/reference_sfcgal.html)
-- [PostGIS 3.7.0 控制文件](https://github.com/postgis/postgis/blob/3.7.0/extensions/postgis_sfcgal/postgis_sfcgal.control.in)
+- [PostGIS 3.7.1 控制文件](https://github.com/postgis/postgis/blob/3.7.1/extensions/postgis_sfcgal/postgis_sfcgal.control.in)
 - [拉伸几何对象](https://postgis.net/docs/manual-3.7/CG_Extrude.html)
 - [计算体积](https://postgis.net/docs/manual-3.7/CG_Volume.html)
 

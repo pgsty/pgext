@@ -2,11 +2,11 @@
 
 Sources:
 
-- [Installation and supported use](https://github.com/pgpool/pgpool2/blob/V4_7_4/doc/src/sgml/installation.sgml)
-- [SQL control file](https://github.com/pgpool/pgpool2/blob/V4_7_4/src/sql/pgpool-regclass/pgpool_regclass.control)
-- [SQL function in 1.0](https://github.com/pgpool/pgpool2/blob/V4_7_4/src/sql/pgpool-regclass/pgpool_regclass--1.0.sql)
-- [Name resolution](https://github.com/pgpool/pgpool2/blob/V4_7_4/src/sql/pgpool-regclass/pgpool-regclass.c)
-- [Pgpool-II 4.7.4 release notes](https://github.com/pgpool/pgpool2/blob/V4_7_4/doc/src/sgml/release-4.7.sgml)
+- [Installation and supported use](https://github.com/pgpool/pgpool2/blob/V4_8_0/doc/src/sgml/installation.sgml)
+- [SQL control file](https://github.com/pgpool/pgpool2/blob/V4_8_0/src/sql/pgpool-regclass/pgpool_regclass.control)
+- [SQL function in 1.0](https://github.com/pgpool/pgpool2/blob/V4_8_0/src/sql/pgpool-regclass/pgpool_regclass--1.0.sql)
+- [Name resolution](https://github.com/pgpool/pgpool2/blob/V4_8_0/src/sql/pgpool-regclass/pgpool-regclass.c)
+- [Pgpool-II 4.8.0 release notes](https://github.com/pgpool/pgpool2/blob/V4_8_0/doc/src/sgml/release-4.8.sgml)
 
 `pgpool_regclass` resolves relation names for legacy Pgpool-II backends. Pgpool-II recommends it for PostgreSQL 8.0–9.3 when schemas can contain relations with the same name. PostgreSQL 9.4 and later provide `to_regclass` in core.
 
@@ -16,7 +16,7 @@ Sources:
 SELECT pg_catalog.to_regclass('pg_catalog.pg_class');
 ```
 
-The built-in function returns SQL NULL for a missing relation. The Pgpool-II 4.7.4 release fixes compilation of the optional helper on PostgreSQL 19. Its SQL version remains 1.0.
+The built-in function returns SQL NULL for a missing relation. Pgpool-II 4.8.0 keeps the optional helper at SQL version 1.0.
 
 ### Legacy helper
 

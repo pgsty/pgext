@@ -2,8 +2,9 @@
 
 Sources:
 
+- [PostGIS 3.7.1 release](https://postgis.net/2026/12/PostGIS-Patch-Releases/)
 - [PostGIS 3.7 raster functions](https://postgis.net/docs/manual-3.7/RT_reference.html)
-- [PostGIS 3.7.0 extension control](https://github.com/postgis/postgis/blob/3.7.0/extensions/postgis_raster/postgis_raster.control.in)
+- [PostGIS 3.7.1 extension control](https://github.com/postgis/postgis/blob/3.7.1/extensions/postgis_raster/postgis_raster.control.in)
 - [Raster loading and storage](https://postgis.net/docs/manual-3.7/using_raster_dataman.html)
 - [Upstream raster reclassification fix](https://github.com/postgis/postgis/commit/ab5b0255a487b5859db3ce94636f46446158b379)
 - [Upstream raster string handling fix](https://github.com/postgis/postgis/commit/54ee375b4d06d713d9524e9493a30f36eeac091d)

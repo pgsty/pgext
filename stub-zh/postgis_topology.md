@@ -2,8 +2,9 @@
 
 来源：
 
+- [PostGIS 3.7.1 发布说明](https://postgis.net/2026/12/PostGIS-Patch-Releases/)
 - [PostGIS 3.7 拓扑参考](https://postgis.net/docs/manual-3.7/Topology.html)
-- [PostGIS 3.7.0 控制文件](https://github.com/postgis/postgis/blob/3.7.0/extensions/postgis_topology/postgis_topology.control.in)
+- [PostGIS 3.7.1 控制文件](https://github.com/postgis/postgis/blob/3.7.1/extensions/postgis_topology/postgis_topology.control.in)
 - [从几何对象构建拓扑](https://postgis.net/docs/manual-3.7/toTopoGeom.html)
 - [查询拓扑图层](https://postgis.net/docs/manual-3.7/FindLayer.html)
 

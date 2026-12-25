@@ -2,12 +2,15 @@
 
 Sources:
 
-- [README.md](https://github.com/pgexperts/pgx-bm25/blob/v1.0.1/README.md)
-- [bm25_native--1.0.sql](https://github.com/pgexperts/pgx-bm25/blob/v1.0.1/bm25_native--1.0.sql)
-- [Makefile](https://github.com/pgexperts/pgx-bm25/blob/v1.0.1/Makefile)
-- [bm25_native.control](https://github.com/pgexperts/pgx-bm25/blob/v1.0.1/bm25_native.control)
+- [1.1.0 upgrade notes](https://github.com/pgexperts/pgx-bm25/releases/tag/v1.1.0)
+- [README.md](https://github.com/pgexperts/pgx-bm25/blob/v1.1.0/README.md)
+- [bm25_native--1.0.sql](https://github.com/pgexperts/pgx-bm25/blob/v1.1.0/bm25_native--1.0.sql)
+- [Makefile](https://github.com/pgexperts/pgx-bm25/blob/v1.1.0/Makefile)
+- [bm25_native.control](https://github.com/pgexperts/pgx-bm25/blob/v1.1.0/bm25_native.control)
 
-`bm25_native` supplies a native full-text index with BM25 ranking, stored in PostgreSQL index pages and maintained through normal WAL and vacuum machinery. Release v1.0.1 installs SQL extension version 1.0 on PostgreSQL 17–19.
+`bm25_native` supplies a native full-text index with BM25 ranking, stored in PostgreSQL index pages and maintained through normal WAL and vacuum machinery. Release v1.1.0 installs SQL extension version 1.0 on PostgreSQL 17–19.
+
+Version 1.1.0 adds `tokenizer = 'cjk'` for Chinese, Japanese and Korean bigrams. It changes the on-disk format and the standard tokenizer. Install the new library on every node, then run `REINDEX` on **every existing** `bm25_native` index before resuming normal reads and writes. The SQL version stays at 1.0.
 
 ### Core Workflow
 

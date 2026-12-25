@@ -2,16 +2,17 @@
 
 Sources:
 
-- [README.md](https://github.com/pg-helix/pg_helix/blob/d9d33fba605595a6c24bed85d9133e774b86a286/README.md)
-- [helix.control](https://github.com/pg-helix/pg_helix/blob/d9d33fba605595a6c24bed85d9133e774b86a286/helix.control)
-- [helix--0.2.0.sql](https://github.com/pg-helix/pg_helix/blob/d9d33fba605595a6c24bed85d9133e774b86a286/sql/helix--0.2.0.sql)
-- [helix--0.1.0--0.2.0.sql](https://github.com/pg-helix/pg_helix/blob/d9d33fba605595a6c24bed85d9133e774b86a286/sql/helix--0.1.0--0.2.0.sql)
-- [helix_post_install_ownership.sql](https://github.com/pg-helix/pg_helix/blob/d9d33fba605595a6c24bed85d9133e774b86a286/sql/helix_post_install_ownership.sql)
-- [setup.md](https://github.com/pg-helix/pg_helix/blob/d9d33fba605595a6c24bed85d9133e774b86a286/docs/setup.md)
-- [api.md](https://github.com/pg-helix/pg_helix/blob/d9d33fba605595a6c24bed85d9133e774b86a286/docs/api.md)
-- [CHANGELOG.md](https://github.com/pg-helix/pg_helix/blob/d9d33fba605595a6c24bed85d9133e774b86a286/CHANGELOG.md)
+- [README.md](https://github.com/Pg-Helix/pg_helix/blob/3bea5ca700da00c14dfd56da6328b9a7686fdc51/README.md)
+- [helix.control](https://github.com/Pg-Helix/pg_helix/blob/3bea5ca700da00c14dfd56da6328b9a7686fdc51/helix.control)
+- [helix--0.3.1.sql](https://github.com/Pg-Helix/pg_helix/blob/3bea5ca700da00c14dfd56da6328b9a7686fdc51/sql/helix--0.3.1.sql)
+- [helix--0.2.0--0.3.0.sql](https://github.com/Pg-Helix/pg_helix/blob/3bea5ca700da00c14dfd56da6328b9a7686fdc51/sql/helix--0.2.0--0.3.0.sql)
+- [helix--0.3.0--0.3.1.sql](https://github.com/Pg-Helix/pg_helix/blob/3bea5ca700da00c14dfd56da6328b9a7686fdc51/sql/helix--0.3.0--0.3.1.sql)
+- [helix_post_install_ownership.sql](https://github.com/Pg-Helix/pg_helix/blob/3bea5ca700da00c14dfd56da6328b9a7686fdc51/sql/helix_post_install_ownership.sql)
+- [setup.md](https://github.com/Pg-Helix/pg_helix/blob/3bea5ca700da00c14dfd56da6328b9a7686fdc51/docs/setup.md)
+- [api.md](https://github.com/Pg-Helix/pg_helix/blob/3bea5ca700da00c14dfd56da6328b9a7686fdc51/docs/api.md)
+- [CHANGELOG.md](https://github.com/Pg-Helix/pg_helix/blob/3bea5ca700da00c14dfd56da6328b9a7686fdc51/CHANGELOG.md)
 
-`helix` 0.2.0 keeps externally computed labels and embeddings consistent with their source rows. It is a testing release for PostgreSQL 16–18. It supplies capture, leases and publication checks; the application still runs the model worker.
+`helix` 0.3.1 keeps externally computed labels and embeddings consistent with their source rows. It is a testing release for PostgreSQL 16–18. It supplies capture, leases and publication checks; the application still runs the model worker.
 
 ### Install and Set Up Roles
 
@@ -36,10 +37,8 @@ Add application membership to `helix_ai.tenant_member` and scope each worker thr
 
 The worker calls `helix_ai.claim_job`, `helix_ai.get_job_input` and `helix_ai.publish_result`, each in a separate transaction. Publication checks grants, lease, source digest and generation, model and pipeline. `helix_ai.fail_job` releases a failed lease for retry. Owners can schedule `helix_ai.purge_jobs` for closed jobs. A dimensioned result must be a numeric array of the required length.
 
-### Upgrade and Boundaries
+### Upgrading to 0.3.1
 
-Stop writes to registered tables, run `ALTER EXTENSION helix UPDATE TO '0.2.0'`, then rerun the ownership script. The upgrade locks registered tables, repairs stored keys/digests and closes superseded jobs. It creates compatibility wildcard tenant and worker grants with warnings; replace these with explicit roles. Regrant permissions on the replaced registration function as needed.
+Pause writes to registered tables. As a superuser, run `ALTER EXTENSION helix UPDATE TO '0.3.1'`, rerun the ownership script, then review `helix_ai.check_install()`. The upgrade can requeue values. It stops on inherited children, tracked virtual generated columns or `reg*` types, and code that the owner cannot safely execute. Keep `helix_owner` free of membership in other roles. A worker must publish with the role that claimed the lease.
 
-Register a partitioned parent, not each partition. Existing rows in attached partitions need backfill. Truncation and schema changes that would break capture are refused. Logical replication apply that skips triggers is not captured. Backfill repeatedly walks previously queued rows, so size batches deliberately.
-
-Dump and restore as a superuser, restore referenced roles first and rerun ownership setup afterward. Version 0.2.0 includes the extension's registration, value, job and grant data in configuration dumps; inspect installation health after restoring.
+Register the partitioned parent. Backfill existing rows after attaching a partition. Each batch continues from the previous key. For rows loaded with triggers disabled, start a new pass with `p_restart => true`. Restore referenced roles before restoring a dump and rerun ownership setup afterward.

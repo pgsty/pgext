@@ -2,13 +2,13 @@
 
 来源：
 
-- [Extension control](https://github.com/documentdb/documentdb/blob/v1.0-0/pg_documentdb_gw_host/pg_documentdb_gw_host.control)
-- [Cargo version and supported majors](https://github.com/documentdb/documentdb/blob/v1.0-0/pg_documentdb_gw_host/Cargo.toml)
-- [Worker initialization](https://github.com/documentdb/documentdb/blob/v1.0-0/pg_documentdb_gw_host/src/bgworker.rs)
-- [Required settings](https://github.com/documentdb/documentdb/blob/v1.0-0/pg_documentdb_gw_host/src/gucs.rs)
-- [Official README](https://github.com/documentdb/documentdb/blob/v1.0-0/README.md)
+- [Extension control](https://github.com/documentdb/documentdb/blob/v1.3-0/pg_documentdb_gw_host/pg_documentdb_gw_host.control)
+- [Cargo version and supported majors](https://github.com/documentdb/documentdb/blob/v1.3-0/pg_documentdb_gw_host/Cargo.toml)
+- [Worker initialization](https://github.com/documentdb/documentdb/blob/v1.3-0/pg_documentdb_gw_host/src/bgworker.rs)
+- [Required settings](https://github.com/documentdb/documentdb/blob/v1.3-0/pg_documentdb_gw_host/src/gucs.rs)
+- [Official README](https://github.com/documentdb/documentdb/blob/v1.3-0/README.md)
 
-`pg_documentdb_gw_host` 通过 PostgreSQL 后台工作进程运行 DocumentDB 协议网关。在 DocumentDB 1.0-0 中，该扩展版本仍为 0.1.0。源码声明支持 PostgreSQL 15–18，使用 pgrx 0.16.0；须确认所用发行包确实包含这一可选模块。
+`pg_documentdb_gw_host` 通过 PostgreSQL 后台工作进程运行 DocumentDB 协议网关。在 DocumentDB 1.3-0 中，该扩展版本仍为 0.1.0。源码声明支持 PostgreSQL 15–18，使用 pgrx 0.16.0；须确认所用发行包确实包含这一可选模块。
 
 ### 启用工作进程
 

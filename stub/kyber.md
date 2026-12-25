@@ -2,9 +2,10 @@
 
 Sources:
 
-- [Kyber 0.2.0 guide](https://github.com/reylosql/kyber/blob/v0.2.0/extension/README.md)
-- [Control file](https://github.com/reylosql/kyber/blob/v0.2.0/extension/kyber.control)
-- [SQL definitions](https://github.com/reylosql/kyber/blob/v0.2.0/extension/sql/kyber--0.2.0.sql)
+- [README.md](https://github.com/reylosql/kyber/blob/482f4135f621a20712481359f67d24609e255f71/extension/README.md)
+- [kyber.control](https://github.com/reylosql/kyber/blob/482f4135f621a20712481359f67d24609e255f71/extension/kyber.control)
+- [kyber--0.2.0--0.3.0.sql](https://github.com/reylosql/kyber/blob/482f4135f621a20712481359f67d24609e255f71/extension/sql/kyber--0.2.0--0.3.0.sql)
+- [kyber--0.3.0.sql](https://github.com/reylosql/kyber/blob/482f4135f621a20712481359f67d24609e255f71/extension/sql/kyber--0.3.0.sql)
 
 `kyber` turns a `SELECT` into a live query. A background worker decodes committed WAL changes, reruns affected queries under the subscriber's role, and sends edits to the client. Use it to keep a result set up to date without repeatedly fetching every row.
 
@@ -41,6 +42,8 @@ SELECT kyber.unsubscribe(:watch_id);
 
 The first body contains `rows` with the title `before`. The second contains `edits` that change it to `after`. Pass the last processed `seq` to `kyber.next` to acknowledge those messages and keep the `epoch` returned by `kyber.subscribe`. Each call waits up to 10 seconds here. If a client loses its backlog, subscribe again for a fresh snapshot.
 
-### Operations
+### Deadlines and upgrades
 
-Inspect the worker and memory usage with `kyber.server()`. A query against a temporary table can return an `error`. To upgrade from 0.1.1, install the new package, restart PostgreSQL and run `ALTER EXTENSION kyber UPDATE TO '0.2.0'` in each affected database. PostgreSQL uses the packaged scripts through 0.1.2 and preserves function identities and grants. This is a testing release.
+Inspect the worker with `kyber.server()`. Set `kyber.expires_at` before subscribing to bound a subscription by the server clock. Use a timestamp with time zone or Unix seconds. Milliseconds are rejected. An empty setting leaves the subscription without a deadline.
+
+Before upgrading from 0.2.0, check foreign keys referencing `kyber.connections` or `kyber.proxies`. Referencing columns must be `uuid` or a domain over it. Check that table owners have `REFERENCES (id)` for new keys. Install the new files, restart PostgreSQL and run `ALTER EXTENSION kyber UPDATE TO '0.3.0'` in each database.

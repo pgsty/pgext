@@ -2,12 +2,15 @@
 
 来源：
 
-- [README.md](https://github.com/pgexperts/pgx-bm25/blob/v1.0.1/README.md)
-- [bm25_native--1.0.sql](https://github.com/pgexperts/pgx-bm25/blob/v1.0.1/bm25_native--1.0.sql)
-- [Makefile](https://github.com/pgexperts/pgx-bm25/blob/v1.0.1/Makefile)
-- [bm25_native.control](https://github.com/pgexperts/pgx-bm25/blob/v1.0.1/bm25_native.control)
+- [1.1.0 升级说明](https://github.com/pgexperts/pgx-bm25/releases/tag/v1.1.0)
+- [README.md](https://github.com/pgexperts/pgx-bm25/blob/v1.1.0/README.md)
+- [bm25_native--1.0.sql](https://github.com/pgexperts/pgx-bm25/blob/v1.1.0/bm25_native--1.0.sql)
+- [Makefile](https://github.com/pgexperts/pgx-bm25/blob/v1.1.0/Makefile)
+- [bm25_native.control](https://github.com/pgexperts/pgx-bm25/blob/v1.1.0/bm25_native.control)
 
-`bm25_native` 提供原生全文检索索引和 BM25 排序，索引存储在 PostgreSQL 索引页中，通过常规 WAL 与清理机制维护。v1.0.1 支持 PostgreSQL 17–19，安装的 SQL 扩展版本为 1.0。
+`bm25_native` 提供原生全文检索索引和 BM25 排序，索引存储在 PostgreSQL 索引页中，通过常规 WAL 与清理机制维护。v1.1.0 支持 PostgreSQL 17–19，安装的 SQL 扩展版本为 1.0。
+
+1.1.0 新增 `tokenizer = 'cjk'`，支持中日韩双字分词，并更改了磁盘格式和标准分词器。先在所有节点更新库文件，再对**全部已有的** `bm25_native` 索引执行 `REINDEX`，完成后恢复正常读写。SQL 版本仍为 1.0。
 
 ### 核心用法
 

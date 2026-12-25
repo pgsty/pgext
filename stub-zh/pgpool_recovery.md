@@ -2,13 +2,13 @@
 
 来源：
 
-- [SQL 控制文件](https://github.com/pgpool/pgpool2/blob/V4_7_4/src/sql/pgpool-recovery/pgpool_recovery.control)
-- [1.4 版 SQL 函数](https://github.com/pgpool/pgpool2/blob/V4_7_4/src/sql/pgpool-recovery/pgpool_recovery--1.4.sql)
-- [安装及恢复数据库](https://github.com/pgpool/pgpool2/blob/V4_7_4/doc/src/sgml/installation.sgml)
-- [Pgpool-II 4.7.4 在线恢复](https://github.com/pgpool/pgpool2/blob/V4_7_4/doc/src/sgml/online-recovery.sgml)
-- [恢复函数实现](https://github.com/pgpool/pgpool2/blob/V4_7_4/src/sql/pgpool-recovery/pgpool-recovery.c)
+- [SQL 控制文件](https://github.com/pgpool/pgpool2/blob/V4_8_0/src/sql/pgpool-recovery/pgpool_recovery.control)
+- [1.4 版 SQL 函数](https://github.com/pgpool/pgpool2/blob/V4_8_0/src/sql/pgpool-recovery/pgpool_recovery--1.4.sql)
+- [安装及恢复数据库](https://github.com/pgpool/pgpool2/blob/V4_8_0/doc/src/sgml/installation.sgml)
+- [Pgpool-II 4.8.0 在线恢复](https://github.com/pgpool/pgpool2/blob/V4_8_0/doc/src/sgml/online-recovery.sgml)
+- [恢复函数实现](https://github.com/pgpool/pgpool2/blob/V4_8_0/src/sql/pgpool-recovery/pgpool-recovery.c)
 
-`pgpool_recovery` 提供 Pgpool-II 在线恢复时在后端调用的函数。Pgpool-II 4.7.4 随附的 SQL 扩展版本为 1.4。
+`pgpool_recovery` 提供 Pgpool-II 在线恢复时在后端调用的函数。Pgpool-II 4.8.0 随附的 SQL 扩展版本为 1.4。
 
 ### 安装到恢复数据库
 

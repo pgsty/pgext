@@ -2,9 +2,10 @@
 
 来源：
 
-- [README.md](https://api.pgxn.org/src/pg_recall_guard/pg_recall_guard-0.3.0/README.md)
-- [CHANGELOG.md](https://api.pgxn.org/src/pg_recall_guard/pg_recall_guard-0.3.0/CHANGELOG.md)
-- [pg_recall_guard.control](https://api.pgxn.org/src/pg_recall_guard/pg_recall_guard-0.3.0/pg_recall_guard.control)
+- [README.md](https://github.com/Manuelreyesbravo/pg_recall_guard/blob/735d994a8c7f1c9e1160bb179baa830f9791e5bf/README.md)
+- [CHANGELOG.md](https://github.com/Manuelreyesbravo/pg_recall_guard/blob/735d994a8c7f1c9e1160bb179baa830f9791e5bf/CHANGELOG.md)
+- [pg_recall_guard.control](https://github.com/Manuelreyesbravo/pg_recall_guard/blob/735d994a8c7f1c9e1160bb179baa830f9791e5bf/pg_recall_guard.control)
+- [pg_recall_guard--0.3.0--0.3.1.sql](https://github.com/Manuelreyesbravo/pg_recall_guard/blob/735d994a8c7f1c9e1160bb179baa830f9791e5bf/pg_recall_guard--0.3.0--0.3.1.sql)
 - [pg_recall_guard--0.2.11--0.3.0.sql](https://api.pgxn.org/src/pg_recall_guard/pg_recall_guard-0.3.0/pg_recall_guard--0.2.11--0.3.0.sql)
 - [README.md](https://api.pgxn.org/src/pg_recall_guard/pg_recall_guard-0.2.11/README.md)
 - [pg_recall_guard.control](https://api.pgxn.org/src/pg_recall_guard/pg_recall_guard-0.2.11/pg_recall_guard.control)
@@ -12,7 +13,7 @@
 - [pg_recall_guard--0.2.9--0.2.10.sql](https://api.pgxn.org/src/pg_recall_guard/pg_recall_guard-0.2.11/pg_recall_guard--0.2.9--0.2.10.sql)
 - [pg_recall_guard--0.2.10--0.2.11.sql](https://api.pgxn.org/src/pg_recall_guard/pg_recall_guard-0.2.11/pg_recall_guard--0.2.10--0.2.11.sql)
 
-`pg_recall_guard` 0.3.0 将近似最近邻结果与精确扫描比较，并保存认可的索引基线。它从 PostgreSQL 目录发现距离运算符，不再依赖 `tsm_system_rows`。
+`pg_recall_guard` 0.3.1 将近似最近邻结果与精确扫描比较，并保存认可的索引基线。它从 PostgreSQL 目录发现距离运算符，不再依赖 `tsm_system_rows`。
 
 ### 核心用法
 
@@ -50,3 +51,7 @@ SELECT * FROM recall_guard.check();
 ### 0.3.0 的测量限制
 
 如果行级安全策略对调用者生效，`recall_guard.measure()` 与 `evaluate_query()` 会拒绝测量，`recall_guard.check()` 会报告 `COULD NOT MEASURE`。应使用已有权限可完整查看该表的角色。重命名索引列会保留基线。请区分测量失败与召回率偏低。
+
+### 升级 pgvector 后复查基线
+
+0.3.1 在 `recall_guard.check()` 结束后恢复调用者的设置。旧基线缺少迭代扫描设置时，检查会沿用早期默认值并发出警告，避免直接套用 pgvector 1.0 的新默认值。判断召回率变化前请先查看这些警告。

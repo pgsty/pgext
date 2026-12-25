@@ -2,12 +2,13 @@
 
 Sources:
 
+- [PostGIS 3.7.1 release](https://postgis.net/2026/12/PostGIS-Patch-Releases/)
 - [PostGIS 3.7.0 release](https://postgis.net/2026/10/PostGIS-3.7.0/)
 - [PostGIS 3.7 manual](https://postgis.net/docs/manual-3.7/)
 - [Official release notes](https://postgis.net/docs/release_notes.html)
 - [Current manual HTML](https://postgis.net/docs/postgis-en.html)
 
-`postgis` 3.7.0 adds spatial types, indexes, and SQL functions to PostgreSQL. The main user-facing split is between `geometry` for planar/projected work and `geography` for spherical calculations on longitude/latitude data. This major release requires PostgreSQL 14 or later, GEOS 3.10 or later, and PROJ 6.1 or later.
+`postgis` 3.7.1 adds spatial types, indexes, and SQL functions to PostgreSQL. The main user-facing split is between `geometry` for planar/projected work and `geography` for spherical calculations on longitude/latitude data. This major release requires PostgreSQL 14 or later, GEOS 3.10 or later, and PROJ 6.1 or later.
 
 ### Basic setup
 

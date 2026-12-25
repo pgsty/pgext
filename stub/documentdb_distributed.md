@@ -2,6 +2,9 @@
 
 Sources:
 
+- [DocumentDB 1.3 release](https://github.com/documentdb/documentdb/releases/tag/v1.3-0)
+- [1.3 control](https://github.com/documentdb/documentdb/blob/v1.3-0/internal/pg_documentdb_distributed/documentdb_distributed.control)
+- [1.2 → 1.3 SQL](https://github.com/documentdb/documentdb/blob/v1.3-0/internal/pg_documentdb_distributed/sql/documentdb_distributed--1.2-0--1.3-0.sql)
 - [`documentdb_distributed` v1.0-0 control file](https://github.com/documentdb/documentdb/blob/v1.0-0/internal/pg_documentdb_distributed/documentdb_distributed.control)
 - [DocumentDB package scope](https://github.com/documentdb/documentdb/blob/v1.0-0/packaging/README.md)
 - [Official preload helper](https://github.com/documentdb/documentdb/blob/v1.0-0/scripts/preload_libraries.sh)
@@ -43,6 +46,10 @@ Use the normal DocumentDB gateway or `documentdb_api` functions after installati
 - Backup, restore, failover, and rolling-upgrade procedures must include both Citus metadata and DocumentDB data.
 
 This component lives under the upstream internal directory. Confirm that the selected distribution actually ships its control file, SQL and library before enabling it; a base DocumentDB package alone is not evidence of distributed-component availability. Keep Citus and all DocumentDB components on compatible builds.
+
+### DocumentDB 1.3 changes
+
+The SQL version is `1.3-0`. Back up the database and upgrade the installed DocumentDB components together. This internal Citus component is excluded from PGSTY packages.
 
 ### DocumentDB 1.2 changes
 

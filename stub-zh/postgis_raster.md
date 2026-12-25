@@ -2,8 +2,9 @@
 
 来源：
 
+- [PostGIS 3.7.1 发布说明](https://postgis.net/2026/12/PostGIS-Patch-Releases/)
 - [PostGIS 3.7 栅格函数](https://postgis.net/docs/manual-3.7/RT_reference.html)
-- [PostGIS 3.7.0 控制文件](https://github.com/postgis/postgis/blob/3.7.0/extensions/postgis_raster/postgis_raster.control.in)
+- [PostGIS 3.7.1 控制文件](https://github.com/postgis/postgis/blob/3.7.1/extensions/postgis_raster/postgis_raster.control.in)
 - [栅格导入与存储](https://postgis.net/docs/manual-3.7/using_raster_dataman.html)
 - [上游栅格重分类修复](https://github.com/postgis/postgis/commit/ab5b0255a487b5859db3ce94636f46446158b379)
 - [上游栅格字符串处理修复](https://github.com/postgis/postgis/commit/54ee375b4d06d713d9524e9493a30f36eeac091d)
