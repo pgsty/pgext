@@ -404,14 +404,14 @@ CREATE TABLE pgext.universe
     deb_deps        TEXT[],                                                                        -- DEB system package dependencies.
     deb_build       BOOLEAN     NOT NULL DEFAULT false,                                            -- Whether Pigsty maintains a DEB build recipe.
 
-    stars           INTEGER,                                                                       -- Latest observed upstream star count.
-    watchers        INTEGER,                                                                       -- Latest observed watcher or subscriber count.
-    forks           INTEGER,                                                                       -- Latest observed fork count.
-    repo_created_at DATE,                                                                          -- Upstream repository creation date.
-    last_commit     DATE,                                                                          -- Latest known upstream commit date.
-    last_release    DATE,                                                                          -- Latest known release, tag, or PGXN publication date.
-    last_active     DATE,                                                                          -- Latest credible upstream activity date.
-    checked_at      DATE,                                                                          -- Date when upstream metadata was last verified.
+    stars           INTEGER,                                                                       -- Latest observed upstream repository star count, attributed to one repository representative.
+    watchers        INTEGER,                                                                       -- Latest observed repository watcher or subscriber count, attributed to one representative.
+    forks           INTEGER,                                                                       -- Latest observed repository fork count, attributed to one representative.
+    repo_created_at DATE,                                                                          -- Upstream repository creation date for the representative row.
+    last_commit     DATE,                                                                          -- Latest known upstream commit date for the representative row.
+    last_release    DATE,                                                                          -- Latest known release, tag, or PGXN publication date for the representative row.
+    last_active     DATE,                                                                          -- Latest credible upstream activity date for the representative row.
+    checked_at      DATE,                                                                          -- Date when repository metadata was last verified for the representative row.
 
     en_desc         TEXT,                                                                          -- Short English description.
     zh_desc         TEXT,                                                                          -- Short Chinese description.
@@ -520,14 +520,14 @@ COMMENT ON COLUMN pgext.universe.deb_pkg         IS 'DEB package name template.'
 COMMENT ON COLUMN pgext.universe.deb_pg          IS 'PostgreSQL major versions with DEB packages.';
 COMMENT ON COLUMN pgext.universe.deb_deps        IS 'DEB system package dependencies.';
 COMMENT ON COLUMN pgext.universe.deb_build       IS 'Whether Pigsty maintains a DEB build recipe.';
-COMMENT ON COLUMN pgext.universe.stars           IS 'Latest observed upstream star count.';
-COMMENT ON COLUMN pgext.universe.watchers        IS 'Latest observed watcher or subscriber count.';
-COMMENT ON COLUMN pgext.universe.forks           IS 'Latest observed fork count.';
-COMMENT ON COLUMN pgext.universe.repo_created_at IS 'Upstream repository creation date.';
-COMMENT ON COLUMN pgext.universe.last_commit     IS 'Latest known upstream commit date.';
-COMMENT ON COLUMN pgext.universe.last_release    IS 'Latest known release, tag, or PGXN publication date.';
-COMMENT ON COLUMN pgext.universe.last_active     IS 'Latest credible upstream activity date.';
-COMMENT ON COLUMN pgext.universe.checked_at      IS 'Date when upstream metadata was last verified.';
+COMMENT ON COLUMN pgext.universe.stars           IS 'Latest observed upstream repository star count for the repository representative.';
+COMMENT ON COLUMN pgext.universe.watchers        IS 'Latest observed repository watcher or subscriber count for the repository representative.';
+COMMENT ON COLUMN pgext.universe.forks           IS 'Latest observed repository fork count for the repository representative.';
+COMMENT ON COLUMN pgext.universe.repo_created_at IS 'Upstream repository creation date for the repository representative.';
+COMMENT ON COLUMN pgext.universe.last_commit     IS 'Latest known upstream commit date for the repository representative.';
+COMMENT ON COLUMN pgext.universe.last_release    IS 'Latest known release, tag, or PGXN publication date for the repository representative.';
+COMMENT ON COLUMN pgext.universe.last_active     IS 'Latest credible upstream activity date for the repository representative.';
+COMMENT ON COLUMN pgext.universe.checked_at      IS 'Date when repository metadata was last verified for the repository representative.';
 COMMENT ON COLUMN pgext.universe.en_desc         IS 'Short English description.';
 COMMENT ON COLUMN pgext.universe.zh_desc         IS 'Short Chinese description.';
 COMMENT ON COLUMN pgext.universe.comment         IS 'Maintenance notes, caveats, exceptions, and manual decisions.';

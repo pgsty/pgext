@@ -23,7 +23,123 @@ const (
 	githubDefaultREST    = "https://api.github.com"
 	githubDefaultGraphQL = "https://api.github.com/graphql"
 	githubUserAgent      = "pgext-github-sync"
+	postgresCoreRepo     = "https://github.com/postgres/postgres"
 )
+
+// These repositories are products or source monorepos whose catalog entries
+// are components. Their repository counters remain in the cache for audit
+// purposes, but cannot be attributed to an extension row.
+var repositoryMetricExcludedRepos = []string{
+	postgresCoreRepo,
+	"https://github.com/neondatabase/neon",
+	"https://github.com/rdkit/rdkit",
+	"https://github.com/geldata/gel",
+	"https://github.com/hydra-db/hydradb",
+	"https://github.com/activeloopai/deeplake",
+	"https://github.com/postgresml/postgresml",
+	"https://github.com/malisper/pgrust",
+	"https://github.com/pgcentralfoundation/pgrx",
+	"https://github.com/google/differential-privacy",
+	"https://github.com/omnidb/omnidb",
+	"https://github.com/tencent/tbase",
+	"https://github.com/opentenbase/opentenbase",
+	"https://github.com/ruvnet/ruvector",
+	"https://github.com/supabase/pg_crdt",
+	"https://github.com/janssenproject/jans",
+	"https://github.com/antflydb/antfly",
+	"https://github.com/yugabyte/yugabyte-db",
+	"https://github.com/paradedb/paradedb",
+	"https://github.com/omnigres/omnigres",
+	"https://github.com/orioledb/orioledb",
+	"https://github.com/pgsty/openhalo",
+	"https://github.com/cartodb/data-services",
+	"https://github.com/polardb/polardb-for-postgresql",
+	"https://github.com/opengauss-mirror/opengauss-server",
+	"https://github.com/greengagedb/greengage",
+	"https://github.com/babelfish-for-postgresql/babelfish_extensions",
+	"https://github.com/postgrespro/hunspell_dicts",
+	"https://github.com/pgpool/pgpool2",
+}
+
+// repositoryMetricOwnerCTE defines the one catalog row that may receive
+// repository-level counters for each normalized source repository. A source
+// repository can contain many extensions, while its counters describe the
+// repository as a whole. The selection deliberately stays conservative when
+// a repository spans multiple catalog packages and has no unambiguous project
+// representative.
+const repositoryMetricOwnerCTE = `
+WITH repository_members AS (
+	SELECT u.id,
+	       u.name,
+	       u.pkg,
+	       u.lead_ext,
+	       pgext.repo_url_norm(u.repo_url) AS url_norm,
+	       regexp_replace(
+	           regexp_replace(
+	               regexp_replace(lower(btrim(u.repo_url)), '[?#].*$', ''),
+	               '/+$', ''
+	           ),
+	           '\.git$', ''
+	       ) = pgext.repo_url_norm(u.repo_url) AS is_root,
+	       coalesce(
+	           u.url ~* '^https?://(www\.)?github\.com/[^/]+/[^/]+/(tree|blob)/'
+	           OR (
+	               pgext.repo_url_norm(u.url) = pgext.repo_url_norm(u.repo_url)
+	               AND regexp_replace(regexp_replace(lower(btrim(u.url)), '[?#].*$', ''), '/+$', '')
+	                   <> pgext.repo_url_norm(u.repo_url)
+	           ),
+	           false
+	       ) AS url_is_subdir,
+	       u.name = u.lead_ext AS is_package_lead,
+	       regexp_replace(lower(u.name), '[-_]', '', 'g') =
+	       regexp_replace(reverse(split_part(reverse(pgext.repo_url_norm(u.repo_url)), '/', 1)), '[-_]', '', 'g') AS project_named,
+	       regexp_replace(lower(u.pkg), '[-_]', '', 'g') =
+	           regexp_replace(reverse(split_part(reverse(pgext.repo_url_norm(u.repo_url)), '/', 1)), '[-_]', '', 'g') AS package_named
+	FROM pgext.universe u
+	WHERE u.repo_url ~* '^https?://'
+	  AND pgext.repo_url_norm(u.repo_url) IS NOT NULL
+	  AND NOT (pgext.repo_url_norm(u.repo_url) = ANY($1::text[]))
+), repository_summary AS (
+	SELECT url_norm,
+	       count(*) AS member_count,
+	       count(DISTINCT pkg) AS package_count,
+	       count(*) FILTER (WHERE is_root) AS root_count,
+	       count(*) FILTER (WHERE is_package_lead AND project_named) AS named_lead_count
+	FROM repository_members
+	GROUP BY url_norm
+), metric_candidates AS (
+	SELECT m.id,
+	       m.url_norm,
+	       CASE
+		   WHEN s.member_count = 1
+		        AND m.is_root
+		        AND NOT m.url_is_subdir
+		        AND m.is_package_lead THEN 1
+		   WHEN s.package_count = 1
+		        AND m.is_package_lead
+		        AND m.is_root
+		        AND NOT m.url_is_subdir
+		        AND (m.project_named OR m.package_named) THEN 2
+		   WHEN s.named_lead_count = 1
+		        AND m.project_named
+		        AND m.is_package_lead
+		        AND m.is_root
+		        AND NOT m.url_is_subdir THEN 3
+		   WHEN s.root_count = 1
+		        AND s.member_count > 1
+		        AND m.is_root
+		        AND NOT m.url_is_subdir
+		        AND m.is_package_lead THEN 4
+	           ELSE 0
+	       END AS priority
+	FROM repository_members m
+	JOIN repository_summary s USING (url_norm)
+), metric_owner AS (
+	SELECT DISTINCT ON (url_norm) id, url_norm
+	FROM metric_candidates
+	WHERE priority > 0
+	ORDER BY url_norm, priority, id
+)`
 
 const githubReleaseTagQuery = `
 query RepoReleaseTagActivity($owner: String!, $name: String!) {
@@ -645,6 +761,11 @@ func SyncGitHub(ctx context.Context, pool *pgxpool.Pool, opts GitHubSyncOptions)
 		if opts.DryRun {
 			return summary, nil
 		}
+		resetUniverse, resetExtension, err := repairRepositoryMetricAttribution(ctx, pool)
+		if err != nil {
+			return summary, err
+		}
+		logRepositoryMetricRepair(resetUniverse, resetExtension)
 		uCnt, eCnt, err := backfillGitHubUniverse(ctx, pool, nil, opts.RefreshAfter)
 		if err != nil {
 			return summary, err
@@ -661,7 +782,15 @@ func SyncGitHub(ctx context.Context, pool *pgxpool.Pool, opts GitHubSyncOptions)
 		return nil, err
 	}
 	summary.Targets = len(targets)
-	if opts.DryRun || len(targets) == 0 {
+	if opts.DryRun {
+		return summary, nil
+	}
+	resetUniverse, resetExtension, err := repairRepositoryMetricAttribution(ctx, pool)
+	if err != nil {
+		return summary, err
+	}
+	logRepositoryMetricRepair(resetUniverse, resetExtension)
+	if len(targets) == 0 {
 		return summary, nil
 	}
 
@@ -919,8 +1048,8 @@ func backfillGitHubUniverse(ctx context.Context, pool *pgxpool.Pool, urls []stri
 		return 0, 0, err
 	}
 
-	err = tx.QueryRow(ctx, `
-		WITH observed AS (
+	err = tx.QueryRow(ctx, repositoryMetricOwnerCTE+`,
+		observed AS (
 			SELECT u.id, u.name,
 			       g.stargazers_count AS stars,
 			       g.subscribers_count AS watchers,
@@ -934,9 +1063,13 @@ func backfillGitHubUniverse(ctx context.Context, pool *pgxpool.Pool, urls []stri
 			JOIN pgext.gh_repo g
 			  ON u.repo_url ~* '^https?://(www\.)?github\.com/'
 			 AND pgext.repo_url_norm(u.repo_url) = g.url_norm
+			JOIN metric_owner o
+			  ON o.id = u.id
+			 AND o.url_norm = g.url_norm
 			WHERE g.status = 'fetched'
-			  AND g.fetched_at >= $1
-			  AND ($2::text[] IS NULL OR g.url_norm = ANY($2))
+			  AND g.fetched_at >= $2
+			  AND ($3::text[] IS NULL OR g.url_norm = ANY($3))
+			  AND NOT (g.url_norm = ANY($1::text[]))
 			  AND (u.checked_at IS NULL OR (g.fetched_at AT TIME ZONE 'UTC')::date >= u.checked_at)
 			  AND g.activity_json IS NOT NULL
 			  AND nullif(g.api_json->>'created_at', '') IS NOT NULL
@@ -977,7 +1110,7 @@ func backfillGitHubUniverse(ctx context.Context, pool *pgxpool.Pool, urls []stri
 			RETURNING 1
 		)
 		SELECT (SELECT count(*) FROM updated_universe), (SELECT count(*) FROM updated_extension)`,
-		refreshAfter, urls).Scan(&universeUpdated, &extensionUpdated)
+		repositoryMetricExcludedRepos, refreshAfter, urls).Scan(&universeUpdated, &extensionUpdated)
 	if err != nil {
 		return 0, 0, fmt.Errorf("backfill GitHub metrics: %w", err)
 	}
@@ -986,6 +1119,94 @@ func backfillGitHubUniverse(ctx context.Context, pool *pgxpool.Pool, urls []stri
 		return 0, 0, err
 	}
 	return universeUpdated, extensionUpdated, nil
+}
+
+// repairRepositoryMetricAttribution removes historical repository-level counters
+// from every catalog row that is not the selected representative for its
+// normalized repository. It is intentionally part of the regular sync path so
+// an upgrade heals existing catalogs without a separate data migration.
+func repairRepositoryMetricAttribution(ctx context.Context, pool *pgxpool.Pool) (universeReset, extensionReset int64, err error) {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return 0, 0, err
+	}
+	defer tx.Rollback(ctx)
+
+	if _, err := tx.Exec(ctx, `
+		LOCK TABLE pgext.universe IN SHARE ROW EXCLUSIVE MODE;
+		LOCK TABLE pgext.extension IN SHARE ROW EXCLUSIVE MODE;
+		LOCK TABLE pgext.gh_repo IN SHARE ROW EXCLUSIVE MODE;`); err != nil {
+		return 0, 0, err
+	}
+
+	if err := tx.QueryRow(ctx, repositoryMetricOwnerCTE+`,
+		cleared AS (
+			UPDATE pgext.universe u
+			SET stars           = NULL,
+			    watchers        = NULL,
+			    forks           = NULL,
+			    repo_created_at = NULL,
+			    last_commit     = NULL,
+			    last_release    = NULL,
+			    last_active     = NULL,
+			    checked_at      = NULL,
+			    mtime           = CURRENT_DATE
+			WHERE u.repo_url ~* '^https?://'
+			  AND pgext.repo_url_norm(u.repo_url) IS NOT NULL
+			  AND NOT EXISTS (
+			      SELECT 1 FROM metric_owner o WHERE o.id = u.id
+			  )
+			  AND (u.stars IS NOT NULL OR u.watchers IS NOT NULL OR u.forks IS NOT NULL
+			       OR u.repo_created_at IS NOT NULL OR u.last_commit IS NOT NULL
+			       OR u.last_release IS NOT NULL OR u.last_active IS NOT NULL
+			       OR u.checked_at IS NOT NULL)
+			RETURNING 1
+		), cleared_extension AS (
+			UPDATE pgext.extension e
+			SET extra = e.extra - 'star',
+			    mtime = CURRENT_DATE
+			FROM pgext.universe u
+			WHERE e.id = u.id
+			  AND u.repo_url ~* '^https?://'
+			  AND pgext.repo_url_norm(u.repo_url) IS NOT NULL
+			  AND NOT EXISTS (
+			      SELECT 1 FROM metric_owner o WHERE o.id = u.id
+			  )
+			  AND e.extra ? 'star'
+			RETURNING 1
+		), synced_extension AS (
+			UPDATE pgext.extension e
+			SET extra = CASE
+			                WHEN u.stars IS NULL THEN e.extra - 'star'
+			                ELSE jsonb_set(coalesce(e.extra, '{}'::jsonb), '{star}', to_jsonb(u.stars), true)
+			            END,
+			    mtime = CURRENT_DATE
+			FROM pgext.universe u
+			WHERE e.id = u.id
+			  AND u.repo_url ~* '^https?://'
+			  AND pgext.repo_url_norm(u.repo_url) IS NOT NULL
+			  AND EXISTS (
+			      SELECT 1 FROM metric_owner o WHERE o.id = u.id
+			  )
+			  AND e.extra->'star' IS DISTINCT FROM to_jsonb(u.stars)
+			RETURNING 1
+		)
+		SELECT (SELECT count(*) FROM cleared),
+		       (SELECT count(*) FROM cleared_extension) + (SELECT count(*) FROM synced_extension)`, repositoryMetricExcludedRepos).Scan(&universeReset, &extensionReset); err != nil {
+		return 0, 0, fmt.Errorf("repair repository metric attribution: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return 0, 0, err
+	}
+	return universeReset, extensionReset, nil
+}
+
+func logRepositoryMetricRepair(universeReset, extensionReset int64) {
+	if universeReset == 0 && extensionReset == 0 {
+		return
+	}
+	logrus.Infof("cleared duplicate or unattributed repository metrics: universe=%d extension=%d",
+		universeReset, extensionReset)
 }
 
 type timeSource struct {

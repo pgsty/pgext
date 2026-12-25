@@ -60,6 +60,473 @@ func TestGitHubSyncRejectsInvalidURLBeforeSelection(t *testing.T) {
 	}
 }
 
+func TestGitHubSyncDoesNotAttributePostgresCoreRepositoryIntegration(t *testing.T) {
+	setupDisposableIntegrationDB(t)
+	ctx := context.Background()
+	names := []string{"jsonb_plpython2u", "pg_plan_advice", "pg_stash_advice", "plpython2u", "plpythonu", "tsearch2"}
+	if _, err := DB.Exec(ctx, `
+		UPDATE pgext.universe
+		SET stars = 23008, watchers = 590, forks = 6089,
+		    repo_created_at = DATE '2010-09-21', last_commit = DATE '2026-11-30',
+		    last_release = DATE '2026-11-19', last_active = DATE '2026-11-30',
+		    checked_at = DATE '2026-11-30'
+		WHERE name = ANY($1)`, names); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := DB.Exec(ctx, `
+		UPDATE pgext.extension
+		SET extra = jsonb_set(coalesce(extra, '{}'::jsonb), '{star}', '23008')
+		WHERE name = ANY($1)`, names); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := DB.Exec(ctx, `
+		INSERT INTO pgext.gh_repo (
+			url_norm, repo_owner, repo_name, api_url, extension_ids, extension_names,
+			extension_count, status, stargazers_count, subscribers_count, forks_count,
+			watchers_count, api_json, activity_json, fetched_at
+		) VALUES ($1, 'postgres', 'postgres', 'https://api.github.com/repos/postgres/postgres',
+		          $2, $3, 6, 'fetched', 23008, 590, 6089, 590,
+		          jsonb_build_object('created_at', '2010-09-21T00:00:00Z',
+		              'stargazers_count', 23008, 'subscribers_count', 590,
+		              'forks_count', 6089, 'watchers_count', 590), '{}', $4)`, postgresCoreRepo,
+		[]int32{2988, 2989, 101192, 101420, 101721, 101722}, names,
+		time.Date(2026, 11, 30, 13, 0, 0, 0, time.UTC)); err != nil {
+		t.Fatal(err)
+	}
+
+	targets, err := loadGitHubTargets(ctx, DB, GitHubSyncOptions{Extensions: []string{"pg_plan_advice"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(targets) != 1 || targets[0].URLNorm != postgresCoreRepo {
+		t.Fatalf("PostgreSQL core repository was not retained as an audit target: %+v", targets)
+	}
+	if universe, extension, err := backfillGitHubUniverse(ctx, DB, []string{postgresCoreRepo}, time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC)); err != nil || universe != 0 || extension != 0 {
+		t.Fatalf("PostgreSQL core repository bypassed backfill exclusion: universe=%d extension=%d err=%v", universe, extension, err)
+	}
+
+	summary, err := SyncGitHub(ctx, DB, GitHubSyncOptions{
+		BackfillOnly: true,
+		RefreshAfter: time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC),
+	})
+	if err != nil || summary.UniverseUpdated != 0 || summary.ExtensionUpdated != 0 {
+		t.Fatalf("core repository repair/backfill: %+v, %v", summary, err)
+	}
+
+	var dirty int
+	if err := DB.QueryRow(ctx, `SELECT count(*) FROM pgext.universe
+		WHERE name = ANY($1) AND (stars IS NOT NULL OR watchers IS NOT NULL OR forks IS NOT NULL
+			OR repo_created_at IS NOT NULL OR last_commit IS NOT NULL OR last_release IS NOT NULL
+			OR last_active IS NOT NULL OR checked_at IS NOT NULL)`, names).Scan(&dirty); err != nil {
+		t.Fatal(err)
+	}
+	if dirty != 0 {
+		t.Fatalf("PostgreSQL core metrics remain on %d catalog rows", dirty)
+	}
+	if err := DB.QueryRow(ctx, `SELECT count(*) FROM pgext.extension
+		WHERE name = ANY($1) AND extra ? 'star'`, names).Scan(&dirty); err != nil {
+		t.Fatal(err)
+	}
+	if dirty != 0 {
+		t.Fatalf("PostgreSQL core star attributes remain on %d packaged rows", dirty)
+	}
+	if err := DB.QueryRow(ctx, `SELECT count(*) FROM pgext.gh_repo WHERE url_norm = $1`, postgresCoreRepo).Scan(&dirty); err != nil {
+		t.Fatal(err)
+	}
+	if dirty != 1 {
+		t.Fatal("PostgreSQL core repository was removed from the GitHub cache")
+	}
+}
+
+func TestGitHubSyncAttributesSharedRepositoryMetricsToOneRepresentativeIntegration(t *testing.T) {
+	setupDisposableIntegrationDB(t)
+	ctx := context.Background()
+	refreshAfter := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
+	fetchedAt := refreshAfter.Add(time.Minute)
+	names := []string{"citus", "citus_columnar"}
+	if _, err := DB.Exec(ctx, `
+		UPDATE pgext.universe
+		SET stars = 1, watchers = 1, forks = 1,
+		    repo_created_at = DATE '2020-01-01', last_commit = DATE '2026-12-18',
+		    last_release = DATE '2026-12-17', last_active = DATE '2026-12-18',
+		    checked_at = DATE '2026-12-19'
+		WHERE name = ANY($1)`, names); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := DB.Exec(ctx, `
+		UPDATE pgext.extension
+		SET extra = jsonb_set(coalesce(extra, '{}'::jsonb), '{star}', '1')
+		WHERE name = ANY($1)`, names); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := DB.Exec(ctx, `
+		INSERT INTO pgext.gh_repo (
+			url_norm, repo_owner, repo_name, api_url, status,
+			stargazers_count, subscribers_count, forks_count, watchers_count,
+			api_json, activity_json, fetched_at
+		) VALUES (
+			'https://github.com/citusdata/citus', 'citusdata', 'citus',
+			'https://api.github.com/repos/citusdata/citus', 'fetched',
+			42, 3, 4, 42,
+			jsonb_build_object('created_at', '2020-01-01T00:00:00Z',
+			                   'stargazers_count', 42, 'subscribers_count', 3,
+			                   'forks_count', 4, 'watchers_count', 42),
+			'{}', $1
+		)`, fetchedAt); err != nil {
+		t.Fatal(err)
+	}
+
+	summary, err := SyncGitHub(ctx, DB, GitHubSyncOptions{
+		BackfillOnly: true,
+		RefreshAfter: refreshAfter,
+	})
+	if err != nil || summary.UniverseUpdated != 1 || summary.ExtensionUpdated != 1 {
+		t.Fatalf("shared repository representative backfill: %+v, %v", summary, err)
+	}
+
+	rows, err := DB.Query(ctx, `
+		SELECT u.name, u.stars, u.watchers, u.forks, u.repo_created_at, u.checked_at,
+		       e.extra ? 'star'
+		FROM pgext.universe u
+		LEFT JOIN pgext.extension e ON e.id = u.id
+		WHERE u.name = ANY($1)
+		ORDER BY u.name`, names)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	var got []struct {
+		name                   string
+		stars, watchers, forks *int
+		repoCreated, checked   *time.Time
+		hasStar                bool
+	}
+	for rows.Next() {
+		var row struct {
+			name                   string
+			stars, watchers, forks *int
+			repoCreated, checked   *time.Time
+			hasStar                bool
+		}
+		if err := rows.Scan(&row.name, &row.stars, &row.watchers, &row.forks,
+			&row.repoCreated, &row.checked, &row.hasStar); err != nil {
+			t.Fatal(err)
+		}
+		got = append(got, row)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 {
+		t.Fatalf("shared repository rows = %d, want 2", len(got))
+	}
+	if got[0].name != "citus" || got[0].stars == nil || *got[0].stars != 42 ||
+		got[0].watchers == nil || *got[0].watchers != 3 || got[0].forks == nil || *got[0].forks != 4 || !got[0].hasStar {
+		t.Fatalf("repository metrics were not kept on the package lead: %+v", got[0])
+	}
+	if got[1].name != "citus_columnar" || got[1].stars != nil || got[1].watchers != nil || got[1].forks != nil ||
+		got[1].repoCreated != nil || got[1].checked != nil || got[1].hasStar {
+		t.Fatalf("repository metrics leaked to a sibling extension: %+v", got[1])
+	}
+	var activityCount int
+	if err := DB.QueryRow(ctx, `SELECT count(*) FROM pgext.universe
+		WHERE name = 'citus_columnar' AND (last_commit IS NOT NULL OR last_release IS NOT NULL OR last_active IS NOT NULL)`).Scan(&activityCount); err != nil {
+		t.Fatal(err)
+	}
+	if activityCount != 0 {
+		t.Fatal("repository activity leaked to a sibling extension")
+	}
+}
+
+func TestGitHubSyncDoesNotAttributeParentRepositoryComponentsIntegration(t *testing.T) {
+	setupDisposableIntegrationDB(t)
+	ctx := context.Background()
+	refreshAfter := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
+	fetchedAt := refreshAfter.Add(time.Minute)
+	fixtures := []struct {
+		name  string
+		owner string
+		repo  string
+	}{
+		{"neon", "neondatabase", "neon"},
+		{"edb_stat_statements", "geldata", "gel"},
+		{"pg_hydradb", "hydra-db", "hydradb"},
+	}
+	for _, fixture := range fixtures {
+		if _, err := DB.Exec(ctx, `
+		UPDATE pgext.universe
+		SET stars = 23000, watchers = 100, forks = 500,
+		    repo_created_at = DATE '2020-01-01', last_commit = DATE '2026-12-18',
+		    last_release = DATE '2026-12-17', last_active = DATE '2026-12-18',
+		    checked_at = DATE '2026-12-19'
+			WHERE name = $1`, fixture.name); err != nil {
+			t.Fatal(err)
+		}
+		urlNorm := "https://github.com/" + fixture.owner + "/" + fixture.repo
+		if _, err := DB.Exec(ctx, `
+			INSERT INTO pgext.gh_repo (
+				url_norm, repo_owner, repo_name, api_url, status,
+				stargazers_count, subscribers_count, forks_count, watchers_count,
+				api_json, activity_json, fetched_at
+			) VALUES ($1, $2, $3, $4, 'fetched', 23000, 100, 500, 23000,
+			          jsonb_build_object('created_at', '2020-01-01T00:00:00Z',
+			              'stargazers_count', 23000, 'subscribers_count', 100,
+			              'forks_count', 500, 'watchers_count', 23000), '{}', $5
+			)`, urlNorm, fixture.owner, fixture.repo,
+			"https://api.github.com/repos/"+fixture.owner+"/"+fixture.repo, fetchedAt); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if _, err := SyncGitHub(ctx, DB, GitHubSyncOptions{
+		BackfillOnly: true,
+		RefreshAfter: refreshAfter,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	var dirty int
+	if err := DB.QueryRow(ctx, `
+		SELECT count(*) FROM pgext.universe
+		WHERE name = ANY($1) AND (stars IS NOT NULL OR watchers IS NOT NULL OR forks IS NOT NULL
+			OR repo_created_at IS NOT NULL OR last_commit IS NOT NULL OR last_release IS NOT NULL
+			OR last_active IS NOT NULL OR checked_at IS NOT NULL)`,
+		[]string{"neon", "edb_stat_statements", "pg_hydradb"}).Scan(&dirty); err != nil {
+		t.Fatal(err)
+	}
+	if dirty != 0 {
+		t.Fatalf("parent repository metrics remain on %d component rows", dirty)
+	}
+	if err := DB.QueryRow(ctx, `
+		SELECT count(*) FROM pgext.gh_repo
+		WHERE url_norm = ANY($1)`,
+		[]string{
+			"https://github.com/neondatabase/neon",
+			"https://github.com/geldata/gel",
+			"https://github.com/hydra-db/hydradb",
+		}).Scan(&dirty); err != nil {
+		t.Fatal(err)
+	}
+	if dirty != 3 {
+		t.Fatalf("parent repository audit caches changed unexpectedly: %d", dirty)
+	}
+}
+
+func TestGitHubSyncDoesNotAttributeLargeProjectRepositoryMetricsIntegration(t *testing.T) {
+	setupDisposableIntegrationDB(t)
+	ctx := context.Background()
+	refreshAfter := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
+	fetchedAt := refreshAfter.Add(time.Minute)
+	fixtures := []struct {
+		url   string
+		owner string
+		repo  string
+		names []string
+	}{
+		{
+			url:   "https://github.com/yugabyte/yugabyte-db",
+			owner: "yugabyte",
+			repo:  "yugabyte-db",
+			names: []string{"mage", "yb_xcluster_ddl_replication", "pg_dist_rag"},
+		},
+		{
+			url:   "https://github.com/paradedb/paradedb",
+			owner: "paradedb",
+			repo:  "paradedb",
+			names: []string{"pg_search", "pg_lakehouse"},
+		},
+		{
+			url:   "https://github.com/omnigres/omnigres",
+			owner: "omnigres",
+			repo:  "omnigres",
+			names: []string{"omni", "omni_auth"},
+		},
+		{
+			url:   "https://github.com/orioledb/orioledb",
+			owner: "orioledb",
+			repo:  "orioledb",
+			names: []string{"orioledb"},
+		},
+		{
+			url:   "https://github.com/pgsty/openhalo",
+			owner: "pgsty",
+			repo:  "openhalo",
+			names: []string{"aux_mysql"},
+		},
+		{
+			url:   "https://github.com/cartodb/data-services",
+			owner: "CartoDB",
+			repo:  "data-services",
+			names: []string{"cdb_geocoder"},
+		},
+	}
+	for _, fixture := range fixtures {
+		if _, err := DB.Exec(ctx, `
+			UPDATE pgext.universe
+			SET stars = 23000, watchers = 100, forks = 500,
+			    repo_created_at = DATE '2020-01-01', last_commit = DATE '2026-12-18',
+			    last_release = DATE '2026-12-17', last_active = DATE '2026-12-18',
+			    checked_at = DATE '2026-12-19'
+			WHERE name = ANY($1)`, fixture.names); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := DB.Exec(ctx, `
+			INSERT INTO pgext.gh_repo (
+				url_norm, repo_owner, repo_name, api_url, status,
+				stargazers_count, subscribers_count, forks_count, watchers_count,
+				api_json, activity_json, fetched_at
+			) VALUES ($1, $2, $3, $4, 'fetched', 23000, 100, 500, 23000,
+			          jsonb_build_object('created_at', '2020-01-01T00:00:00Z',
+			              'stargazers_count', 23000, 'subscribers_count', 100,
+			              'forks_count', 500, 'watchers_count', 23000), '{}', $5
+			)`, fixture.url, fixture.owner, fixture.repo,
+			"https://api.github.com/repos/"+fixture.owner+"/"+fixture.repo, fetchedAt); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	summary, err := SyncGitHub(ctx, DB, GitHubSyncOptions{
+		BackfillOnly: true,
+		RefreshAfter: refreshAfter,
+	})
+	if err != nil || summary.UniverseUpdated != 0 || summary.ExtensionUpdated != 0 {
+		t.Fatalf("large project repository repair/backfill: %+v, %v", summary, err)
+	}
+	for _, fixture := range fixtures {
+		var dirty int
+		if err := DB.QueryRow(ctx, `
+			SELECT count(*) FROM pgext.universe
+			WHERE name = ANY($1) AND (stars IS NOT NULL OR watchers IS NOT NULL OR forks IS NOT NULL
+				OR repo_created_at IS NOT NULL OR last_commit IS NOT NULL OR last_release IS NOT NULL
+				OR last_active IS NOT NULL OR checked_at IS NOT NULL)`, fixture.names).Scan(&dirty); err != nil {
+			t.Fatal(err)
+		}
+		if dirty != 0 {
+			t.Fatalf("large project metrics remain for %s: %d", fixture.url, dirty)
+		}
+	}
+	var caches int
+	if err := DB.QueryRow(ctx, `SELECT count(*) FROM pgext.gh_repo WHERE url_norm = ANY($1)`, []string{
+		"https://github.com/yugabyte/yugabyte-db",
+		"https://github.com/paradedb/paradedb",
+		"https://github.com/omnigres/omnigres",
+		"https://github.com/orioledb/orioledb",
+		"https://github.com/pgsty/openhalo",
+		"https://github.com/cartodb/data-services",
+	}).Scan(&caches); err != nil {
+		t.Fatal(err)
+	}
+	if caches != 6 {
+		t.Fatalf("large project audit caches = %d, want 6", caches)
+	}
+}
+
+func TestRepositoryMetricRepairKeepsStandaloneKernelExtensionMetricsIntegration(t *testing.T) {
+	setupDisposableIntegrationDB(t)
+	ctx := context.Background()
+	names := []string{"pg_tde", "spock"}
+	if _, err := DB.Exec(ctx, `
+		UPDATE pgext.universe
+		SET stars = 77, watchers = 7, forks = 3,
+		    repo_created_at = DATE '2020-01-01', last_commit = DATE '2026-12-18',
+		    last_release = DATE '2026-12-17', last_active = DATE '2026-12-18',
+		    checked_at = DATE '2026-12-19'
+		WHERE name = ANY($1)`, names); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := DB.Exec(ctx, `
+		UPDATE pgext.extension
+		SET extra = jsonb_set(coalesce(extra, '{}'::jsonb), '{star}', '77')
+		WHERE name = ANY($1)`, names); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, _, err := repairRepositoryMetricAttribution(ctx, DB); err != nil {
+		t.Fatal(err)
+	}
+	var missing int
+	if err := DB.QueryRow(ctx, `
+		SELECT count(*) FROM pgext.universe
+		WHERE name = ANY($1) AND (stars IS NULL OR watchers IS NULL OR forks IS NULL
+			OR repo_created_at IS NULL OR last_commit IS NULL OR last_release IS NULL
+			OR last_active IS NULL OR checked_at IS NULL)`, names).Scan(&missing); err != nil {
+		t.Fatal(err)
+	}
+	if missing != 0 {
+		t.Fatalf("standalone kernel extension metrics were cleared on %d rows", missing)
+	}
+	if err := DB.QueryRow(ctx, `
+		SELECT count(*) FROM pgext.extension
+		WHERE name = ANY($1) AND (extra->>'star')::int = 77`, names).Scan(&missing); err != nil {
+		t.Fatal(err)
+	}
+	if missing != len(names) {
+		t.Fatalf("standalone kernel extension stars retained on %d rows, want %d", missing, len(names))
+	}
+}
+
+func TestRepositoryMetricRepairHandlesNonGitHubSharedRepositoriesIntegration(t *testing.T) {
+	setupDisposableIntegrationDB(t)
+	ctx := context.Background()
+	postgisNames := []string{"postgis", "postgis_topology", "postgis_raster", "postgis_sfcgal"}
+	tutorialNames := []string{"pg_luhn", "pg_parapet", "pg_siren", "pg_smaz", "pg_zxcvbn", "world"}
+	allNames := append(append([]string{}, postgisNames...), tutorialNames...)
+	if _, err := DB.Exec(ctx, `
+		UPDATE pgext.universe
+		SET stars = 99, watchers = 9, forks = 3,
+		    repo_created_at = DATE '2020-01-01', last_commit = DATE '2026-12-18',
+		    last_release = DATE '2026-12-17', last_active = DATE '2026-12-18',
+		    checked_at = DATE '2026-12-19'
+		WHERE name = ANY($1)`, allNames); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := DB.Exec(ctx, `
+		UPDATE pgext.extension
+		SET extra = jsonb_set(coalesce(extra, '{}'::jsonb), '{star}', '99')
+		WHERE name = ANY($1)`, allNames); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, _, err := repairRepositoryMetricAttribution(ctx, DB); err != nil {
+		t.Fatal(err)
+	}
+	var dirty int
+	if err := DB.QueryRow(ctx, `
+		SELECT count(*) FROM pgext.universe
+		WHERE name = ANY($1) AND (stars IS NOT NULL OR watchers IS NOT NULL OR forks IS NOT NULL
+			OR repo_created_at IS NOT NULL OR last_commit IS NOT NULL OR last_release IS NOT NULL
+			OR last_active IS NOT NULL OR checked_at IS NOT NULL)`, tutorialNames).Scan(&dirty); err != nil {
+		t.Fatal(err)
+	}
+	if dirty != 0 {
+		t.Fatalf("GitLab tutorial metrics remain on %d component rows", dirty)
+	}
+	if err := DB.QueryRow(ctx, `
+		SELECT count(*) FROM pgext.universe
+		WHERE name = ANY($1) AND (stars IS NULL OR watchers IS NULL OR forks IS NULL
+			OR last_active IS NULL)`, []string{"postgis"}).Scan(&dirty); err != nil {
+		t.Fatal(err)
+	}
+	if dirty != 0 {
+		t.Fatal("the PostGIS repository representative lost its metrics")
+	}
+	if err := DB.QueryRow(ctx, `
+		SELECT count(*) FROM pgext.universe
+		WHERE name = ANY($1) AND (stars IS NOT NULL OR watchers IS NOT NULL OR forks IS NOT NULL
+			OR last_active IS NOT NULL)`, postgisNames[1:]).Scan(&dirty); err != nil {
+		t.Fatal(err)
+	}
+	if dirty != 0 {
+		t.Fatalf("PostGIS repository metrics remain on %d component rows", dirty)
+	}
+	var star int
+	if err := DB.QueryRow(ctx, `SELECT (extra->>'star')::int FROM pgext.extension WHERE name = 'postgis'`).Scan(&star); err != nil {
+		t.Fatal(err)
+	}
+	if star != 99 {
+		t.Fatalf("PostGIS representative extension star = %d, want 99", star)
+	}
+}
+
 func TestGitHubClientFailsOnGraphQLNon200(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
