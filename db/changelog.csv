@@ -1,61 +1,71 @@
 ds,pkg,old_ver,new_ver,note_en,note_zh
-2026-12-19,decoderbufs,3.7.1,3.8.0,3.8.0.Final for PG19 on EL9/10. Include decoderbufs in output_plugin_libraries before creating a slot,为 EL9/10 的 PG19 补充 3.8.0.Final，建槽前需将 decoderbufs 加入 output_plugin_libraries
-2026-12-19,fsm_core,1.4.2,1.7.0,Include intermediate upgrades through 1.5.0 and 1.6.0. Active instances now have status active,包含经过 1.5.0 和 1.6.0 的升级脚本，活动实例的状态由 NULL 改为 active
-2026-12-19,groonga,16.1.9-1,16.2.0-1,Upgrade RPM 16.1.9-1 and DEB 16.1.8-1 to 16.2.0-1 with Arrow 26. Debian 12 keeps Groonga 16.0.5 and Arrow 24,RPM 从 16.1.9-1、DEB 从 16.1.8-1 升至 16.2.0-1，使用 Arrow 26。Debian 12 保留 Groonga 16.0.5 和 Arrow 24
-2026-12-19,ivorysql-18,5.6-2,5.7-1,PostgreSQL 18.7 from the IvorySQL 5.7 stable branch snapshot aa3bf9e36825,使用 IvorySQL 5.7 稳定分支快照 aa3bf9e36825，对应 PostgreSQL 18.7
-2026-12-19,ivorysql-18-contrib,5.6-6,5.7-1,"Rebuild 38 extensions for IvorySQL 5.7, upgrading from RPM 5.6-6 and DEB 5.6-4. On x86_64, vectorscale requires AVX2 and FMA",为 IvorySQL 5.7 重建 38 个第三方扩展，原版本为 RPM 5.6-6、DEB 5.6-4。x86_64 上的 vectorscale 需要 AVX2 和 FMA
-2026-12-19,ivorysql-19-contrib,,6.0-1,"Add 32 third-party extensions for the existing 6.0-2 kernel, including postgis_sfcgal on both architectures",为已有 6.0-2 内核补齐 32 个第三方扩展，两种架构均包含 postgis_sfcgal
-2026-12-19,kyber,0.1.1,0.2.0,Testing release for PG15–19. Includes the upgrade path through 0.1.2,PG15–19 测试版，包含经 0.1.2 升级的脚本
-2026-12-19,pg_integrity_checksums,2.9.2,2.10.0,Recapture fnv64 and xxh3 logical baselines for data containing NULL. Add scan progress reporting,含 NULL 的 fnv64 和 xxh3 逻辑校验基线需要重采，新增扫描进度查询
-2026-12-19,pg_lock_tree,1.5.2,1.5.3,Fix indirect waiters behind prepared transactions and validate retention intervals,修正预备事务后的间接等待链，校验清理和归档的保留时间
-2026-12-19,pg_pinyin,0.0.10,0.0.11,Embed the dictionary for faster lookups and include data attribution and licenses,内置词典加速查询，随包提供数据来源和许可说明
-2026-12-19,pg_search,0.28.0,0.28.2,Fix join scoring and grouped result ordering. Restore the SQL upgrade path from 0.27.2,修复连接查询评分和分组结果排序，补齐从 0.27.2 升级的 SQL 脚本
-2026-12-19,pg_stat_backtrace,1.0.0,1.0.1,Check libunwind linkage at build time. SQL version remains 1.0,构建时检查 libunwind 链接，SQL 版本仍为 1.0
-2026-12-19,pg_vectorsearch,0.2.0,0.3.0,Alpha for PG18–19. Add adaptive probing. Existing 0.2.0 PRISM indexes need no rebuild,PG18–19 试用版，新增自适应探测，0.2.0 的 PRISM 索引无需重建
-2026-12-19,pgdog,0.1.68,0.1.69,Fix cross-shard subqueries and a crash when LIMIT or OFFSET receives NULL. Reduce memory use for cross-shard aggregates,修复跨分片子查询和 LIMIT 或 OFFSET 参数为 NULL 时的崩溃，降低跨分片聚合的内存占用
-2026-12-19,pgroonga,4.1.1-2,4.1.1-3,Rebuild PGroonga and pgroonga_database with Groonga 16.2.0. RPM 4.1.1-2 → 4.1.1-3 and DEB 4.1.1-1 → 4.1.1-2. Debian 12 keeps 4.1.1-1,使用 Groonga 16.2.0 重建 PGroonga 和 pgroonga_database。RPM 从 4.1.1-2 升至 4.1.1-3，DEB 从 4.1.1-1 升至 4.1.1-2。Debian 12 保留 4.1.1-1
-2026-12-16,kyber,,0.1.1,New for PG15–19. Subscribe to query results over SQL. PG15–18 require wal_level=logical. Preloading is optional,新增 PG15–19 包，支持通过 SQL 订阅查询结果的变化。PG15–18 需要 wal_level=logical，预加载可选
-2026-12-16,pg_pinecone,,0.15.0,New for PG17–19. Requires pgvector. Enable vector first. PGSTY uses pgrx 0.20.1 for PG19 support,新增 PG17–19 包，依赖 pgvector，须先启用 vector。PGSTY 使用 pgrx 0.20.1 适配 PG19
-2026-12-15,fsm_core,1.4.1,1.4.2,PG15–19. Includes the SQL upgrade from 1.4.1,支持 PG15–19，包含从 1.4.1 升级的 SQL 脚本
-2026-12-15,groonga,16.1.8-2,16.1.9-1,EL9/10 build from the upstream Package workflow with Arrow 26.0.1,EL9/10 包采用上游 Package 工作流源码，使用 Arrow 26.0.1 构建
-2026-12-15,ivorysql-18-contrib,5.6-5,5.6-6,Rebuilt bundled PGroonga with Groonga 16.1.9,使用 Groonga 16.1.9 重建内置的 PGroonga
-2026-12-15,multicorn,3.2-1,3.2-2,Fix Python initialization on PG19. Install the matching python3-multicorn package on PG15–19,修复 PG19 上的 Python 初始化问题，PG15–19 需配套安装同版 python3-multicorn
-2026-12-15,pg_ducklake,1.0.3,1.1.0,Adds PG19. Use a separate instance from pg_duckdb on PG19,新增 PG19 支持，PG19 上建议与 pg_duckdb 分实例运行
-2026-12-15,pg_lake,3.7.4,3.7.5,PG16–19. Update pgduck_server and any installed pg_lake_spatial package together. SQL stays at 3.7. pg_lake_benchmark is source-only,支持 PG16–19，同步更新 pgduck_server 和已安装的 pg_lake_spatial 子包。SQL 仍为 3.7，pg_lake_benchmark 仅提供源码
-2026-12-15,pg_qos,1.1.0-1,1.1.0-2,Removed redundant PGXS RUNPATH for EL10. The qos SQL version remains 1.1,移除多余的 PGXS RUNPATH，兼容 EL10。qos 的 SQL 版本仍为 1.1
-2026-12-15,pgq_node,3.5,3.5.1,PG15–19 on EL9/10. Sets search_path for security definer functions. EL8 RPMs and PGDG DEBs remain at 3.5,EL9/10 支持 PG15–19，为定义者权限函数设置 search_path。EL8 RPM 与 PGDG DEB 仍为 3.5
-2026-12-15,pgroonga,4.1.1-1,4.1.1-2,"Rebuilt with Groonga 16.1.9 for PG15–19, including pgroonga_database",使用 Groonga 16.1.9 重建 PG15–19 包，包含 pgroonga_database
-2026-12-14,mimus-19,19.0.1-7,19.0.2-10,Fix Babelfish index creation and selective pg_dump scope,修复 Babelfish 独立建索引和选择性 pg_dump 的导出范围
-2026-12-14,mimus-19-anon,3.4.0-7,3.4.0-10,Rebuilt with the Mimus 19.0.2 SDK,使用 Mimus 19.0.2 SDK 重建
-2026-12-14,mimus-19-babelfish,7.0.0-7,7.0.0-10,Fix guest membership handling when mapping a login,修复映射登录时的 guest 成员清理
-2026-12-14,mimus-19-contrib,19.0.1-7,19.0.2-10,PostgreSQL contrib modules for Mimus 19.0.2,Mimus 19.0.2 配套的 PostgreSQL contrib 模块
-2026-12-14,mimus-19-credcheck,6.0-7,6.0-10,Rebuilt with the Mimus 19.0.2 SDK,使用 Mimus 19.0.2 SDK 重建
-2026-12-14,mimus-19-cron,1.6.8-7,1.6.8-10,Rebuilt with the Mimus 19.0.2 SDK,使用 Mimus 19.0.2 SDK 重建
-2026-12-14,mimus-19-dev,19.0.1-7,19.0.2-10,Headers and PGXS for the new SDK,新内核的头文件和 PGXS
-2026-12-14,mimus-19-devel,19.0.1-7,19.0.2-10,Headers and PGXS for the new SDK,新内核的头文件和 PGXS
-2026-12-14,mimus-19-documentdb,1.2-7,1.2-10,Rebuilt with the Mimus 19.0.2 SDK,使用 Mimus 19.0.2 SDK 重建
-2026-12-14,mimus-19-lolor,1.2.3-7,1.2.3-10,Rebuilt with the Mimus 19.0.2 SDK,使用 Mimus 19.0.2 SDK 重建
-2026-12-14,mimus-19-mysql,1.0-7,1.0-10,Rebuilt with the Mimus 19.0.2 SDK,使用 Mimus 19.0.2 SDK 重建
-2026-12-14,mimus-19-pg-stat-monitor,2.4.1-7,2.4.1-10,Rebuilt with the Mimus 19.0.2 SDK,使用 Mimus 19.0.2 SDK 重建
-2026-12-14,mimus-19-pgaudit,19.0-7,19.0-10,Rebuilt with the Mimus 19.0.2 SDK,使用 Mimus 19.0.2 SDK 重建
-2026-12-14,mimus-19-pgtde,2.3.0-7,2.3.0-10,Rebuilt with the Mimus 19.0.2 SDK,使用 Mimus 19.0.2 SDK 重建
-2026-12-14,mimus-19-postgis,3.7.0-7,3.7.0-10,Rebuilt with the Mimus 19.0.2 SDK,使用 Mimus 19.0.2 SDK 重建
-2026-12-14,mimus-19-set-user,4.3.0-7,4.3.0-10,Rebuilt with the Mimus 19.0.2 SDK,使用 Mimus 19.0.2 SDK 重建
-2026-12-14,mimus-19-snowflake,2.6.1-7,2.6.1-10,Rebuilt with the Mimus 19.0.2 SDK,使用 Mimus 19.0.2 SDK 重建
-2026-12-14,mimus-19-spock,5.0.15-7,5.0.15-10,Rebuilt with the Mimus 19.0.2 SDK,使用 Mimus 19.0.2 SDK 重建
-2026-12-14,mimus-19-vchord,1.5.0-7,1.5.0-10,Rebuilt with the Mimus 19.0.2 SDK,使用 Mimus 19.0.2 SDK 重建
-2026-12-14,mimus-19-vector,1.0.0-7,1.0.0-10,Rebuilt with the Mimus 19.0.2 SDK,使用 Mimus 19.0.2 SDK 重建
-2026-12-14,mimus-19-wal2json,2.7-7,2.7-10,Rebuilt with the Mimus 19.0.2 SDK,使用 Mimus 19.0.2 SDK 重建
-2026-12-14,pg_duckdb,1.2.2,1.2.3,PG15–19 with DuckDB 2.0.1. Adds the duckdb foreign server and renames duckdb.json to duckdb.any_json,支持 PG15–19，内嵌 DuckDB 2.0.1。新增外部服务器 duckdb，将 duckdb.json 更名为 duckdb.any_json
-2026-12-14,pg_fts,1.18.6,1.18.7,PG17–19. No reindex needed when upgrading from 1.18.6,支持 PG17–19，从 1.18.6 升级无需重建索引
-2026-12-14,pg_mooncake,0.3.4,0.3.5,PGSTY packages for PG15–19 require pg_duckdb 1.2.3 or later and scanner 0.0.6. Mirrors support COPY TO,PGSTY 包支持 PG15–19，依赖 pg_duckdb 1.2.3 及以上版本和扫描器 0.0.6。镜像支持 COPY TO
-2026-12-14,pgpool,4.7.3,4.7.4,"PGDG, PG15–19. Fixes the pgpool_regclass build on PG19. SQL versions remain pgpool_adm 1.6, pgpool_recovery 1.4 and pgpool_regclass 1.0",PGDG 提供 PG15–19 包，修复 pgpool_regclass 在 PG19 上的编译问题。SQL 版本保持不变，pgpool_adm 1.6、pgpool_recovery 1.4、pgpool_regclass 1.0
-2026-12-14,pgq,3.5.2,3.5.3,"PGDG, PG15–19. Sets search_path for security definer functions. Upgrade pgq in each database separately from pgq_node",PGDG 提供 PG15–19 包，为定义者权限函数设置 search_path。逐库更新 pgq，pgq_node 需单独升级
-2026-12-14,pljs,1.0.6,1.0.7,"PG15–19. PGDG supplies the DEBs. Packages include installation SQL only, with no update script from 1.0.6",支持 PG15–19，DEB 由 PGDG 提供。软件包仅含安装 SQL，未提供从 1.0.6 升级的脚本
+2026-12-25,documentdb,1.2,1.3,"PG15–19, fixed stale cursors after recreating a collection; PG16–19, fixed stale cursors after recreating a collection",PG15–19，修复同名集合重建后的游标误读；PG16–19，修复同名集合重建后的游标误读
+2026-12-25,fsm_core,1.7.0,1.8.0,Stop events cancel pending tasks and set status to stopped,停止事件取消待调度任务，实例状态改为 stopped
+2026-12-25,kyber,0.2.0,0.3.0,Shared memory layout changed. Restart before ALTER EXTENSION,共享内存变更，更新扩展前须重启 PostgreSQL
+2026-12-25,pg_cardano,1.3.0,1.3.1,Fixed loading of upstream Linux binaries,修复上游 Linux 预编译包加载问题
+2026-12-25,pg_dbms_job,2.1,2.2,Security fix. Restart PostgreSQL and review job privileges,安全修复，须重启 PostgreSQL 并复核任务权限
+2026-12-25,pg_integrity_checksums,2.10.0,2.11.0,Fixed crashes on corrupt tuples. Recompute affected baselines,修复损坏元组引发的崩溃，重采受影响的校验基线
+2026-12-25,pg_kv,0.1.0,1.0.0,Check kv.stats() dependencies. The required restart clears the cache,须重启，缓存将清空。先检查依赖 kv.stats() 的对象
+2026-12-25,pg_search,0.28.2,0.28.4,"Added pdb.json_dynamic, fixed aggregate join key checks",新增 pdb.json_dynamic，修复聚合扫描的连接键校验
+2026-12-25,pg_statviz,1.2.1,1.3,Ubuntu 22.04 only. Snapshots now include WAL and slot settings,仅 Ubuntu 22.04，快照新增 WAL 和复制槽配置
+2026-12-25,pg_textsearch,1.6.1,1.7.0,Multi-field BM25. Upgrade all replicas before writes resume,多字段 BM25，恢复写入前须升级所有副本
+2026-12-25,pg_trickle,0.108.3,0.110.0,"PG18–19, fewer writes during incremental refreshes",PG18–19，减少增量刷新写入
+2026-12-25,pgsodium,3.1.11-1,3.1.11-2,Rebuilt with static libsodium 1.0.23,静态链接 libsodium 1.0.23 重建
+2026-12-25,pgsodium-libsodium-dev,1.0.22,1.0.23,Private static library for pgsodium,pgsodium 专用静态库
+2026-12-25,pgx-bm25,1.0.1,1.1.0,"CJK bigrams. Upgrade all nodes, then REINDEX every bm25_native index",中日韩双字分词，全节点升级后须 REINDEX 所有 bm25_native 索引
+2026-12-19,decoderbufs,3.7.1,3.8.0,"PG19, add decoderbufs to output_plugin_libraries before slot creation",PG19，建槽前将 decoderbufs 加入 output_plugin_libraries
+2026-12-19,fsm_core,1.4.1,1.7.0,"Upgrade scripts from 1.4.1, active status replaces NULL",含 1.4.1 起的升级脚本，活动状态由 NULL 改为 active
+2026-12-19,groonga,16.1.8-2,16.2.0-1,Built with Arrow 26; Arrow 26. Debian 12 keeps Groonga 16.0.5 and Arrow 24,使用 Arrow 26 构建；使用 Arrow 26，Debian 12 保留 Groonga 16.0.5 和 Arrow 24
+2026-12-19,ivorysql-18,5.6-2,5.7-1,Based on PostgreSQL 18.7,基于 PostgreSQL 18.7
+2026-12-19,ivorysql-18-contrib,5.6-5,5.7-1,"38 rebuilds. On x86_64, vectorscale requires AVX2 and FMA",重建 38 个扩展，x86_64 上的 vectorscale 需 AVX2 和 FMA
+2026-12-19,ivorysql-19-contrib,,6.0-1,"32 extensions for 6.0-2, including postgis_sfcgal on both architectures",为 6.0-2 补齐 32 个扩展，双架构均含 postgis_sfcgal
+2026-12-19,kyber,,0.2.0,PG15–19 live queries (testing). PG15–18 require wal_level=logical,PG15–19 查询订阅测试版，PG15–18 需 wal_level=logical
+2026-12-19,multicorn,3.2-1,3.2-2,Fixed PG19 Python startup. Install matching python3-multicorn,修复 PG19 的 Python 初始化，需同版 python3-multicorn
+2026-12-19,pg_ducklake,1.0.3,1.1.0,Added PG19 support. Run separately from pg_duckdb,新增 PG19 支持，建议与 pg_duckdb 分实例运行
+2026-12-19,pg_integrity_checksums,2.9.2,2.10.0,Scan progress. Recompute fnv64 and xxh3 baselines for data with NULLs,新增扫描进度，含 NULL 的数据需重采 fnv64 和 xxh3 基线
+2026-12-19,pg_lake,3.7.4,3.7.5,"PG16–19, also upgrade pgduck_server and pg_lake_spatial if installed",PG16–19，同步升级 pgduck_server 和已安装的 pg_lake_spatial
+2026-12-19,pg_lock_tree,1.5.2,1.5.3,Fixed indirect waits behind prepared transactions,修正预备事务后的间接等待链
+2026-12-19,pg_pinecone,,0.15.0,"PG17–19, enable vector first",PG17–19，需先启用 vector
+2026-12-19,pg_pinyin,0.0.10,0.0.11,Faster lookups with an embedded dictionary,内置词典加速查询
+2026-12-19,pg_qos,1.1.0-1,1.1.0-2,Removed redundant PGXS RUNPATH on EL10. SQL stays at 1.1,移除多余的 PGXS RUNPATH，兼容 EL10，SQL 仍为 1.1
+2026-12-19,pg_search,0.28.0,0.28.2,Fixed join scoring and group ordering. Restored 0.27.2 upgrade path,修复连接评分和分组排序，补齐 0.27.2 升级脚本
+2026-12-19,pg_stat_backtrace,1.0.0,1.0.1,Build-time libunwind check. SQL stays at 1.0,构建时检查 libunwind，SQL 仍为 1.0
+2026-12-19,pg_vectorsearch,0.2.0,0.3.0,"PG18–19 alpha, adaptive probing. No PRISM rebuild from 0.2.0",PG18–19 预览版，自适应探测，0.2.0 的 PRISM 索引无需重建
+2026-12-19,pgdog,0.1.68,0.1.69,Fixed cross-shard subqueries and crashes on NULL LIMIT or OFFSET,修复跨分片子查询及 LIMIT 或 OFFSET 为 NULL 时的崩溃
+2026-12-19,pgq_node,3.5,3.5.1,"EL9/10, set search_path for SECURITY DEFINER functions",EL9/10，为 SECURITY DEFINER 函数设置 search_path
+2026-12-19,pgroonga,4.1.1-1,4.1.1-3,"Rebuilt with Groonga 16.2.0, including pgroonga_database; Rebuilt with Groonga 16.2.0. Debian 12 keeps 4.1.1-1; RPM 4.1.1-3, DEB 4.1.1-2",使用 Groonga 16.2.0 重建，含 pgroonga_database；使用 Groonga 16.2.0 重建，Debian 12 保留 4.1.1-1；RPM 4.1.1-3，DEB 4.1.1-2
+2026-12-14,mimus-19,19.0.1-7,19.0.2-10,Fixed Babelfish index creation and selective pg_dump exports,修复 Babelfish 建索引和 pg_dump 选择性导出
+2026-12-14,mimus-19-anon,3.4.0-7,3.4.0-10,SDK rebuild,SDK 重建
+2026-12-14,mimus-19-babelfish,7.0.0-7,7.0.0-10,Fixed guest membership cleanup during login mapping,修复登录映射时的 guest 成员清理
+2026-12-14,mimus-19-contrib,19.0.1-7,19.0.2-10,PostgreSQL contrib modules,PostgreSQL contrib 模块
+2026-12-14,mimus-19-credcheck,6.0-7,6.0-10,SDK rebuild,SDK 重建
+2026-12-14,mimus-19-cron,1.6.8-7,1.6.8-10,SDK rebuild,SDK 重建
+2026-12-14,mimus-19-dev,19.0.1-7,19.0.2-10,Headers and PGXS,头文件与 PGXS
+2026-12-14,mimus-19-devel,19.0.1-7,19.0.2-10,Headers and PGXS,头文件与 PGXS
+2026-12-14,mimus-19-documentdb,1.2-7,1.2-10,SDK rebuild,SDK 重建
+2026-12-14,mimus-19-lolor,1.2.3-7,1.2.3-10,SDK rebuild,SDK 重建
+2026-12-14,mimus-19-mysql,1.0-7,1.0-10,SDK rebuild,SDK 重建
+2026-12-14,mimus-19-pg-stat-monitor,2.4.1-7,2.4.1-10,SDK rebuild,SDK 重建
+2026-12-14,mimus-19-pgaudit,19.0-7,19.0-10,SDK rebuild,SDK 重建
+2026-12-14,mimus-19-pgtde,2.3.0-7,2.3.0-10,SDK rebuild,SDK 重建
+2026-12-14,mimus-19-postgis,3.7.0-7,3.7.0-10,SDK rebuild,SDK 重建
+2026-12-14,mimus-19-set-user,4.3.0-7,4.3.0-10,SDK rebuild,SDK 重建
+2026-12-14,mimus-19-snowflake,2.6.1-7,2.6.1-10,SDK rebuild,SDK 重建
+2026-12-14,mimus-19-spock,5.0.15-7,5.0.15-10,SDK rebuild,SDK 重建
+2026-12-14,mimus-19-vchord,1.5.0-7,1.5.0-10,SDK rebuild,SDK 重建
+2026-12-14,mimus-19-vector,1.0.0-7,1.0.0-10,SDK rebuild,SDK 重建
+2026-12-14,mimus-19-wal2json,2.7-7,2.7-10,SDK rebuild,SDK 重建
+2026-12-14,pg_duckdb,1.2.2,1.2.3,"PG15–19, DuckDB 2.0.1, new duckdb server. duckdb.json → duckdb.any_json",PG15–19，DuckDB 2.0.1，新增 duckdb 外部服务器，duckdb.json → duckdb.any_json
+2026-12-14,pg_fts,1.18.6,1.18.7,"PG17–19, no reindex from 1.18.6",PG17–19，从 1.18.6 升级无需重建索引
+2026-12-14,pg_mooncake,0.3.4,0.3.5,"PG15–19, pg_duckdb ≥ 1.2.3 and scanner 0.0.6. Mirrors support COPY TO",PG15–19，依赖 pg_duckdb ≥ 1.2.3 和扫描器 0.0.6，镜像支持 COPY TO
+2026-12-14,pgpool,4.7.3,4.7.4,"PGDG PG15–19, fixed PG19 pgpool_regclass build. SQL unchanged",PGDG PG15–19，修复 PG19 上的 pgpool_regclass 构建，SQL 版本不变
+2026-12-14,pgq,3.5.2,3.5.3,"PGDG PG15–19, set search_path. Upgrade pgq and pgq_node separately per database",PGDG PG15–19，固定函数 search_path，逐库单独升级 pgq 和 pgq_node
+2026-12-14,pljs,1.0.6,1.0.7,"PG15–19, no upgrade script from 1.0.6; PGDG PG15–19, no upgrade script from 1.0.6",PG15–19，缺少从 1.0.6 升级的脚本；PGDG PG15–19，缺少从 1.0.6 升级的脚本
 2026-12-13,arrow,25.0.1,26.0.1,"Arrow and Arrow Compute, ABI 2600",Arrow 与 Arrow Compute，ABI 2600
 2026-12-13,babelfish-17,5.7.0-2,5.7.0-3,"PG17.11, requires matching -core",PG17.11，依赖同版 -core
 2026-12-13,babelfish-18,6.2.0-3,6.2.0-4,"PG18.6, requires matching -core",PG18.6，依赖同版 -core
 2026-12-13,babelfish-19,7.0.0~alpha1-1,7.0.0~alpha1-2,"PG19.0, requires matching -core",PG19.0，依赖同版 -core
+2026-12-13,decoderbufs,3.7.1,3.8.0.Beta1,"PGDG PG15–18 (3.8.0~Beta1). PGSTY PG19 stayed at 3.7.1; PGDG PG15–19 (3.8.0~beta1), control 0.1.0. 3.7.1 was the PGSTY PG19 build",PGDG PG15–18 为 3.8.0~Beta1，PGSTY PG19 仍为 3.7.1；PGDG PG15–19 为 3.8.0~beta1，control 仍为 0.1.0。3.7.1 指 PGSTY 的 PG19 包
 2026-12-13,edtf_postgres,2.0.1,2.0.4,No SQL upgrade script from 2.0.1,缺少从 2.0.1 升级的 SQL 脚本
 2026-12-13,fsm_core,1.4.0,1.4.1,"PG15–19, includes upgrade SQL",PG15–19，附升级脚本
 2026-12-13,groonga,16.1.8-1,16.1.8-2,"Linked Arrow 26, rebuilt MeCab tokenizer",链接 Arrow 26，重建 MeCab 分词器
@@ -98,9 +108,8 @@ ds,pkg,old_ver,new_ver,note_en,note_zh
 2026-12-13,pgtde-18-contrib,18.7-3,18.7-5,Fixed PostGIS CVE-2026-144604 and CVE-2026-144605 (EL8 18.6-2 → 18.6-3); Fixed PostGIS CVE-2026-144604 and CVE-2026-144605,修复 PostGIS CVE-2026-144604、CVE-2026-144605（EL8 18.6-2 → 18.6-3）；修复 PostGIS CVE-2026-144604、CVE-2026-144605
 2026-12-13,pgtde-19,19.0-3,19.0-5,"pg_tde 2.3.0, separate -core and -core-contrib",pg_tde 2.3.0，拆分 -core 和 -core-contrib
 2026-12-13,pgtde-19-contrib,19.0-3,19.0-5,Fixed PostGIS CVE-2026-144604 and CVE-2026-144605,修复 PostGIS CVE-2026-144604、CVE-2026-144605
+2026-12-13,pgvector,0.8.7,1.0.0,"PGDG PG15–19. Update vector. HNSW iterative scans on, IVFFlat probes = sqrt(lists)",PGDG PG15–19，须更新 vector。HNSW 默认迭代扫描，IVFFlat 默认探测 sqrt(lists) 个列表
 2026-12-13,timescaledb,2.28.3,2.28.5,"PG15 TSL only, fixed job scheduling on PG15.20",仅 PG15 TSL，修复 PG15.20 任务调度
-2026-12-11,decoderbufs,3.7.1,3.8.0.Beta1,PGDG RPMs for PG15–18 move to 3.8.0~Beta1. The previous 3.7.1 refers to the unchanged PGSTY RPM for PG19; PGDG DEBs for PG15–19 move to 3.8.0~beta1. The control version remains 0.1.0,PGDG 的 PG15–18 RPM 更新至 3.8.0~Beta1。旧版本 3.7.1 指 PG19 的 PGSTY RPM，该包未变；PGDG 的 PG15–19 DEB 更新至 3.8.0~beta1，控制文件版本仍为 0.1.0
-2026-12-10,pgvector,0.8.7,1.0.0,"PGDG, PG15–19. Update the vector extension. HNSW iterative scans are on by default. IVFFlat defaults to sqrt(lists) probes",PGDG 提供 PG15–19 包。须更新 vector 扩展。HNSW 默认启用迭代扫描，IVFFlat 默认探测 sqrt(lists) 个列表
 2026-12-09,babelfish-17,5.7.0-1,5.7.0-2,"PG17.11, EL9/10; PG17.11",PG17.11，EL9/10；PG17.11
 2026-12-09,babelfish-18,6.2.0-2,6.2.0-3,"PG18.6, EL9/10; PG18.6",PG18.6，EL9/10；PG18.6
 2026-12-09,babelfish-19,,7.0.0~alpha1-1,"PG19.0, PGSTY alpha port, EL9/10; PG19.0, PGSTY alpha port",PG19.0，PGSTY 移植预览版，EL9/10；PG19.0，PGSTY 移植预览版
