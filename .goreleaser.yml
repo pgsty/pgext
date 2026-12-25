@@ -39,11 +39,11 @@ nfpms:
     # dash, and these names must agree with it.
     file_name_template: >-
       {{ .PackageName }}
-      {{- if eq .Format "deb" }}_{{ .Version }}-1PGSTY_
+      {{- if eq .Format "deb" }}_{{ .Version }}-{{ .Release }}_
         {{- if eq .Arch "amd64" }}amd64
         {{- else if eq .Arch "arm64" }}arm64
         {{- else }}{{ .Arch }}{{ end }}
-      {{- else if eq .Format "rpm" }}-{{ .Version }}-1PGSTY.
+      {{- else if eq .Format "rpm" }}-{{ .Version }}-{{ .Release }}.
         {{- if eq .Arch "amd64" }}x86_64
         {{- else if eq .Arch "arm64" }}aarch64
         {{- else }}{{ .Arch }}{{ end }}
@@ -63,7 +63,8 @@ nfpms:
         dst: /usr/share/doc/pgext/LICENSE
         file_info:
           mode: 0644
-    release: "1PGSTY"
+    # 1.11.3-1PGSTY was built from 31dc0ed9. Reset to 1PGSTY on the next version.
+    release: "2PGSTY"
     rpm:
       summary: "PostgreSQL Extension Catalog Util"
       group: "Applications/Databases"

@@ -15,7 +15,11 @@ pgext serve --site-url https://staging.example  # canonical/hreflang/sitemap 使
 新建独立目录库时，用 `pgext init` 初始化目录和包矩阵。在与二进制版本相同的源码目录内，依次运行
 `pgext doc load --dry-run` 和 `pgext doc load`，将中英文用法写入同一个数据库。
 启动后可用 `GET /api/v1/ext/pg_ngt/doc?lang=zh` 验证中文正文。
-从 v1.11.2 升级时，表结构与已有扩展的 ID 均不变。新增的 `kyber` 在两张目录表中的 ID 均为 `2845`。
+从 v1.11.2 升级时，已有扩展的 ID 保持不变。新增的 `kyber` 在两张目录表中的 ID 均为 `2845`。
+启动新版服务前，先备份目录库，再以模式属主执行 `pgext schema`。它会修正 17 组已知的包名和主扩展冲突，
+同步相关文档的包名，并约束每个包只能有一个主扩展。遇到其他冲突时，升级事务会回滚，请先核对本地改动。
+使用 `/api/v1/bootstrap` 的客户端应适配 `b37`，按 `pkg` 分组并读取 `lead_ext`，
+不再读取顶层的 `package_leads` 和 `other_projects`。例如，`vector` 属于 `pgvector` 包，同名扩展 `pgvector` 属于 `rxpgvector` 包。
 从 v1.11.0 或 v1.11.1 直接升级时，`pg_pinecone` 的 Universe ID 从 `102285` 变为 `1995`。
 请按[独立目录更新步骤](../releases/v1.11.3.md#refresh-a-standalone-catalog)更新两张目录表、双语文档和包矩阵。
 从 v1.9.2 或 v1.10.0 更新完整目录时，请先备份数据库，按[迁移步骤](../releases/v1.11.0.md#upgrade-the-standalone-catalog)迁移三个扩展的 ID，再加载新目录。
@@ -39,18 +43,18 @@ pgext serve --site-url https://staging.example  # canonical/hreflang/sitemap 使
 
 ## 首页数字口径
 
-以下是 **2026-12-19** 的目录和包矩阵快照。各实例的实时计数可通过 `GET /api/v1/meta` 查看。
+以下是 **2026-12-25** 的目录和包矩阵快照。各实例的实时计数可通过 `GET /api/v1/meta` 查看。
 
 | 指标 | 当前值 | 计算口径 |
 | --- | ---: | --- |
-| 收录在册扩展 | 2,957 | `pgext.universe` 条目数 |
+| 收录在册扩展 | 2,975 | `pgext.universe` 条目数 |
 | 已打包扩展 | 638 | Universe 中 `packaged = true` 的条目，包含 contrib 与保留条目 |
 | 矩阵软件包 | 467 | `pgext.pkg` 中处于活跃 PG/OS 目标的 `DISTINCT pkg` |
 | Linux 目标 | 16 | `pgext.active_os` 包含 14 个维护中的构建目标和 EL8 的两个历史架构目标 |
 | PG 大版本 | 5 | `pgext.active_pg` 条目；PG 15–19 |
 | 矩阵槽位 | 37,360 | `pgext.pkg` 中处于活跃 PG/OS 目标的记录数，包含 `AVAIL`、`MISS`、`N/A` |
 
-其中 34,035 个槽位为 `AVAIL`，0 个为 `MISS`，3,325 个为 `N/A`。
+其中 34,037 个槽位为 `AVAIL`，0 个为 `MISS`，3,323 个为 `N/A`。
 软件包族与扩展不是一一对应，contrib 随 PostgreSQL 交付，也不等于矩阵中的独立扩展包。
 首页和筛选器按 `pgext.universe.packaged` 计数，扩展名与 `pgext.extension` 的已打包目录一致。
 638 个扩展包含 73 个 contrib 模块，其余扩展归属 467 个独立包族。随 `polardb-17` 交付的 15 个组件在

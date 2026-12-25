@@ -23,13 +23,13 @@ and integrations that still use it.
 
 ## The catalog today
 
-Catalog snapshot for **2026-12-19**. [PGEXT 1.11.3 release notes and upgrade instructions](releases/v1.11.3.md).
+Catalog snapshot for **2026-12-25**. [PGEXT 1.11.3 release notes and upgrade instructions](releases/v1.11.3.md).
 
 | Layer | Current scope |
 | --- | --- |
-| Extension directory | **2,957** entries, including packaged, source, and provider-specific extensions |
+| Extension directory | **2,975** entries, including packaged, source, and provider-specific extensions |
 | Packaged directory entries | **638** marked `packaged`, including PostgreSQL contrib and retained entries |
-| Package matrix | **467** distinct package families across **37,360** recorded target slots (34,035 available, 0 missing, 3,325 not applicable) |
+| Package matrix | **467** distinct package families across **37,360** recorded target slots (34,037 available, 0 missing, 3,323 not applicable) |
 | Categories | **16**, covering spatial data, vectors, search, analytics, operations, security, and more |
 | PostgreSQL targets | **15, 16, 17, 18, 19** |
 | Linux targets | **16** OS/architecture combinations: EL 8/9/10, Debian 12/13, Ubuntu 22.04/24.04/26.04; `x86_64` and `aarch64` |
@@ -224,8 +224,13 @@ pgext serve --db 'postgresql://postgres@%2Ftmp:5432/pgext' --listen :8080
 
 ## Upgrade from v1.11.x
 
-The schema and all existing IDs are unchanged from v1.11.2. The new
-`kyber` entry has ID `2845`. If you are upgrading from v1.11.0 or v1.11.1,
+Back up the catalog and run `pgext schema` before starting the new server.
+It resolves 17 known package naming conflicts and enforces a single lead
+extension per package. API clients using bootstrap format `b37` should group
+entries by `pkg` and use `lead_ext` to identify the lead.
+
+Existing IDs are unchanged from v1.11.2. The new `kyber` entry has ID
+`2845`. If you are upgrading from v1.11.0 or v1.11.1,
 update references to `pg_pinecone` from `102285` to `1995`. Follow the
 [v1.11.3 refresh steps](releases/v1.11.3.md#refresh-a-standalone-catalog)
 to update the catalogs, guides and package matrix.
@@ -236,7 +241,7 @@ For a full catalog refresh on v1.9.2 or v1.10.0, apply the
 [three-ID migration](releases/v1.11.0.md#upgrade-the-standalone-catalog)
 before loading Universe. Use the v1.11.3 binary and matching source checkout.
 
-To keep your existing catalog and only upgrade package ordering, back up
+To keep your existing catalog and upgrade package grouping and ordering, back up
 the database and verify `PGURL`. Run the **v1.11.3** binary as the schema
 owner before starting the new web service.
 
@@ -247,8 +252,9 @@ psql "$PGURL" -X -c 'SELECT current_database(), current_user' &&
   pgext parse -d "$PGURL"
 ```
 
-`pgext schema` installs the native RPM and Debian version functions and
-refreshes the two repository views in place. Omit `--force` to preserve data.
+`pgext schema` updates the legacy package groups, installs the native RPM and
+Debian version functions and refreshes the two repository views in place.
+Omit `--force` to preserve data.
 `pgext parse` rebuilds the binary and availability tables with RPM epochs
 from the repository cache. If the cache is missing or incomplete, use
 `pgext reload` to fetch it first. A standalone `recap` cannot recover lost
@@ -303,7 +309,7 @@ pipeline. See the [1.8 upgrade notes](https://github.com/pgsty/pgext/blob/v1.8.0
 migration, the API field changes, and optional cleanup of the legacy SQL view.
 
 `pgext info` queries the 638 packaged entries. The web catalog and
-`GET /api/v1/ext/{name}` cover all 2,957 entries, including `pg_ngt`.
+`GET /api/v1/ext/{name}` cover all 2,975 entries, including `pg_ngt`.
 
 ## Development
 
