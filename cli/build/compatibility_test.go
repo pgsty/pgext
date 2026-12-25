@@ -77,7 +77,7 @@ all:
 		t.Fatal(err)
 	}
 	j := p.Jobs[0]
-	wantSources := []string{"old.tar.gz", "new.tar.gz", "intel.tar.gz", "mongo-c-driver-1.28.0.tar.gz", "pcre2-10.40.tar.gz", "uncrustify-uncrustify-0.68.1.tar.gz", "citus-tools-e36e4ea4258989bf527744334f6c633bb67e0686.tar.gz"}
+	wantSources := []string{"old.tar.gz", "new.tar.gz", "intel.tar.gz", "mongo-c-driver-1.28.0.tar.gz", "pcre2-10.49.tar.gz", "uncrustify-uncrustify-0.68.1.tar.gz", "citus-tools-e36e4ea4258989bf527744334f6c633bb67e0686.tar.gz"}
 	if !slices.Equal(j.Sources, wantSources) {
 		t.Fatalf("incomplete DocumentDB source plan: %v", j.Sources)
 	}
@@ -350,5 +350,24 @@ func TestBundledKernelPlans(t *testing.T) {
 	catalog, err = LoadCatalog(custom)
 	if err != nil || catalog.Resolve("pase").Package != "local-pase" || catalog.Resolve("polar_worker") == nil || catalog.Resolve("spat") != nil {
 		t.Fatalf("custom catalog precedence and kernel fallback: %v", err)
+	}
+}
+
+func TestPGStromSourcesByMajor(t *testing.T) {
+	e := testEngine(t)
+	e.Platform.Family = "rpm"
+	for _, tc := range []struct {
+		pg   []int
+		want []string
+	}{
+		{[]int{15, 16}, []string{"pg_strom-6.1.0.tar.gz"}},
+		{[]int{17, 18, 19}, []string{"pg_strom-6.2.0.tar.gz"}},
+		{[]int{19, 16}, []string{"pg_strom-6.2.0.tar.gz", "pg_strom-6.1.0.tar.gz"}},
+	} {
+		ext := &Extension{Package: "pg_strom", RPM: "pg_strom_$v"}
+		j := &Job{Package: ext.nativeRecipe("rpm"), PG: tc.pg, Extension: ext}
+		if got := e.sourceNames(j, nil); !slices.Equal(got, tc.want) {
+			t.Errorf("PG%v sources = %v, want %v", tc.pg, got, tc.want)
+		}
 	}
 }

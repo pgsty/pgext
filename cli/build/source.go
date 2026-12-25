@@ -35,7 +35,8 @@ var (
 
 func (e *Engine) sourceNames(j *Job, recipe []byte) []string {
 	var sources []string
-	if j.Package == "pgedge" || j.Package == "ivorysql" || j.Package == "babelfish" || j.Package == "orioledb" {
+	switch j.Package {
+	case "pgedge", "ivorysql", "babelfish", "orioledb", "pg_strom_6":
 		for _, pg := range j.PG {
 			sources = append(sources, SpecialSourceMapping[fmt.Sprintf("%s-%d", j.Package, pg)]...)
 		}

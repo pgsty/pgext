@@ -67,7 +67,7 @@ ALIASES = {
 }
 
 ALIAS_NOTES = {
-    "pg_strom_$v": "pg_strom_6 builds PG15–18 for EL9/EL10 x86_64",
+    "pg_strom_$v": "pg_strom_6 builds PG15–19 for EL9/EL10 x86_64",
     "pgedge-$v": "pgedge bundles spock, lolor, and snowflake",
     "omnigres_$v": "one omnigres distribution provides multiple omni extensions",
     "postgresql-$v-omnigres": "one omnigres distribution provides multiple omni extensions",
@@ -142,7 +142,7 @@ SUPPORT = {
             "pgsodium-libsodium",
             "pgsodium-libsodium",
             [],
-            ["libsodium-1.0.22.tar.gz"],
+            ["libsodium-1.0.23.tar.gz"],
             None,
             "pgsodium",
         ),
@@ -598,7 +598,7 @@ def pgdg_build_reasons(
     if not expected:
         return ()
     if fmt == "rpm" and all(row["pkg"] == "pg_strom" for row in expected):
-        if platform not in {"el9.x86_64", "el10.x86_64"} or not 15 <= pg <= 18:
+        if platform not in {"el9.x86_64", "el10.x86_64"} or not 15 <= pg <= 19:
             return ()
     # The curated overall repo label does not replace format-specific ownership.
     if any(row.get(f"{fmt}_repo") != "PGDG" for row in expected):
@@ -799,6 +799,9 @@ def source_list(
         if not version or not re.search(r"(?m)^Source0:\s*%\{sname\}-%\{version\}\.tar\.gz\s*$", spec):
             raise ValueError("cannot resolve pgrdf Source0 from its spec")
         return [f"pgrdf-{version[1]}.tar.gz"], conflicts
+    if recipe == "pg_strom_6":
+        versions = json.loads(rows[0].get("extra") or "{}")["package_versions"]
+        return list(dict.fromkeys(f"pg_strom-{versions[str(pg)]}.0.tar.gz" for pg in pg_versions)), conflicts
     if recipe == "citus":
         versions = json.loads(rows[0].get("extra") or "{}").get("package_versions", {})
         if versions:
@@ -842,8 +845,6 @@ def source_list(
             return [s for s in declared if not s.startswith("rdkit_")], conflicts
         suite = "pgdg120" if platform.startswith("d12.") else "pgdg22.04"
         return [s for s in declared if s.endswith(".orig.tar.xz") or suite in s], conflicts
-    if recipe == "pg_statviz":
-        return ["pg_statviz-1.2.1.tar.gz"], conflicts
     if (fmt, template) in SOURCE_OVERRIDES:
         return list(SOURCE_OVERRIDES[(fmt, template)]), conflicts
     if template == "pgedge-$v":
@@ -962,6 +963,27 @@ def debug_policy(fmt: str, recipe: str, noarch: bool) -> str:
     return "required:non-empty-dbgsym"
 
 
+def pinned_package_version(fmt: str, root: pathlib.Path, recipe: str, archive: str) -> str | None:
+    """Use an unambiguous native package version corroborated by the primary source."""
+    if fmt == "rpm":
+        spec = recipe_text(root / "SPECS" / f"{recipe}.spec")
+        versions = re.findall(r"(?mi)^Version:[ \t]*(\S+)[ \t]*$", spec)
+        if len(versions) != 1:
+            return None
+        version = versions[0]
+    else:
+        changelog = recipe_text(root / recipe / "debian" / "changelog")
+        match = re.match(r"\S+ \((\d+(?:\.\d+)*)-\d+PGSTY\)", changelog)
+        if not match:
+            return None
+        version = match[1]
+    if not re.fullmatch(r"\d+(?:\.\d+)*", version):
+        return None
+    if archive in {f"{recipe}-{version}.tar.gz", f"{recipe}-{version}-0.tar.gz"}:
+        return version
+    return None
+
+
 def release_policy(
     fmt: str,
     recipe: str,
@@ -969,7 +991,12 @@ def release_policy(
     rows: list[dict[str, str]],
     pgdg_gap: bool,
     supplement_reasons: tuple[str, ...] = (),
+    *,
+    recipe_root: pathlib.Path | None = None,
+    primary_source: str = "",
 ) -> str:
+    if recipe == "pg_strom_6":
+        return "PGDG-gap only; PG15–16 version=6.1; PG17–19 version=6.2; current release must end PGSTY"
     if recipe == "pg_net":
         if fmt == "deb" and platform.startswith("u22."):
             return "legacy 0.9.2-2PGSTY for Jammy"
@@ -984,9 +1011,13 @@ def release_policy(
         if platform.startswith(("d12.", "u22.")):
             return "legacy 202303.3 cartridge gap for PG17-18"
         return "202603.6-1PGSTY on Resolute PG15-17"
-    if recipe == "pg_statviz":
-        return "PGDG-gap only; package version=1.2.1; extension version=1.2; current release must end PGSTY"
     versions = sorted({row.get(f"{fmt}_ver", "") for row in rows if row.get(f"{fmt}_ver", "")})
+    # The catalog tracks published binaries, which can lag a staged PGSTY recipe.
+    if (recipe_root and primary_source and not pgdg_gap and len(versions) == 1
+            and all(row.get("source", "").split()[:1] == [primary_source] for row in rows)):
+        pinned = pinned_package_version(fmt, recipe_root, recipe, primary_source)
+        if pinned:
+            versions = [pinned]
     prefix = "PGDG-gap only; " if pgdg_gap else ""
     if any(reason.startswith("security:") for reason in supplement_reasons):
         prefix = (
@@ -1192,7 +1223,10 @@ def _schedule_extension_jobs(
                             "source_provenance": {},
                             "repo_sha": repo_sha[fmt],
                             "dependency_group": dependency_group(recipe),
-                            "release_policy": release_policy(fmt, recipe, platform, rows, pgdg_gap, supplement_reasons),
+                            "release_policy": release_policy(
+                                fmt, recipe, platform, rows, pgdg_gap, supplement_reasons,
+                                recipe_root=recipe_root, primary_source=sources[0] if sources else "",
+                            ),
                             "debug_policy": debug_policy(fmt, recipe, noarch),
                             "artifact_guard": (
                                 "bin/verify-extension-job.sh run"
@@ -1506,7 +1540,7 @@ def main() -> int:
             "standard_shard": "sha256(recipe UTF-8) mod 2; B30=0, B31=1",
             "rdkit": "RPM EL9/10 202609.3; DEB D12/U22 legacy PG17-18, D13/U24 PGDG, U26 202609.3 PG15-17",
             "pg_net": "RPM EL8/EL9 & DEB Jammy 0.9.2; EL10 & D12/D13/U24/U26 0.20.5",
-            "pg_strom": "6.1 supplements PGDG gaps on EL9/EL10 x86_64 for PG15–18; legacy 3.5 is PG14-only",
+            "pg_strom": "EL9/EL10 x86_64 PGDG gaps only: 6.1 on PG15–16, 6.2 on PG17–19",
             "rpm_main_bitcode_recipes": sorted(RPM_MAIN_BITCODE_RECIPES),
             "rpm_main_bitcode_policy": "jobs default to LLVM enabled; rpmspec exact packages plus debug; bitcode in main; extension llvmjit RPM and runtime LLVM dependencies forbidden",
         },

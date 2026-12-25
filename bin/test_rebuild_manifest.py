@@ -176,9 +176,49 @@ class PGDGSupplementPolicyTest(unittest.TestCase):
         }
         self.assertEqual(
             gaps,
-            {(os, pg) for os in ("el9.x86_64", "el10.x86_64") for pg in range(15, 19)}
+            {(os, pg) for os in ("el9.x86_64", "el10.x86_64") for pg in range(15, 20)}
             - {("el10.x86_64", 17)},
         )
+
+    def test_pg_strom_and_statviz_catalog_sources(self):
+        root = pathlib.Path(".")
+        row = catalog_row(
+            "pg_strom", source="pg_strom-6.2.0.tar.gz pg_strom-6.1.0.tar.gz",
+            extra='{"package_versions":{"15":"6.1","16":"6.1","17":"6.2","18":"6.2","19":"6.2"}}',
+        )
+        for majors, version in [([15, 16], "6.1"), ([17, 18, 19], "6.2")]:
+            sources, _ = manifest.source_list(
+                "rpm", "pg_strom_$v", "pg_strom_6", [row], majors, "el9.x86_64", root, root,
+            )
+            self.assertEqual(sources, [f"pg_strom-{version}.0.tar.gz"])
+        row = catalog_row("pg_statviz", source="pg_statviz-1.3.tar.gz", id="6090", deb_ver="1.3")
+        sources, _ = manifest.source_list(
+            "deb", "postgresql-$v-statviz", "pg_statviz", [row], [19], "u22.aarch64", root, root,
+        )
+        self.assertEqual(sources, ["pg_statviz-1.3.tar.gz"])
+        self.assertIn("version=1.3", manifest.release_policy("deb", "pg_statviz", "u22.aarch64", [row], True))
+
+    def test_staged_recipe_does_not_reuse_published_binary_version(self):
+        row = catalog_row("documentdb", rpm_ver="1.2", deb_ver="1.2", version="1.3",
+                          source="documentdb-1.3-0.tar.gz pcre2-10.49.tar.gz")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            (root / "SPECS").mkdir()
+            (root / "SPECS/documentdb.spec").write_text("Version: 1.3\n")
+            (root / "documentdb/debian").mkdir(parents=True)
+            (root / "documentdb/debian/changelog").write_text("documentdb (1.3-1PGSTY) unstable; urgency=medium\n")
+            for fmt, platform in [("rpm", "el9.x86_64"), ("deb", "u24.aarch64")]:
+                def policy(archive, gap=False):
+                    return manifest.release_policy(
+                        fmt, "documentdb", platform, [row], gap, recipe_root=root, primary_source=archive,
+                    )
+
+                self.assertIn("version=1.3;", policy("documentdb-1.3-0.tar.gz"))
+                self.assertIn("version=1.2;", policy("other-1.3.tar.gz"))
+                self.assertIn("version=1.2;", policy("documentdb-1.3-0.tar.gz", gap=True))
+                with mock.patch.dict(row, source="documentdb-1.2-0.tar.gz"):
+                    self.assertIn("version=1.2;", policy("documentdb-1.3-0.tar.gz"))
+            self.assertEqual((row["rpm_ver"], row["deb_ver"]), ("1.2", "1.2"))
 
     def test_h3_pigsty_build_uses_catalog_extension_and_pinned_core_sources(self):
         row = catalog_row(

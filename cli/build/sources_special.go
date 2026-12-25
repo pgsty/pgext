@@ -29,6 +29,12 @@ var SpecialSourceMapping = map[string][]string{
 	"cloudberry":        cloudberrySourceBundle,
 	"cloudberry-backup": {"apache-cloudberry-backup-2.2.0-incubating-src.tar.gz"},
 	"cloudberry-pxf":    cloudberryPXFSourceBundle,
+	"pg_strom_6":        {"pg_strom-6.2.0.tar.gz", "pg_strom-6.1.0.tar.gz"},
+	"pg_strom_6-15":     {"pg_strom-6.1.0.tar.gz"},
+	"pg_strom_6-16":     {"pg_strom-6.1.0.tar.gz"},
+	"pg_strom_6-17":     {"pg_strom-6.2.0.tar.gz"},
+	"pg_strom_6-18":     {"pg_strom-6.2.0.tar.gz"},
+	"pg_strom_6-19":     {"pg_strom-6.2.0.tar.gz"},
 	"ivorysql":          {"ivorysql-6.0.tar.gz", "ivorysql-5.7-aa3bf9e36825.tar.gz", "ivorysql-4.6.tar.gz", "ivorysql-3.4.tar.gz", "ivorysql-2.3.tar.gz"},
 	"ivorysql-15":       {"ivorysql-2.3.tar.gz"},
 	"ivorysql-16":       {"ivorysql-3.4.tar.gz"},
@@ -97,7 +103,7 @@ func orioledbSources(pgPatchSources ...string) []string {
 // DocumentDB's prepare.sh consumes these in addition to its Makefile inputs.
 var documentDBSources = []struct{ env, name string }{
 	{"LIBBSON_SOURCE", "mongo-c-driver-1.28.0.tar.gz"},
-	{"PCRE2_SOURCE", "pcre2-10.40.tar.gz"},
+	{"PCRE2_SOURCE", "pcre2-10.49.tar.gz"},
 	{"UNCRUSTIFY_SOURCE", "uncrustify-uncrustify-0.68.1.tar.gz"},
 	{"CITUS_TOOLS_SOURCE", "citus-tools-e36e4ea4258989bf527744334f6c633bb67e0686.tar.gz"},
 }
