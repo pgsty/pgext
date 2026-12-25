@@ -141,6 +141,58 @@ WHERE id = (SELECT min(id) FROM pgext.universe)`, sentinel); err != nil {
 	}
 }
 
+func TestUpgradeLegacyPackageIdentitiesIntegration(t *testing.T) {
+	setupDisposableIntegrationDB(t)
+	ctx := context.Background()
+	// Restore the earlier FK and two published collisions, plus a local one.
+	if _, err := DB.Exec(ctx, `
+		DROP TRIGGER universe_package_identity_ct ON pgext.universe;
+		DROP INDEX pgext.universe_pkg_lead_uidx;
+		ALTER TABLE pgext.universe DROP CONSTRAINT universe_pkg_lead_fk,
+			ADD CONSTRAINT universe_lead_ext_fkey FOREIGN KEY (lead_ext)
+			REFERENCES pgext.universe(name) DEFERRABLE INITIALLY DEFERRED;
+		UPDATE pgext.universe SET pkg = 'pgvector', comment = 'local' WHERE name = 'pgvector';
+		UPDATE pgext.universe SET lead_ext = name WHERE name IN ('polar_audit', 'postgis_topology');
+		INSERT INTO pgext.doc (id, ext, pkg, en_doc, zh_doc)
+			SELECT id, name, pkg, 'EN', 'ZH' FROM pgext.universe WHERE name = 'pgvector'`); err != nil {
+		t.Fatal(err)
+	}
+	assertIdentity := func(pkg, polarLead string) {
+		t.Helper()
+		var ok bool
+		if err := DB.QueryRow(ctx, `
+			SELECT u.id = 101699 AND u.pkg = $1 AND u.comment = 'local'
+				AND d.pkg = u.pkg AND d.en_doc = 'EN' AND d.zh_doc = 'ZH'
+				AND (SELECT lead_ext FROM pgext.universe WHERE name = 'polar_audit') = $2
+			FROM pgext.universe u JOIN pgext.doc d USING (id)
+			WHERE u.name = 'pgvector' AND d.ext = u.name`, pkg, polarLead).Scan(&ok); err != nil || !ok {
+			t.Fatalf("expected package %q and lead %q: %v, %v", pkg, polarLead, ok, err)
+		}
+	}
+	if err := InitSchema(false); err == nil || !strings.Contains(err.Error(), "universe_pkg_lead_uidx") {
+		t.Fatalf("expected unknown package conflict to block upgrade, got %v", err)
+	}
+	assertIdentity("pgvector", "polar_audit")
+	if _, err := DB.Exec(ctx, `
+		UPDATE pgext.universe SET lead_ext = 'postgis' WHERE name = 'postgis_topology';
+		UPDATE pgext.doc SET pkg = 'custom' WHERE ext = 'pgvector'`); err != nil {
+		t.Fatal(err)
+	}
+	if err := InitSchema(false); err == nil || !strings.Contains(err.Error(), "Unexpected document identity") {
+		t.Fatalf("expected document conflict to block upgrade, got %v", err)
+	}
+	if _, err := DB.Exec(ctx, "UPDATE pgext.doc SET pkg = 'pgvector' WHERE ext = 'pgvector' AND pkg = 'custom'"); err != nil {
+		t.Fatal(err)
+	}
+	assertIdentity("pgvector", "polar_audit")
+	for range 2 {
+		if err := InitSchema(false); err != nil {
+			t.Fatal(err)
+		}
+		assertIdentity("rxpgvector", "polar_vfs")
+	}
+}
+
 func TestPackageIdentityConstraintsIntegration(t *testing.T) {
 	setupDisposableIntegrationDB(t)
 	ctx := context.Background()

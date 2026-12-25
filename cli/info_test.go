@@ -73,7 +73,7 @@ func TestLoadExtensionInfoPreservesNullableValuesIntegration(t *testing.T) {
 	}
 	if _, err := ExecSQLContext(ctx, `
 		UPDATE pgext.extension
-		SET contrib = NULL, lead = NULL, has_bin = NULL, has_lib = NULL,
+		SET contrib = NULL, has_bin = NULL, has_lib = NULL,
 		    need_ddl = NULL, need_load = NULL, tags = NULL, pg_ver = '{}'::text[]
 		WHERE name = $1
 	`, name); err != nil {
@@ -84,8 +84,11 @@ func TestLoadExtensionInfoPreservesNullableValuesIntegration(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load nullable extension: %v", err)
 	}
+	if info.Lead == nil || *info.Lead != (info.Name == info.LeadExt) {
+		t.Fatalf("invalid package lead for %q (lead_ext=%q)", info.Name, info.LeadExt)
+	}
 	for field, value := range map[string]*bool{
-		"contrib": info.Contrib, "lead": info.Lead, "has_bin": info.HasBin,
+		"contrib": info.Contrib, "has_bin": info.HasBin,
 		"has_lib": info.HasLib, "need_ddl": info.NeedDDL, "need_load": info.NeedLoad,
 	} {
 		if value != nil {

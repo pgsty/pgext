@@ -24,6 +24,11 @@ var embeddedFS embed.FS
 //go:embed universe-sequence.sql
 var UniverseSequenceSQL string
 
+// UpgradePackageIdentitySQL migrates the conflicting package groups shipped before v1.11.3.
+//
+//go:embed upgrade-package-identity.sql
+var UpgradePackageIdentitySQL string
+
 // GetSchema returns the embedded schema.sql content
 func GetSchema() (string, error) {
 	data, err := embeddedFS.ReadFile("schema.sql")

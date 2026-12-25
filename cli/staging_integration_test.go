@@ -280,7 +280,7 @@ func TestRecapRejectsDestructiveEmptyMatrixIntegration(t *testing.T) {
 	}{
 		{name: "empty binary package source", mutate: "TRUNCATE pgext.bin"},
 		{name: "no active operating systems", mutate: "UPDATE pgext.os SET active = false"},
-		{name: "no lead extensions", mutate: "UPDATE pgext.extension SET lead = false"},
+		{name: "no independent package leads", mutate: "UPDATE pgext.extension SET contrib = true WHERE lead"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			setupDisposableIntegrationDB(t)

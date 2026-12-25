@@ -151,10 +151,12 @@ func ensureCatalogSchema(ctx context.Context, ddl string, csv db.CSVFile) (bool,
 	return !exists, rows, nil
 }
 
-// ensurePackageIdentityConstraints upgrades databases created before pkg was
-// made a strict package identity. It deliberately fails on ambiguous data so
-// an upgrade cannot silently choose a package lead.
+// Repair only the published legacy identities. The constraints below still
+// reject unknown ambiguities and roll back the entire schema upgrade.
 func ensurePackageIdentityConstraints(ctx context.Context, tx pgx.Tx) error {
+	if _, err := tx.Exec(ctx, db.UpgradePackageIdentitySQL); err != nil {
+		return fmt.Errorf("migrate legacy package identities: %w", err)
+	}
 	if _, err := tx.Exec(ctx, `
 		ALTER TABLE pgext.extension
 			ALTER COLUMN lead_ext SET NOT NULL,
