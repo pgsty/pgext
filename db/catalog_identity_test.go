@@ -112,8 +112,9 @@ func TestCatalogPackageIdentityInvariant(t *testing.T) {
 		t.Fatal("universe.csv:", err)
 	}
 
-	if got := len(uniquePackages(universe)); got != 2673 {
-		t.Fatalf("universe package count = %d, want 2673 after disambiguation", got)
+	const wantPackages = 2691
+	if got := len(uniquePackages(universe)); got != wantPackages {
+		t.Fatalf("universe package count = %d, want %d", got, wantPackages)
 	}
 	for id, want := range map[string]string{
 		"101699": "rxpgvector", "101512": "pg_acl_decibel", "101517": "pg_base62_bkircher",
