@@ -63,8 +63,8 @@ nfpms:
         dst: /usr/share/doc/pgext/LICENSE
         file_info:
           mode: 0644
-    # 1.11.3-1PGSTY was built from 31dc0ed9. Reset to 1PGSTY on the next version.
-    release: "2PGSTY"
+    # v1.12.0 starts a new PGSTY package revision.
+    release: "1PGSTY"
     rpm:
       summary: "PostgreSQL Extension Catalog Util"
       group: "Applications/Databases"

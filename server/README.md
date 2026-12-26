@@ -15,6 +15,10 @@ pgext serve --site-url https://staging.example  # canonical/hreflang/sitemap 使
 新建独立目录库时，用 `pgext init` 初始化目录和包矩阵。在与二进制版本相同的源码目录内，依次运行
 `pgext doc load --dry-run` 和 `pgext doc load`，将中英文用法写入同一个数据库。
 启动后可用 `GET /api/v1/ext/pg_ngt/doc?lang=zh` 验证中文正文。
+从 v1.11.3 升级到 v1.12.0 时，表结构与已有扩展的 ID 均不变。新增的
+`image_metadata`、`pg_bitbm25` 和 `pg_uri_rs` 在 Universe 中的 ID 分别为
+`102568`、`102569` 和 `102570`。请按[独立目录更新步骤](../releases/v1.12.0.md#refresh-a-standalone-catalog)
+更新两张目录表和双语文档。
 从 v1.11.2 升级时，已有扩展的 ID 保持不变。新增的 `kyber` 在两张目录表中的 ID 均为 `2845`。
 启动新版服务前，先备份目录库，再以模式属主执行 `pgext schema`。它会修正 17 组已知的包名和主扩展冲突，
 同步相关文档的包名，并约束每个包只能有一个主扩展。遇到其他冲突时，升级事务会回滚，请先核对本地改动。
@@ -24,7 +28,7 @@ pgext serve --site-url https://staging.example  # canonical/hreflang/sitemap 使
 请按[独立目录更新步骤](../releases/v1.11.3.md#refresh-a-standalone-catalog)更新两张目录表、双语文档和包矩阵。
 从 v1.9.2 或 v1.10.0 更新完整目录时，请先备份数据库，按[迁移步骤](../releases/v1.11.0.md#upgrade-the-standalone-catalog)迁移三个扩展的 ID，再加载新目录。
 
-如需保留 v1.10.0 目录，请在启动新版服务前用 v1.11.3 CLI 依次执行 `pgext schema` 和 `pgext parse`，详见[升级步骤](../README.md#upgrade-package-ordering-from-v1100)。
+如需保留 v1.10.0 目录，请在启动新版服务前用 v1.12.0 CLI 依次执行 `pgext schema` 和 `pgext parse`，详见[升级步骤](../README.md#upgrade-package-ordering-from-v1100)。
 
 首页统计来自当前数据库快照；可用 `GET /api/v1/meta` 查看计数，
 `GET /api/v1/bootstrap` 为前端提供同一组数据。
@@ -43,11 +47,11 @@ pgext serve --site-url https://staging.example  # canonical/hreflang/sitemap 使
 
 ## 首页数字口径
 
-以下是 **2026-12-25** 的目录和包矩阵快照。各实例的实时计数可通过 `GET /api/v1/meta` 查看。
+以下是 **2026-12-26** 的目录和包矩阵快照。各实例的实时计数可通过 `GET /api/v1/meta` 查看。
 
 | 指标 | 当前值 | 计算口径 |
 | --- | ---: | --- |
-| 收录在册扩展 | 2,975 | `pgext.universe` 条目数 |
+| 收录在册扩展 | 2,978 | `pgext.universe` 条目数 |
 | 已打包扩展 | 638 | Universe 中 `packaged = true` 的条目，包含 contrib 与保留条目 |
 | 矩阵软件包 | 467 | `pgext.pkg` 中处于活跃 PG/OS 目标的 `DISTINCT pkg` |
 | Linux 目标 | 16 | `pgext.active_os` 包含 14 个维护中的构建目标和 EL8 的两个历史架构目标 |

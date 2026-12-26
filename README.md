@@ -23,18 +23,18 @@ and integrations that still use it.
 
 ## The catalog today
 
-Catalog snapshot for **2026-12-25**. [PGEXT 1.11.3 release notes and upgrade instructions](releases/v1.11.3.md).
+Catalog snapshot for **2026-12-26**. [PGEXT 1.12.0 release notes and upgrade instructions](releases/v1.12.0.md).
 
 | Layer | Current scope |
 | --- | --- |
-| Extension directory | **2,975** entries, including packaged, source, and provider-specific extensions |
+| Extension directory | **2,978** entries, including packaged, source, and provider-specific extensions |
 | Packaged directory entries | **638** marked `packaged`, including PostgreSQL contrib and retained entries |
 | Package matrix | **467** distinct package families across **37,360** recorded target slots (34,037 available, 0 missing, 3,323 not applicable) |
 | Categories | **16**, covering spatial data, vectors, search, analytics, operations, security, and more |
 | PostgreSQL targets | **15, 16, 17, 18, 19** |
 | Linux targets | **16** OS/architecture combinations: EL 8/9/10, Debian 12/13, Ubuntu 22.04/24.04/26.04; `x86_64` and `aarch64` |
 
-PGEXT 1.11.3 defaults to PostgreSQL 19 for generated configurations and
+PGEXT 1.12.0 defaults to PostgreSQL 19 for generated configurations and
 `pgext env tool`. The catalog retains EL8 records for PostgreSQL 15–18.
 The 14 maintained build targets cover EL9/10, Debian and Ubuntu on both architectures.
 Stable PGDG 19 APT and YUM (EL9/EL10) repositories are enabled by default.
@@ -79,7 +79,7 @@ package, from the [releases](https://github.com/pgsty/pgext/releases), and put
 To build from source, use Go 1.27.5.
 
 ```bash
-git clone --branch v1.11.3 --depth 1 https://github.com/pgsty/pgext.git
+git clone --branch v1.12.0 --depth 1 https://github.com/pgsty/pgext.git
 cd pgext
 make build
 ./pgext --version
@@ -188,7 +188,7 @@ a role that can create the `pgext` schema. Initialization loads the catalog
 shipped with the binary, downloads repository indexes, and builds the package
 matrix. The English and Chinese usage guides ship in the source checkout.
 Run the following commands from the root of the matching checkout (for this
-release, `v1.11.3`), or point `PGEXT_SOURCE_DIR` at that directory.
+release, `v1.12.0`), or point `PGEXT_SOURCE_DIR` at that directory.
 
 ```bash
 createdb pgext
@@ -224,25 +224,24 @@ pgext serve --db 'postgresql://postgres@%2Ftmp:5432/pgext' --listen :8080
 
 ## Upgrade from v1.11.x
 
-Back up the catalog and run `pgext schema` before starting the new server.
-It resolves 17 known package naming conflicts and enforces a single lead
-extension per package. API clients using bootstrap format `b37` should group
-entries by `pkg` and use `lead_ext` to identify the lead.
+The v1.12.0 schema is unchanged from v1.11.3 and all existing extension IDs
+remain stable. The new source-only entries are `image_metadata` (ID `102568`),
+`pg_bitbm25` (ID `102569`) and `pg_uri_rs` (ID `102570`). Follow the
+[v1.12.0 refresh steps](releases/v1.12.0.md#refresh-a-standalone-catalog)
+to update the catalogs and bilingual guides.
 
-Existing IDs are unchanged from v1.11.2. The new `kyber` entry has ID
-`2845`. If you are upgrading from v1.11.0 or v1.11.1,
-update references to `pg_pinecone` from `102285` to `1995`. Follow the
-[v1.11.3 refresh steps](releases/v1.11.3.md#refresh-a-standalone-catalog)
-to update the catalogs, guides and package matrix.
+When upgrading directly from v1.11.2 or earlier, first follow the applicable
+v1.11.3 schema and catalog migration steps. API clients using bootstrap format
+`b37` should group entries by `pkg` and use `lead_ext` to identify the lead.
 
 ## Upgrade package ordering from v1.10.0
 
 For a full catalog refresh on v1.9.2 or v1.10.0, apply the
 [three-ID migration](releases/v1.11.0.md#upgrade-the-standalone-catalog)
-before loading Universe. Use the v1.11.3 binary and matching source checkout.
+before loading Universe. Use the v1.12.0 binary and matching source checkout.
 
 To keep your existing catalog and upgrade package grouping and ordering, back up
-the database and verify `PGURL`. Run the **v1.11.3** binary as the schema
+the database and verify `PGURL`. Run the **v1.12.0** binary as the schema
 owner before starting the new web service.
 
 ```bash
@@ -309,7 +308,7 @@ pipeline. See the [1.8 upgrade notes](https://github.com/pgsty/pgext/blob/v1.8.0
 migration, the API field changes, and optional cleanup of the legacy SQL view.
 
 `pgext info` queries the 638 packaged entries. The web catalog and
-`GET /api/v1/ext/{name}` cover all 2,975 entries, including `pg_ngt`.
+`GET /api/v1/ext/{name}` cover all 2,978 entries, including `pg_ngt`.
 
 ## Development
 
