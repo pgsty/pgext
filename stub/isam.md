@@ -2,10 +2,12 @@
 
 Sources:
 
-- [isam.control](https://github.com/jpmoll/bd2/blob/afb0845e259dcaa3af8715e9351ffd67ce5d2d97/isam.control)
-- [README.md](https://github.com/jpmoll/bd2/blob/afb0845e259dcaa3af8715e9351ffd67ce5d2d97/README.md)
-- [sql/isam--1.0.sql](https://github.com/jpmoll/bd2/blob/afb0845e259dcaa3af8715e9351ffd67ce5d2d97/sql/isam--1.0.sql)
-- [src/isam_am.c](https://github.com/jpmoll/bd2/blob/afb0845e259dcaa3af8715e9351ffd67ce5d2d97/src/isam_am.c)
+- [isam.control](https://github.com/AndreRevilla/bd2/blob/afb0845e259dcaa3af8715e9351ffd67ce5d2d97/isam.control)
+- [README.md](https://github.com/AndreRevilla/bd2/blob/afb0845e259dcaa3af8715e9351ffd67ce5d2d97/README.md)
+- [sql/isam--1.0.sql](https://github.com/AndreRevilla/bd2/blob/afb0845e259dcaa3af8715e9351ffd67ce5d2d97/sql/isam--1.0.sql)
+- [src/isam_am.c](https://github.com/AndreRevilla/bd2/blob/afb0845e259dcaa3af8715e9351ffd67ce5d2d97/src/isam_am.c)
+
+The original repository is unavailable. These links point to a copy of the original commit. A transfer of maintenance has not been confirmed.
 
 `isam` is an academic PostgreSQL 18 index access method for one INTEGER key. It supports equality/range lookup and inserts with overflow pages; NULL keys are omitted and duplicate keys are allowed.
 

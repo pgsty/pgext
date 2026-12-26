@@ -2,9 +2,11 @@
 
 来源：
 
-- [上游参考手册](https://github.com/pgsql-io/cassandra_fdw/blob/2ee3d7950954f99464c6f3249d622136e558cfc8/doc.pdf)
-- [扩展控制文件](https://github.com/pgsql-io/cassandra_fdw/blob/2ee3d7950954f99464c6f3249d622136e558cfc8/cassandra_fdw.control)
-- [官方上游仓库](https://github.com/pgsql-io/cassandra_fdw)
+- [上游参考手册](https://github.com/bigsql/cassandra_fdw/blob/7bcc00833ffea40352494547ac7af85d001acfd3/doc.pdf)
+- [扩展控制文件](https://github.com/bigsql/cassandra_fdw/blob/7bcc00833ffea40352494547ac7af85d001acfd3/cassandra_fdw.control)
+- [3.1.5 版源码树](https://github.com/bigsql/cassandra_fdw/tree/7bcc00833ffea40352494547ac7af85d001acfd3)
+
+原仓库已无法公开访问。以上链接指向 BigSQL 的 3.1.5 快照，源码树与原发布版本一致。
 
 `cassandra_fdw` 通过 Cassandra C/C++ 驱动把 Cassandra 3+ 数据暴露为 PostgreSQL 外部表。权威服务器选项包括必需的 `host`（可用逗号分隔多个地址）、`port`（默认 9042）和 `protocol`（文档默认 4）。
 

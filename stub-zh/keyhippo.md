@@ -2,10 +2,12 @@
 
 来源：
 
-- [项目 README](https://github.com/integrated-reasoning/KeyHippo/blob/f335bc455d5248fc3b597c460bada32747c83366/README.md)
-- [扩展专用 README](https://github.com/integrated-reasoning/KeyHippo/blob/f335bc455d5248fc3b597c460bada32747c83366/extension/README.md)
-- [扩展 control 文件](https://github.com/integrated-reasoning/KeyHippo/blob/f335bc455d5248fc3b597c460bada32747c83366/extension/keyhippo.control)
-- [1.2.5 版安装 SQL](https://github.com/integrated-reasoning/KeyHippo/blob/f335bc455d5248fc3b597c460bada32747c83366/extension/keyhippo--1.2.5.sql)
+- [项目 README](https://github.com/Design-System-Pro/KeyHippo/blob/f335bc455d5248fc3b597c460bada32747c83366/README.md)
+- [扩展专用 README](https://github.com/Design-System-Pro/KeyHippo/blob/f335bc455d5248fc3b597c460bada32747c83366/extension/README.md)
+- [扩展 control 文件](https://github.com/Design-System-Pro/KeyHippo/blob/f335bc455d5248fc3b597c460bada32747c83366/extension/keyhippo.control)
+- [1.2.5 版安装 SQL](https://github.com/Design-System-Pro/KeyHippo/blob/f335bc455d5248fc3b597c460bada32747c83366/extension/keyhippo--1.2.5.sql)
+
+原仓库已无法公开访问。以上链接指向保留下来的 1.2.5 源码，副本的默认分支版本更早。
 
 `keyhippo` 1.2.5 在保留行级安全策略的同时，为 Supabase/PostgREST 数据库增加 API Key 认证和基于角色的授权。它只保存密钥哈希，支持作用域、过期、撤销、轮换和声明，并提供用户组、角色与内置权限类型。
 

@@ -2,10 +2,12 @@
 
 Sources:
 
-- [Project README](https://github.com/integrated-reasoning/KeyHippo/blob/f335bc455d5248fc3b597c460bada32747c83366/README.md)
-- [Extension-specific README](https://github.com/integrated-reasoning/KeyHippo/blob/f335bc455d5248fc3b597c460bada32747c83366/extension/README.md)
-- [Extension control file](https://github.com/integrated-reasoning/KeyHippo/blob/f335bc455d5248fc3b597c460bada32747c83366/extension/keyhippo.control)
-- [Version 1.2.5 installation SQL](https://github.com/integrated-reasoning/KeyHippo/blob/f335bc455d5248fc3b597c460bada32747c83366/extension/keyhippo--1.2.5.sql)
+- [Project README](https://github.com/Design-System-Pro/KeyHippo/blob/f335bc455d5248fc3b597c460bada32747c83366/README.md)
+- [Extension-specific README](https://github.com/Design-System-Pro/KeyHippo/blob/f335bc455d5248fc3b597c460bada32747c83366/extension/README.md)
+- [Extension control file](https://github.com/Design-System-Pro/KeyHippo/blob/f335bc455d5248fc3b597c460bada32747c83366/extension/keyhippo.control)
+- [Version 1.2.5 installation SQL](https://github.com/Design-System-Pro/KeyHippo/blob/f335bc455d5248fc3b597c460bada32747c83366/extension/keyhippo--1.2.5.sql)
+
+The original repository is unavailable. These links point to a preserved copy of its 1.2.5 source. The default branch of this copy is older.
 
 `keyhippo` 1.2.5 adds API-key authentication and role-based authorization to a Supabase/PostgREST database while preserving row-level security. It stores only a hash of each secret, supports key scopes, expiry, revocation, rotation, and claims, and provides groups, roles, and built-in permission types.
 

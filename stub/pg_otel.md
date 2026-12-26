@@ -2,12 +2,14 @@
 
 Sources:
 
-- [README.md](https://github.com/neteye-platform/pg_otel/blob/490e8dea7860f71a86950902fef426bc6e02edbf/README.md)
-- [Cargo.toml](https://github.com/neteye-platform/pg_otel/blob/490e8dea7860f71a86950902fef426bc6e02edbf/Cargo.toml)
-- [src/lib.rs](https://github.com/neteye-platform/pg_otel/blob/490e8dea7860f71a86950902fef426bc6e02edbf/src/lib.rs)
-- [sql/pg_otel--0.1.0--0.2.0.sql](https://github.com/neteye-platform/pg_otel/blob/490e8dea7860f71a86950902fef426bc6e02edbf/sql/pg_otel--0.1.0--0.2.0.sql)
-- [sql/setup.sql](https://github.com/neteye-platform/pg_otel/blob/490e8dea7860f71a86950902fef426bc6e02edbf/sql/setup.sql)
-- [pg_otel.control](https://github.com/neteye-platform/pg_otel/blob/490e8dea7860f71a86950902fef426bc6e02edbf/pg_otel.control)
+- [README.md](https://github.com/neteye-platform/pg-otel/blob/490e8dea7860f71a86950902fef426bc6e02edbf/README.md)
+- [Cargo.toml](https://github.com/neteye-platform/pg-otel/blob/490e8dea7860f71a86950902fef426bc6e02edbf/Cargo.toml)
+- [src/lib.rs](https://github.com/neteye-platform/pg-otel/blob/490e8dea7860f71a86950902fef426bc6e02edbf/src/lib.rs)
+- [sql/pg_otel--0.1.0--0.2.0.sql](https://github.com/neteye-platform/pg-otel/blob/490e8dea7860f71a86950902fef426bc6e02edbf/sql/pg_otel--0.1.0--0.2.0.sql)
+- [sql/setup.sql](https://github.com/neteye-platform/pg-otel/blob/490e8dea7860f71a86950902fef426bc6e02edbf/sql/setup.sql)
+- [pg_otel.control](https://github.com/neteye-platform/pg-otel/blob/490e8dea7860f71a86950902fef426bc6e02edbf/pg_otel.control)
+
+The links above pin the earlier 0.2.0 source. The new NetEye repository has a separate release history starting at v0.1.0. Check the version before following the upgrade instructions.
 
 `pg_otel` 0.2.0 exports query and plan-node spans through an OTLP background worker. It is experimental. Load the library at server startup, restart, then enable tracing explicitly; the default minimum duration of -1 disables instrumentation and export.
 

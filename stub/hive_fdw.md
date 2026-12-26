@@ -2,9 +2,11 @@
 
 Sources:
 
-- [Official README](https://github.com/pgsql-io/hive_fdw/blob/600587892b0a811c129c81d19e01b3b4dd1c87b2/README.md)
-- [FDW option and callback implementation](https://github.com/pgsql-io/hive_fdw/blob/600587892b0a811c129c81d19e01b3b4dd1c87b2/hive_fdw.c)
-- [Import foreign schema documentation](https://github.com/pgsql-io/hive_fdw/blob/600587892b0a811c129c81d19e01b3b4dd1c87b2/IMPORT_FOREIGN_SCHEMA.md)
+- [README for version 4.0](https://github.com/Minge-B/hive_fdw/blob/600587892b0a811c129c81d19e01b3b4dd1c87b2/README.md)
+- [FDW option and callback implementation](https://github.com/Minge-B/hive_fdw/blob/600587892b0a811c129c81d19e01b3b4dd1c87b2/hive_fdw.c)
+- [Import foreign schema documentation](https://github.com/Minge-B/hive_fdw/blob/600587892b0a811c129c81d19e01b3b4dd1c87b2/IMPORT_FOREIGN_SCHEMA.md)
+
+The original repository is unavailable. These links point to a copy of the original commit. A transfer of maintenance has not been confirmed.
 
 `hive_fdw` version `4.0` provides read access from PostgreSQL to HiveServer2 through JDBC. It starts a JVM inside the PostgreSQL process and requires OpenJDK 11 plus the matching Hive client JARs.
 

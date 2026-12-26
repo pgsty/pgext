@@ -2,9 +2,11 @@
 
 来源：
 
-- [官方 README](https://github.com/pgsql-io/hive_fdw/blob/600587892b0a811c129c81d19e01b3b4dd1c87b2/README.md)
-- [FDW 选项与回调实现](https://github.com/pgsql-io/hive_fdw/blob/600587892b0a811c129c81d19e01b3b4dd1c87b2/hive_fdw.c)
-- [导入外部模式文档](https://github.com/pgsql-io/hive_fdw/blob/600587892b0a811c129c81d19e01b3b4dd1c87b2/IMPORT_FOREIGN_SCHEMA.md)
+- [4.0 版 README](https://github.com/Minge-B/hive_fdw/blob/600587892b0a811c129c81d19e01b3b4dd1c87b2/README.md)
+- [FDW 选项与回调实现](https://github.com/Minge-B/hive_fdw/blob/600587892b0a811c129c81d19e01b3b4dd1c87b2/hive_fdw.c)
+- [导入外部模式文档](https://github.com/Minge-B/hive_fdw/blob/600587892b0a811c129c81d19e01b3b4dd1c87b2/IMPORT_FOREIGN_SCHEMA.md)
+
+原仓库已无法公开访问。以上链接指向原提交的副本，尚未确认维护权转移。
 
 `hive_fdw` 版本 `4.0` 通过 JDBC 为 PostgreSQL 提供对 HiveServer2 的只读访问。它会在 PostgreSQL 进程内启动 JVM，并要求 OpenJDK 11 与匹配的 Hive 客户端 JAR。
 

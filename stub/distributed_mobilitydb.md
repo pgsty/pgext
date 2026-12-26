@@ -2,12 +2,12 @@
 
 Sources:
 
-- [README.md](https://github.com/mbakli/DistributedMobilityDB/blob/f13cd2f1b4e9aeb8c83a132914560a53aa5c99f9/README.md)
-- [sql/distributed_mobilitydb--1.0.sql](https://github.com/mbakli/DistributedMobilityDB/blob/f13cd2f1b4e9aeb8c83a132914560a53aa5c99f9/sql/distributed_mobilitydb--1.0.sql)
-- [sql/partitioning/tiling.sql](https://github.com/mbakli/DistributedMobilityDB/blob/f13cd2f1b4e9aeb8c83a132914560a53aa5c99f9/sql/partitioning/tiling.sql)
-- [CMakeLists.txt](https://github.com/mbakli/DistributedMobilityDB/blob/f13cd2f1b4e9aeb8c83a132914560a53aa5c99f9/CMakeLists.txt)
-- [src/general/shared_library_init.c](https://github.com/mbakli/DistributedMobilityDB/blob/f13cd2f1b4e9aeb8c83a132914560a53aa5c99f9/src/general/shared_library_init.c)
-- [src/distributed_mobilitydb.control](https://github.com/mbakli/DistributedMobilityDB/blob/f13cd2f1b4e9aeb8c83a132914560a53aa5c99f9/src/distributed_mobilitydb.control)
+- [README.md](https://github.com/MobilityDB/DistributedMobilityDB/blob/f13cd2f1b4e9aeb8c83a132914560a53aa5c99f9/README.md)
+- [sql/distributed_mobilitydb--1.0.sql](https://github.com/MobilityDB/DistributedMobilityDB/blob/f13cd2f1b4e9aeb8c83a132914560a53aa5c99f9/sql/distributed_mobilitydb--1.0.sql)
+- [sql/partitioning/tiling.sql](https://github.com/MobilityDB/DistributedMobilityDB/blob/f13cd2f1b4e9aeb8c83a132914560a53aa5c99f9/sql/partitioning/tiling.sql)
+- [CMakeLists.txt](https://github.com/MobilityDB/DistributedMobilityDB/blob/f13cd2f1b4e9aeb8c83a132914560a53aa5c99f9/CMakeLists.txt)
+- [src/general/shared_library_init.c](https://github.com/MobilityDB/DistributedMobilityDB/blob/f13cd2f1b4e9aeb8c83a132914560a53aa5c99f9/src/general/shared_library_init.c)
+- [src/distributed_mobilitydb.control](https://github.com/MobilityDB/DistributedMobilityDB/blob/f13cd2f1b4e9aeb8c83a132914560a53aa5c99f9/src/distributed_mobilitydb.control)
 
 `distributed_mobilitydb` distributes PostGIS and MobilityDB data through Citus. It supplies spatial/temporal tiling, distribution metadata and planner hooks; upstream labels it under development.
 

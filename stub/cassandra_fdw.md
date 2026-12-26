@@ -2,9 +2,11 @@
 
 Sources:
 
-- [Upstream reference manual](https://github.com/pgsql-io/cassandra_fdw/blob/2ee3d7950954f99464c6f3249d622136e558cfc8/doc.pdf)
-- [Extension control file](https://github.com/pgsql-io/cassandra_fdw/blob/2ee3d7950954f99464c6f3249d622136e558cfc8/cassandra_fdw.control)
-- [Official upstream repository](https://github.com/pgsql-io/cassandra_fdw)
+- [Upstream reference manual](https://github.com/bigsql/cassandra_fdw/blob/7bcc00833ffea40352494547ac7af85d001acfd3/doc.pdf)
+- [Extension control file](https://github.com/bigsql/cassandra_fdw/blob/7bcc00833ffea40352494547ac7af85d001acfd3/cassandra_fdw.control)
+- [Source tree for release 3.1.5](https://github.com/bigsql/cassandra_fdw/tree/7bcc00833ffea40352494547ac7af85d001acfd3)
+
+The original repository is unavailable. The linked BigSQL 3.1.5 snapshot has the same source tree as the original release.
 
 `cassandra_fdw` exposes Cassandra 3+ data as PostgreSQL foreign tables through the Cassandra C/C++ driver. The authoritative server options are `host` (required, optionally comma-separated), `port` (default 9042), and `protocol` (documented default 4).
 

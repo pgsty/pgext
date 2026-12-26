@@ -2,12 +2,14 @@
 
 来源：
 
-- [README.md](https://github.com/neteye-platform/pg_otel/blob/490e8dea7860f71a86950902fef426bc6e02edbf/README.md)
-- [Cargo.toml](https://github.com/neteye-platform/pg_otel/blob/490e8dea7860f71a86950902fef426bc6e02edbf/Cargo.toml)
-- [src/lib.rs](https://github.com/neteye-platform/pg_otel/blob/490e8dea7860f71a86950902fef426bc6e02edbf/src/lib.rs)
-- [sql/pg_otel--0.1.0--0.2.0.sql](https://github.com/neteye-platform/pg_otel/blob/490e8dea7860f71a86950902fef426bc6e02edbf/sql/pg_otel--0.1.0--0.2.0.sql)
-- [sql/setup.sql](https://github.com/neteye-platform/pg_otel/blob/490e8dea7860f71a86950902fef426bc6e02edbf/sql/setup.sql)
-- [pg_otel.control](https://github.com/neteye-platform/pg_otel/blob/490e8dea7860f71a86950902fef426bc6e02edbf/pg_otel.control)
+- [README.md](https://github.com/neteye-platform/pg-otel/blob/490e8dea7860f71a86950902fef426bc6e02edbf/README.md)
+- [Cargo.toml](https://github.com/neteye-platform/pg-otel/blob/490e8dea7860f71a86950902fef426bc6e02edbf/Cargo.toml)
+- [src/lib.rs](https://github.com/neteye-platform/pg-otel/blob/490e8dea7860f71a86950902fef426bc6e02edbf/src/lib.rs)
+- [sql/pg_otel--0.1.0--0.2.0.sql](https://github.com/neteye-platform/pg-otel/blob/490e8dea7860f71a86950902fef426bc6e02edbf/sql/pg_otel--0.1.0--0.2.0.sql)
+- [sql/setup.sql](https://github.com/neteye-platform/pg-otel/blob/490e8dea7860f71a86950902fef426bc6e02edbf/sql/setup.sql)
+- [pg_otel.control](https://github.com/neteye-platform/pg-otel/blob/490e8dea7860f71a86950902fef426bc6e02edbf/pg_otel.control)
+
+以上链接固定到早期的 0.2.0 源码。NetEye 新仓库的发布历史从 v0.1.0 重新开始，使用下文的升级步骤前请先核对版本。
 
 `pg_otel` 0.2.0 通过 OTLP 后台工作进程导出查询及计划节点的 span，目前属于实验性扩展。必须在服务器启动时载入库并重启，然后显式启用跟踪；最短时长默认值 -1 会关闭测量与导出。
 
