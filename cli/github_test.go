@@ -358,8 +358,34 @@ func TestGitHubSyncDoesNotAttributeLargeProjectRepositoryMetricsIntegration(t *t
 			repo:  "data-services",
 			names: []string{"cdb_geocoder"},
 		},
+		{
+			url:   "https://github.com/xataio/pgzx",
+			owner: "xataio",
+			repo:  "pgzx",
+			names: []string{"pgaudit_zig"},
+		},
+		{
+			url:   "https://github.com/lanterndata/lantern",
+			owner: "lanterndata",
+			repo:  "lantern",
+			names: []string{"lantern_extras"},
+		},
+		{
+			url:   "https://github.com/vexdb-thu/vexdb-lite",
+			owner: "VexDB-THU",
+			repo:  "VexDB-Lite",
+			names: []string{"vexdb_lite"},
+		},
+		{
+			url:   "https://github.com/boringsql/regresql",
+			owner: "boringsql",
+			repo:  "regresql",
+			names: []string{"pg_regresql"},
+		},
 	}
+	var urls []string
 	for _, fixture := range fixtures {
+		urls = append(urls, fixture.url)
 		if _, err := DB.Exec(ctx, `
 			UPDATE pgext.universe
 			SET stars = 23000, watchers = 100, forks = 500,
@@ -384,6 +410,11 @@ func TestGitHubSyncDoesNotAttributeLargeProjectRepositoryMetricsIntegration(t *t
 		}
 	}
 
+	if _, err := DB.Exec(ctx, `
+		UPDATE pgext.extension SET extra = '{"star":23000,"rpm":true}' WHERE name = 'pg_regresql'`); err != nil {
+		t.Fatal(err)
+	}
+
 	summary, err := SyncGitHub(ctx, DB, GitHubSyncOptions{
 		BackfillOnly: true,
 		RefreshAfter: refreshAfter,
@@ -404,19 +435,39 @@ func TestGitHubSyncDoesNotAttributeLargeProjectRepositoryMetricsIntegration(t *t
 			t.Fatalf("large project metrics remain for %s: %d", fixture.url, dirty)
 		}
 	}
+	var preserved bool
+	if err := DB.QueryRow(ctx, `
+		SELECT extra = '{"rpm":true}'::jsonb FROM pgext.extension WHERE name = 'pg_regresql'`).Scan(&preserved); err != nil || !preserved {
+		t.Fatalf("expected only the star key to be removed: preserved=%v err=%v", preserved, err)
+	}
 	var caches int
-	if err := DB.QueryRow(ctx, `SELECT count(*) FROM pgext.gh_repo WHERE url_norm = ANY($1)`, []string{
-		"https://github.com/yugabyte/yugabyte-db",
-		"https://github.com/paradedb/paradedb",
-		"https://github.com/omnigres/omnigres",
-		"https://github.com/orioledb/orioledb",
-		"https://github.com/pgsty/openhalo",
-		"https://github.com/cartodb/data-services",
-	}).Scan(&caches); err != nil {
+	if err := DB.QueryRow(ctx, `SELECT count(*) FROM pgext.gh_repo WHERE url_norm = ANY($1) AND stargazers_count = 23000`, urls).Scan(&caches); err != nil {
 		t.Fatal(err)
 	}
-	if caches != 6 {
-		t.Fatalf("large project audit caches = %d, want 6", caches)
+	if caches != len(urls) {
+		t.Fatalf("large project audit caches = %d, want %d", caches, len(urls))
+	}
+}
+
+func TestRepositoryMetricOwnerControlPathsIntegration(t *testing.T) {
+	setupDisposableIntegrationDB(t)
+	ctx := context.Background()
+	// A root repository URL alone cannot distinguish these examples from
+	// standalone extensions that happen to use a nested source directory.
+	examples := []string{"pgaudit_zig", "traceheap", "tagext", "db_assist"}
+	primary := []string{"citus", "vectorscale", "vector"}
+	var correctExamples, correctPrimary int
+	err := DB.QueryRow(ctx, repositoryMetricOwnerCTE+`
+		SELECT count(*) FILTER (WHERE u.name = ANY($2) AND o.id IS NULL),
+		       count(*) FILTER (WHERE u.name = ANY($3) AND o.id IS NOT NULL)
+		FROM pgext.universe u LEFT JOIN metric_owner o USING (id)`,
+		repositoryMetricExcludedRepos, examples, primary).Scan(&correctExamples, &correctPrimary)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if correctExamples != len(examples) || correctPrimary != len(primary) {
+		t.Fatalf("excluded %d/%d examples, retained %d/%d primary extensions",
+			correctExamples, len(examples), correctPrimary, len(primary))
 	}
 }
 

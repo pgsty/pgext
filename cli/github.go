@@ -59,6 +59,102 @@ var repositoryMetricExcludedRepos = []string{
 	"https://github.com/babelfish-for-postgresql/babelfish_extensions",
 	"https://github.com/postgrespro/hunspell_dicts",
 	"https://github.com/pgpool/pgpool2",
+
+	// Products whose PostgreSQL component is a helper, optional plugin, or client.
+	"https://github.com/19pine-ai/transparent-offload",
+	"https://github.com/aau-daisy/solvedb",
+	"https://github.com/boringsql/regresql",
+	"https://github.com/cairn-ehr/cairn-ehr",
+	"https://github.com/constructive-io/agentic-db",
+	"https://github.com/cortrix/cortrix",
+	"https://github.com/deepanshu406/scx_pgtier",
+	"https://github.com/dventimisupabase/pg-flight-recorder",
+	"https://github.com/emberian/dregg",
+	"https://github.com/eva-ics/eva4",
+	"https://github.com/falcon-infra/falconfs",
+	"https://github.com/gaia-platform/gaiaplatform",
+	"https://github.com/greengagedb/pxf",
+	"https://github.com/guepard-corp/gfs",
+	"https://github.com/hrbigelow/streamvis",
+	"https://github.com/jessevent/supa-agent",
+	"https://github.com/julep-ai/steadytext",
+	"https://github.com/lanterndata/lantern",
+	"https://github.com/neurdb/neurdb",
+	"https://github.com/niutrans/tofu",
+	"https://github.com/nlgithubwp/indices",
+	"https://github.com/noizu-labs-ml/elixir-mcp-lib",
+	"https://github.com/ohdsi/trex",
+	"https://github.com/opendatabox/qute",
+	"https://github.com/openuruunofficial/moss",
+	"https://github.com/pgquery-narrative/pgquerynarrative",
+	"https://github.com/polkiloo/pacman",
+	"https://github.com/pyramation/totp",
+	"https://github.com/queen-mq/queen",
+	"https://github.com/replicase/pgcapture",
+	"https://github.com/sequoiadb/sequoiadb",
+	"https://github.com/sneha21032004/verisql",
+	"https://github.com/springtail-inc/springtail",
+	"https://github.com/sqliteai/sqlite-sync",
+	"https://github.com/supabase/dbdev",
+	"https://github.com/tafaust/efelant",
+	"https://github.com/thefoxbyte/foxbyte",
+	"https://github.com/thomasdarimont/pgauthz",
+	"https://github.com/thomasweiser/mediatum-view",
+	"https://github.com/tsirysndr/rocksky",
+	"https://github.com/usebasejump/basejump",
+	"https://github.com/zqqiang/node-cad",
+
+	// Libraries and engines with multiple language or database bindings.
+	"https://github.com/adeniyikayodee/ng-postcode",
+	"https://github.com/benseverndev-oss/goldenmatch",
+	"https://github.com/clairey-zx81/json-model",
+	"https://github.com/darkhanakh/pg-kazsearch",
+	"https://github.com/devanshudesai/bitbm25",
+	"https://github.com/dmuldrew/dggs_stream",
+	"https://github.com/dmuldrew/raster_h3",
+	"https://github.com/earth-metabolome-initiative/molecular-formulas",
+	"https://github.com/gyuyeongkim/tessera-public",
+	"https://github.com/hyperpolymath/proven",
+	"https://github.com/intersubjective/meritrank-rust",
+	"https://github.com/kurtbuilds/sid",
+	"https://github.com/maruff/etamil_lang",
+	"https://github.com/mmgehlot/bitpolar",
+	"https://github.com/rahulbsw/idgenkit",
+	"https://github.com/riskaware-ltd/open-eaggr",
+	"https://github.com/turbot/steampipe-plugin-aws",
+	"https://github.com/vexdb-thu/vexdb-lite",
+	"https://github.com/vog/texcaller",
+	"https://github.com/wmetcalf/argon-matrix",
+
+	// Collections, benchmarks and tutorials without a single representative extension.
+	"https://github.com/2ndquadrant/rls-examples",
+	"https://github.com/aws-samples/sample-apj-sup-sa",
+	"https://github.com/bisoftbilgi/bisoft-postgresql-toolkit",
+	"https://github.com/dalibo/hackingpg",
+	"https://github.com/dimitri/tapoueh.org",
+	"https://github.com/filiprem/pg-tools",
+	"https://github.com/heterodb/toybox",
+	"https://github.com/jessepinkman9900/code-snippets",
+	"https://github.com/jnidzwetzki/pg-dev-container",
+	"https://github.com/maryyywq/pg_io_hooks",
+	"https://github.com/massinissadjellouli/ctfstuff",
+	"https://github.com/megalab/pgeverything",
+	"https://github.com/myyrakle/oddments",
+	"https://github.com/opengauss-mirror/yukon",
+	"https://github.com/osdldbt/dbt2",
+	"https://github.com/saikotaa/code-snippets",
+	"https://github.com/swida/sqlbench",
+	"https://github.com/tvondra/distinct_estimators",
+	"https://github.com/waveform-computing/oliphant",
+	"https://github.com/yunjiazhang/adaptiveness_vs_learning",
+	"https://github.com/za-arthur/apod_fts",
+
+	// Components embedded in database forks and source snapshots.
+	"https://github.com/greenplum-db/gpdb-archive",
+	"https://github.com/pgspider/pgspider",
+	"https://github.com/rekgrpth/gp",
+	"https://github.com/skyrise-l/queryartisan",
+	"https://github.com/ssudarshaniitb/protectdb",
 }
 
 // repositoryMetricOwnerCTE defines the one catalog row that may receive
@@ -90,6 +186,11 @@ WITH repository_members AS (
 	           ),
 	           false
 	       ) AS url_is_subdir,
+	       -- A catalog entry may point at the repository root even when
+	       -- its control file belongs to a tutorial or a bundled example.
+	       pgext.repo_url_norm(u.control_url) = pgext.repo_url_norm(u.repo_url)
+	           AND u.control_url ~* '^https?://(www\.)?github\.com/[^/]+/[^/]+/(blob|raw)/[^/]+/(.*/)?(examples?|live_coding|chapter_[0-9]+)/'
+	           AS is_example,
 	       u.name = u.lead_ext AS is_package_lead,
 	       regexp_replace(lower(u.name), '[-_]', '', 'g') =
 	       regexp_replace(reverse(split_part(reverse(pgext.repo_url_norm(u.repo_url)), '/', 1)), '[-_]', '', 'g') AS project_named,
@@ -111,6 +212,7 @@ WITH repository_members AS (
 	SELECT m.id,
 	       m.url_norm,
 	       CASE
+		   WHEN m.is_example THEN 0
 		   WHEN s.member_count = 1
 		        AND m.is_root
 		        AND NOT m.url_is_subdir
