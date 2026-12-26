@@ -2,15 +2,12 @@
 
 来源：
 
-- [Official source](https://api.pgxn.org/src/pgvectorfast/pgvectorfast-0.2.2/CHANGELOG.md)
+- [README.md](https://api.pgxn.org/src/pgvectorfast/pgvectorfast-0.3.0/README.md)
+- [CHANGELOG.md](https://api.pgxn.org/src/pgvectorfast/pgvectorfast-0.3.0/CHANGELOG.md)
+- [vectorfast.control](https://api.pgxn.org/src/pgvectorfast/pgvectorfast-0.3.0/vectorfast.control)
+- [sql/vectorfast--0.3.0.sql](https://api.pgxn.org/src/pgvectorfast/pgvectorfast-0.3.0/sql/vectorfast--0.3.0.sql)
 
-- [官方资料](https://api.pgxn.org/src/pgvectorfast/pgvectorfast-0.2.2/README.md)
-- [官方资料](https://api.pgxn.org/src/pgvectorfast/pgvectorfast-0.2.2/vectorfast.control)
-- [官方资料](https://api.pgxn.org/src/pgvectorfast/pgvectorfast-0.2.2/LICENSE)
-- [官方资料](https://api.pgxn.org/src/pgvectorfast/pgvectorfast-0.2.2/sql/vectorfast--0.2.1.sql)
-- [官方资料](https://api.pgxn.org/dist/pgvectorfast/0.2.2/META.json)
-
-vectorfast 0.2.2 将 pgvectorfast 分发中的 vector 扩展与 Calico 连接起来。它实验性地替换整个集群的缓冲区管理器，并提供乐观 HNSW 预取路径，不是单表开关。
+`vectorfast` 0.3.0 一并启用随包提供的 `vector` 扩展与 `calico` 缓冲区管理器。这项实验性变更影响整个集群，应先在独立集群验证相同的服务端构建和恢复步骤。
 
 ### 启用
 
@@ -21,8 +18,6 @@ shared_preload_libraries = 'vectorfast'
 ```
 
 ```sql
-CREATE EXTENSION vector;
-CREATE EXTENSION calico;
 CREATE EXTENSION vectorfast;
 SELECT calico.status();
 SELECT * FROM calico.pool;
@@ -34,10 +29,6 @@ SELECT * FROM calico.pool;
 CALL calico.activate();
 ```
 
-### 运行
+### 0.3.0 中的 MorphCache
 
-calico.optimistic_reads 与 hnsw.enable_prefetch 默认开启，0.2.2 的乐观读取覆盖 L2 及内置内积距离，包括归一化余弦检索。0.2.1 修复 VACUUM 回退路径中的私有缓冲区 pin 预留问题。必须针对实际服务端构建验证集群级正确性与恢复，不应推断其支持 LTO、其他 CPU 架构或操作系统。
-
-### 分发版本 0.2.2
-
-0.2.2 将乐观读取扩展到内置内积距离，包括对归一化向量执行 HNSW 余弦检索；此前仅限 L2 的描述已不能涵盖支持范围。此次修复交错扫描的已访问缓存所有权，并在游标恢复时遵守 `hnsw.enable_prefetch`。迭代检索使用紧凑候选队列和批量 I/O。`calico` 的 SQL 版本仍为 0.2，`vectorfast` 的 SQL 版本为 0.2.2。上文的集群级预加载、重启、显式激活和非 LTO 平台要求继续适用。
+`calico.optimistic_reads` 和 `hnsw.enable_prefetch` 默认开启。对于至少 256 维的 HNSW 查询，`hnsw.enable_morphcache` 默认启用共享内存缓存，复用向量和图邻居，无需重建索引。`hnsw.morph_cache_size` 是启动参数，默认值 `-1` 按 `shared_buffers` 的约 20% 分配预算，设为 `0` 可禁用。调整预算后需重启并重新激活缓冲池。

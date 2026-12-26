@@ -2,13 +2,14 @@
 
 来源：
 
-- [README.md](https://github.com/trickle-labs/pg-trickle/blob/9262c298980e30fe3abf99a56c7276223cf11062/README.md)
-- [pg_trickle.control](https://github.com/trickle-labs/pg-trickle/blob/9262c298980e30fe3abf99a56c7276223cf11062/pg_trickle.control)
-- [CHANGELOG.md](https://github.com/trickle-labs/pg-trickle/blob/9262c298980e30fe3abf99a56c7276223cf11062/CHANGELOG.md)
-- [UPGRADING.md](https://github.com/trickle-labs/pg-trickle/blob/9262c298980e30fe3abf99a56c7276223cf11062/docs/UPGRADING.md)
-- [pg_trickle--0.108.3--0.109.0.sql](https://github.com/trickle-labs/pg-trickle/blob/9262c298980e30fe3abf99a56c7276223cf11062/sql/pg_trickle--0.108.3--0.109.0.sql)
-- [pg_trickle--0.109.0--0.110.0.sql](https://github.com/trickle-labs/pg-trickle/blob/9262c298980e30fe3abf99a56c7276223cf11062/sql/pg_trickle--0.109.0--0.110.0.sql)
-- [Cargo.toml](https://github.com/trickle-labs/pg-trickle/blob/9262c298980e30fe3abf99a56c7276223cf11062/Cargo.toml)
+- [README.md](https://github.com/trickle-labs/pg-trickle/blob/ec724ccff321db9487e401afcbbb2fe47c650443/README.md)
+- [pg_trickle.control](https://github.com/trickle-labs/pg-trickle/blob/ec724ccff321db9487e401afcbbb2fe47c650443/pg_trickle.control)
+- [CHANGELOG.md](https://github.com/trickle-labs/pg-trickle/blob/ec724ccff321db9487e401afcbbb2fe47c650443/CHANGELOG.md)
+- [UPGRADING.md](https://github.com/trickle-labs/pg-trickle/blob/ec724ccff321db9487e401afcbbb2fe47c650443/docs/UPGRADING.md)
+- [pg_trickle--0.108.3--0.109.0.sql](https://github.com/trickle-labs/pg-trickle/blob/ec724ccff321db9487e401afcbbb2fe47c650443/sql/pg_trickle--0.108.3--0.109.0.sql)
+- [pg_trickle--0.109.0--0.110.0.sql](https://github.com/trickle-labs/pg-trickle/blob/ec724ccff321db9487e401afcbbb2fe47c650443/sql/pg_trickle--0.109.0--0.110.0.sql)
+- [sql/pg_trickle--0.110.0--0.111.0.sql](https://github.com/trickle-labs/pg-trickle/blob/ec724ccff321db9487e401afcbbb2fe47c650443/sql/pg_trickle--0.110.0--0.111.0.sql)
+- [Cargo.toml](https://github.com/trickle-labs/pg-trickle/blob/ec724ccff321db9487e401afcbbb2fe47c650443/Cargo.toml)
 - [0.108.3 migration](https://github.com/trickle-labs/pg-trickle/blob/ce709f06327b4801f79fc48934bc96107b450907/sql/pg_trickle--0.108.2--0.108.3.sql)
 - [0.108.2 migration](https://github.com/trickle-labs/pg-trickle/blob/ce709f06327b4801f79fc48934bc96107b450907/sql/pg_trickle--0.108.1--0.108.2.sql)
 - [sql/pg_trickle--0.108.0--0.108.1.sql](https://github.com/trickle-labs/pg-trickle/blob/ce709f06327b4801f79fc48934bc96107b450907/sql/pg_trickle--0.108.0--0.108.1.sql)
@@ -20,7 +21,7 @@
 - [Control file](https://github.com/trickle-labs/pg-trickle/blob/ce709f06327b4801f79fc48934bc96107b450907/pg_trickle.control)
 - [0.107.0 to 0.108.0 migration](https://github.com/trickle-labs/pg-trickle/blob/ce709f06327b4801f79fc48934bc96107b450907/sql/pg_trickle--0.107.0--0.108.0.sql)
 
-`pg_trickle` 0.110.0 在 PostgreSQL 18 上维护流式表：由 SQL 查询定义、可以常规查询的数据表；在支持时增量刷新，也可全量重算。流式表可依赖其他流式表，形成依赖图，同时支持在同一事务中维护结果。
+`pg_trickle` 0.111.0 在 PostgreSQL 18 上维护流式表：由 SQL 查询定义、可以常规查询的数据表；在支持时增量刷新，也可全量重算。流式表可依赖其他流式表，形成依赖图，同时支持在同一事务中维护结果。
 
 ### 启用扩展
 
@@ -103,3 +104,7 @@ SELECT * FROM pgtrickle.output_delta_consumer_status();
 0.110.0 在来源未变化时减少了不必要的写入。最初安装 0.108.3 或更早版本的数据库，即使已经升级到 0.109.0，本次升级仍可能替换 `__pgt_row_id` 上包含过宽列的覆盖索引。需预留时间获取各受影响流表的独占锁。
 
 请安排维护窗口。安装匹配的动态库和 SQL 文件，包括途经 0.109.0 的迁移脚本，重启 PostgreSQL 以载入新的预加载库。暂停并发写入。对于已预加载的实例，执行 `SELECT pgtrickle.quiesce(60)` 并确认刷新已停止。执行 `ALTER EXTENSION pg_trickle UPDATE TO '0.110.0'`，迁移脚本会自动调用 `pgtrickle.rebuild_row_id_indexes()`。提交后执行 `SELECT pgtrickle.resume_all()` 并确认刷新恢复。
+
+### 从 0.110.0 升级至 0.111.0
+
+0.111.0 减少空闲流表的调度开销，并改进并发写入期间按键连接的增量刷新。此步迁移的 SQL 为空，目录结构保持不变。先安装匹配的动态库和迁移文件。通过 `shared_preload_libraries` 加载时必须重启 PostgreSQL。确认工作进程已加载新库后，在各目标数据库执行 `ALTER EXTENSION pg_trickle UPDATE TO '0.111.0'` 并检查刷新状态。更早的版本仍需遵循相应的迁移步骤。

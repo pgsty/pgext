@@ -2,15 +2,12 @@
 
 Sources:
 
-- [Official source](https://api.pgxn.org/src/pgvectorfast/pgvectorfast-0.2.2/CHANGELOG.md)
+- [README.md](https://api.pgxn.org/src/pgvectorfast/pgvectorfast-0.3.0/README.md)
+- [CHANGELOG.md](https://api.pgxn.org/src/pgvectorfast/pgvectorfast-0.3.0/CHANGELOG.md)
+- [vectorfast.control](https://api.pgxn.org/src/pgvectorfast/pgvectorfast-0.3.0/vectorfast.control)
+- [sql/vectorfast--0.3.0.sql](https://api.pgxn.org/src/pgvectorfast/pgvectorfast-0.3.0/sql/vectorfast--0.3.0.sql)
 
-- [Official source](https://api.pgxn.org/src/pgvectorfast/pgvectorfast-0.2.2/README.md)
-- [Official source](https://api.pgxn.org/src/pgvectorfast/pgvectorfast-0.2.2/vectorfast.control)
-- [Official source](https://api.pgxn.org/src/pgvectorfast/pgvectorfast-0.2.2/LICENSE)
-- [Official source](https://api.pgxn.org/src/pgvectorfast/pgvectorfast-0.2.2/sql/vectorfast--0.2.1.sql)
-- [Official source](https://api.pgxn.org/dist/pgvectorfast/0.2.2/META.json)
-
-vectorfast 0.2.2 connects the pgvectorfast distribution's vector extension with Calico. It is an experimental cluster-wide buffer-manager replacement and optimistic HNSW prefetch path, not a per-table switch.
+`vectorfast` 0.3.0 enables the bundled `vector` extension and the `calico` buffer manager together. This experimental change affects the whole cluster. Test the exact server build and recovery procedure on a separate cluster first.
 
 ### Enablement
 
@@ -21,8 +18,6 @@ shared_preload_libraries = 'vectorfast'
 ```
 
 ```sql
-CREATE EXTENSION vector;
-CREATE EXTENSION calico;
 CREATE EXTENSION vectorfast;
 SELECT calico.status();
 SELECT * FROM calico.pool;
@@ -34,10 +29,6 @@ Run creation as a superuser outside an explicit transaction block: vectorfast ac
 CALL calico.activate();
 ```
 
-### Operation
+### MorphCache in 0.3.0
 
-calico.optimistic_reads and hnsw.enable_prefetch default to on. Version 0.2.2 covers L2 and built-in inner-product optimistic reads, including normalized cosine search. Release 0.2.1 fixes private buffer-pin reservation in the VACUUM fallback. Review cluster-wide correctness and recovery with the exact server build; do not infer support for LTO, other CPU architectures or operating systems.
-
-### Distribution 0.2.2
-
-Version 0.2.2 extends optimistic reads to built-in inner-product distance, including HNSW cosine search over normalized vectors; the earlier L2-only description no longer covers the supported path. It fixes visited-cache ownership for interleaved scans and honors `hnsw.enable_prefetch` when a cursor resumes. Iterative searches use compact candidate queues and batched I/O. The `calico` SQL version remains 0.2; the `vectorfast` SQL version is 0.2.2. Preserve the cluster-wide preload, restart, explicit activation and non-LTO platform requirements above.
+`calico.optimistic_reads` and `hnsw.enable_prefetch` default to on. For HNSW searches with at least 256 dimensions, `hnsw.enable_morphcache` enables a shared cache of vectors and graph neighbors by default. No index rebuild is needed. The startup setting `hnsw.morph_cache_size` defaults to `-1` for a budget of about 20% of `shared_buffers`. Set it to `0` to disable the cache. Restart and reactivate the buffer pool after changing the budget.

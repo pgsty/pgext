@@ -2,13 +2,14 @@
 
 Sources:
 
-- [README.md](https://github.com/trickle-labs/pg-trickle/blob/9262c298980e30fe3abf99a56c7276223cf11062/README.md)
-- [pg_trickle.control](https://github.com/trickle-labs/pg-trickle/blob/9262c298980e30fe3abf99a56c7276223cf11062/pg_trickle.control)
-- [CHANGELOG.md](https://github.com/trickle-labs/pg-trickle/blob/9262c298980e30fe3abf99a56c7276223cf11062/CHANGELOG.md)
-- [UPGRADING.md](https://github.com/trickle-labs/pg-trickle/blob/9262c298980e30fe3abf99a56c7276223cf11062/docs/UPGRADING.md)
-- [pg_trickle--0.108.3--0.109.0.sql](https://github.com/trickle-labs/pg-trickle/blob/9262c298980e30fe3abf99a56c7276223cf11062/sql/pg_trickle--0.108.3--0.109.0.sql)
-- [pg_trickle--0.109.0--0.110.0.sql](https://github.com/trickle-labs/pg-trickle/blob/9262c298980e30fe3abf99a56c7276223cf11062/sql/pg_trickle--0.109.0--0.110.0.sql)
-- [Cargo.toml](https://github.com/trickle-labs/pg-trickle/blob/9262c298980e30fe3abf99a56c7276223cf11062/Cargo.toml)
+- [README.md](https://github.com/trickle-labs/pg-trickle/blob/ec724ccff321db9487e401afcbbb2fe47c650443/README.md)
+- [pg_trickle.control](https://github.com/trickle-labs/pg-trickle/blob/ec724ccff321db9487e401afcbbb2fe47c650443/pg_trickle.control)
+- [CHANGELOG.md](https://github.com/trickle-labs/pg-trickle/blob/ec724ccff321db9487e401afcbbb2fe47c650443/CHANGELOG.md)
+- [UPGRADING.md](https://github.com/trickle-labs/pg-trickle/blob/ec724ccff321db9487e401afcbbb2fe47c650443/docs/UPGRADING.md)
+- [pg_trickle--0.108.3--0.109.0.sql](https://github.com/trickle-labs/pg-trickle/blob/ec724ccff321db9487e401afcbbb2fe47c650443/sql/pg_trickle--0.108.3--0.109.0.sql)
+- [pg_trickle--0.109.0--0.110.0.sql](https://github.com/trickle-labs/pg-trickle/blob/ec724ccff321db9487e401afcbbb2fe47c650443/sql/pg_trickle--0.109.0--0.110.0.sql)
+- [sql/pg_trickle--0.110.0--0.111.0.sql](https://github.com/trickle-labs/pg-trickle/blob/ec724ccff321db9487e401afcbbb2fe47c650443/sql/pg_trickle--0.110.0--0.111.0.sql)
+- [Cargo.toml](https://github.com/trickle-labs/pg-trickle/blob/ec724ccff321db9487e401afcbbb2fe47c650443/Cargo.toml)
 - [0.108.3 migration](https://github.com/trickle-labs/pg-trickle/blob/ce709f06327b4801f79fc48934bc96107b450907/sql/pg_trickle--0.108.2--0.108.3.sql)
 - [0.108.2 migration](https://github.com/trickle-labs/pg-trickle/blob/ce709f06327b4801f79fc48934bc96107b450907/sql/pg_trickle--0.108.1--0.108.2.sql)
 - [sql/pg_trickle--0.108.0--0.108.1.sql](https://github.com/trickle-labs/pg-trickle/blob/ce709f06327b4801f79fc48934bc96107b450907/sql/pg_trickle--0.108.0--0.108.1.sql)
@@ -20,7 +21,7 @@ Sources:
 - [Control file](https://github.com/trickle-labs/pg-trickle/blob/ce709f06327b4801f79fc48934bc96107b450907/pg_trickle.control)
 - [0.107.0 to 0.108.0 migration](https://github.com/trickle-labs/pg-trickle/blob/ce709f06327b4801f79fc48934bc96107b450907/sql/pg_trickle--0.107.0--0.108.0.sql)
 
-`pg_trickle` 0.110.0 maintains stream tables on PostgreSQL 18: ordinary queryable tables derived from a SQL query, refreshed incrementally when supported or recomputed in full. Tables may depend on other stream tables, forming a dependency graph. Same-transaction maintenance is also available.
+`pg_trickle` 0.111.0 maintains stream tables on PostgreSQL 18: ordinary queryable tables derived from a SQL query, refreshed incrementally when supported or recomputed in full. Tables may depend on other stream tables, forming a dependency graph. Same-transaction maintenance is also available.
 
 ### Enable the Extension
 
@@ -103,3 +104,7 @@ The 0.108.2 migration fixes blank-padded character identity encoding through `pg
 The 0.110.0 refresh path avoids unnecessary writes when a source is unchanged. Upgrading a database originally installed on 0.108.3 or earlier can replace oversized covering indexes on `__pgt_row_id`, even after an intermediate upgrade to 0.109.0. Allow time for an exclusive lock on each affected stream table.
 
 Use a maintenance window. Install the matching library and SQL files, including the migration through 0.109.0, and restart PostgreSQL to reload the preloaded library. Pause competing writes. On a preloaded installation run `SELECT pgtrickle.quiesce(60)` and verify that refreshes have stopped. Run `ALTER EXTENSION pg_trickle UPDATE TO '0.110.0'`. The migration calls `pgtrickle.rebuild_row_id_indexes()` automatically. After commit, run `SELECT pgtrickle.resume_all()` and verify refreshes.
+
+### Upgrade from 0.110.0 to 0.111.0
+
+Version 0.111.0 reduces scheduling work for idle stream tables and improves incremental refresh of keyed joins during concurrent writes. This migration has an empty SQL body and leaves the catalog structure unchanged. Install the matching library and migration files. Restart PostgreSQL if the library is loaded through `shared_preload_libraries`. Once the workers have loaded the new library, run `ALTER EXTENSION pg_trickle UPDATE TO '0.111.0'` in each target database and check refresh status. Earlier versions still require their respective migration steps.

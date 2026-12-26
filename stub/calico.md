@@ -2,18 +2,12 @@
 
 Sources:
 
-- [Official source](https://api.pgxn.org/src/pgvectorfast/pgvectorfast-0.2.2/CHANGELOG.md)
+- [README.md](https://api.pgxn.org/src/pgvectorfast/pgvectorfast-0.3.0/README.md)
+- [CHANGELOG.md](https://api.pgxn.org/src/pgvectorfast/pgvectorfast-0.3.0/CHANGELOG.md)
+- [calico.control](https://api.pgxn.org/src/pgvectorfast/pgvectorfast-0.3.0/calico.control)
+- [sql/calico--0.2.sql](https://api.pgxn.org/src/pgvectorfast/pgvectorfast-0.3.0/sql/calico--0.2.sql)
 
-- [Upstream source](https://api.pgxn.org/src/pgvectorfast/pgvectorfast-0.2.2/README.md)
-- [Upstream source](https://api.pgxn.org/dist/pgvectorfast/0.2.2/META.json)
-
-- [Official source](https://api.pgxn.org/src/pgvectorfast/pgvectorfast-0.2.0/README.md)
-- [Official source](https://api.pgxn.org/src/pgvectorfast/pgvectorfast-0.2.0/calico.control)
-- [Official source](https://api.pgxn.org/src/pgvectorfast/pgvectorfast-0.2.0/sql/calico--0.2.sql)
-- [Official source](https://api.pgxn.org/src/pgvectorfast/pgvectorfast-0.2.0/LICENSE)
-- [Official source](https://api.pgxn.org/dist/pgvectorfast/0.2.0/META.json)
-
-`calico` is the buffer-manager extension in the pgvectorfast 0.2.2 distribution; its SQL version is 0.2. Activation replaces the shared buffer manager for the entire PostgreSQL cluster, including ordinary relations and every database. It is an experimental operational change, with no workload-independent performance guarantee.
+`calico` replaces the shared buffer manager across the entire cluster, including ordinary relations in every database. Distribution 0.3.0 keeps the `calico` SQL extension at version 0.2. Test the exact server build and a recovery procedure on a separate cluster before deployment.
 
 ### Enable and inspect
 
@@ -30,16 +24,12 @@ CALL calico.activate();
 SELECT * FROM calico.pool;
 ```
 
-### Interface and scope
+### Activation and monitoring
 
-`calico.status()` reports the current mode. `calico.activate(timeout_ms)` defaults to 30000 milliseconds; public execution is revoked. `calico.pool_statistics()` and `calico.pool` expose pool mappings and statistics. Activation lasts until the server restarts. Creating SQL objects alone does not activate the replacement.
+`calico.status()` reports the current mode. The superuser calls `calico.activate(timeout_ms)` outside a transaction block. The timeout defaults to 30000 milliseconds and public execution is revoked. Activation lasts until the next server restart. Run the activation step again after a restart. Inspect mappings and statistics with `calico.pool_statistics()` or `calico.pool`.
 
-The distribution also supplies `vector`, an existing extension identity with compatible pgvector types and indexes; it is not a control-file dependency of `calico`. Its library is `vectorfast`. `calico.optimistic_reads` enables optimistic HNSW reads and `hnsw.enable_prefetch` enables grouped prefetch; both default to on. Version 0.2.2 supports optimistic reads for `vector_l2_ops` and built-in inner-product distance, including normalized cosine search. Do not assume arbitrary PostgreSQL builds, LTO binaries, other operating systems or architectures support interception.
+The distribution supplies a compatible `vector` extension. It is optional for a standalone `calico` installation. The combined `vectorfast` extension depends on both.
 
-### Distribution 0.2.1
+### MorphCache in 0.3.0
 
-The 0.2.1 distribution fixes private buffer-pin reservation when VACUUM falls back from optimistic reads. The calico SQL version remains 0.2; deploy the matching vectorfast library and follow its preload/restart and explicit activation procedure. The separate vectorfast extension now has its own identity and depends on vector and calico.
-
-### Distribution 0.2.2
-
-Version 0.2.2 extends optimistic reads to built-in inner-product distance, including HNSW cosine search over normalized vectors; the earlier L2-only description no longer covers the supported path. It fixes visited-cache ownership for interleaved scans and honors `hnsw.enable_prefetch` when a cursor resumes. Iterative searches use compact candidate queues and batched I/O. The `calico` SQL version remains 0.2; the `vectorfast` SQL version is 0.2.2. Preserve the cluster-wide preload, restart, explicit activation and non-LTO platform requirements above.
+`calico.optimistic_reads` and `hnsw.enable_prefetch` default to on. For HNSW searches with at least 256 dimensions, `hnsw.enable_morphcache` enables a shared cache of vectors and graph neighbors by default. No index rebuild is needed. The startup setting `hnsw.morph_cache_size` defaults to `-1` for a budget of about 20% of `shared_buffers`. Set it to `0` to disable the cache. Restart and reactivate the buffer pool after changing the budget.
