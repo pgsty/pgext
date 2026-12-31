@@ -74,6 +74,29 @@ func TestPageGeneratorsRenderSiteSpecificSourceURL(t *testing.T) {
 	}
 }
 
+func TestPageGeneratorsSplitSourceCards(t *testing.T) {
+	ext := &Extension{Source: sql.NullString{Valid: true, String: "one.tar.gz  two.tar.gz\thttps://example.org/notes.pdf"}}
+	for _, tc := range []struct {
+		locale DocsLocale
+		host   string
+	}{
+		{DocsZH, "repo.pigsty.cc"},
+		{DocsEN, "repo.pigsty.io"},
+	} {
+		g := &CCPageGenerator{Locale: tc.locale}
+		cards := g.generateCards(ext)
+		if strings.Count(cards, "ext-card--source") != 3 {
+			t.Fatalf("%s: expected three source cards, got %s", tc.host, cards)
+		}
+		base := "https://" + tc.host + "/ext/src/"
+		for _, url := range []string{base + "one.tar.gz", base + "two.tar.gz", "https://example.org/notes.pdf"} {
+			if !strings.Contains(cards, `href="`+url+`"`) {
+				t.Errorf("%s: missing link %s", tc.host, url)
+			}
+		}
+	}
+}
+
 func TestPageGeneratorsRenderSiteSpecificBinaryURL(t *testing.T) {
 	cache := &ExtensionCache{
 		PGVersions: []int{17},

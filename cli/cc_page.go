@@ -146,8 +146,11 @@ func (g *CCPageGenerator) generateFrontmatter(ext *Extension) string {
 
 func (g *CCPageGenerator) generateCards(ext *Extension) string {
 	hasRepo := ext.URL.Valid && ext.URL.String != ""
-	hasSource := ext.Source.Valid && ext.Source.String != ""
-	if !hasRepo && !hasSource {
+	var sources []string
+	if ext.Source.Valid {
+		sources = strings.Fields(ext.Source.String)
+	}
+	if !hasRepo && len(sources) == 0 {
 		return ""
 	}
 	l := g.locale()
@@ -165,11 +168,10 @@ func (g *CCPageGenerator) generateCards(ext *Extension) string {
 		b.WriteString(fmt.Sprintf("  <a class=\"ext-card ext-card--repo\" href=\"%s\">\n    <div class=\"ext-card__kicker\">%s</div>\n    <div class=\"ext-card__title\">%s</div>\n    <div class=\"ext-card__desc\">%s</div>\n  </a>\n",
 			url, l.t("仓库", "Repository"), title, url))
 	}
-	if hasSource {
-		sourceURL := ext.GetSourceURL(l.region())
-		fileName := ext.GetSourceFilename()
+	for _, file := range sources {
+		fileName := sourceFilename(file)
 		b.WriteString(fmt.Sprintf("  <a class=\"ext-card ext-card--source\" href=\"%s\">\n    <div class=\"ext-card__kicker\">%s</div>\n    <div class=\"ext-card__title\">%s</div>\n    <div class=\"ext-card__desc\">%s</div>\n  </a>\n",
-			sourceURL, l.t("源码", "Source"), fileName, fileName))
+			sourceURL(file, l.region()), l.t("源码", "Source"), fileName, fileName))
 	}
 	b.WriteString("</div>\n\n")
 	return b.String()
