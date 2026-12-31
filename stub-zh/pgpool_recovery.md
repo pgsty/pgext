@@ -21,7 +21,7 @@ SELECT extversion FROM pg_extension WHERE extname = 'pgpool_recovery';
 
 ### 恢复后端节点
 
-先将目标节点从连接池摘除并停止其 PostgreSQL 服务，再由管理员通过 `pcp_recovery_node` 发起恢复。Pgpool-II 以 PostgreSQL 超级用户 `recovery_user` 连接主库，通过 `pgpool_recovery` 执行主库数据目录中配置的第一阶段脚本。参数包含目标主机和数据目录。四参数 SQL 重载的第四个参数是**主库**端口。
+先将目标节点从连接池摘除并停止其 PostgreSQL 服务，再由管理员通过 `pcp_recovery_node` 发起恢复。Pgpool-II 以 PostgreSQL 超级用户 `recovery_user` 连接主库，通过 `pgpool_recovery` 执行主库数据目录中配置的第一阶段脚本。参数包含目标主机和数据目录。四参数 SQL 重载的第四个参数是 **主库** 端口。
 
 流复制会跳过 `recovery_2nd_stage_command`，原生复制和快照隔离模式才执行第二阶段。随后 Pgpool-II 调用 `pgpool_remote_start` 启动恢复好的实例，检查连接后将节点接回连接池。脚本以 PostgreSQL 操作系统用户身份执行，应限制对脚本的写权限。
 
