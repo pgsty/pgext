@@ -2,18 +2,19 @@
 
 来源：
 
-- [CHANGELOG.md](https://api.pgxn.org/src/pg_gaps/pg_gaps-0.2.0/CHANGELOG.md)
+- [pg_gaps--0.2.0--0.2.1.sql](https://api.pgxn.org/src/pg_gaps/pg_gaps-0.2.1/pg_gaps--0.2.0--0.2.1.sql)
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_gaps/pg_gaps-0.2.1/CHANGELOG.md)
 - [pg_gaps--0.1.0--0.2.0.sql](https://api.pgxn.org/src/pg_gaps/pg_gaps-0.2.0/pg_gaps--0.1.0--0.2.0.sql)
-- [README.md](https://api.pgxn.org/src/pg_gaps/pg_gaps-0.2.0/README.md)
+- [README.md](https://api.pgxn.org/src/pg_gaps/pg_gaps-0.2.1/README.md)
 
 
-- [pg_gaps.control](https://api.pgxn.org/src/pg_gaps/pg_gaps-0.2.0/pg_gaps.control)
+- [pg_gaps.control](https://api.pgxn.org/src/pg_gaps/pg_gaps-0.2.1/pg_gaps.control)
 - [pg_gaps--0.2.0.sql](https://api.pgxn.org/src/pg_gaps/pg_gaps-0.2.0/pg_gaps--0.2.0.sql)
-- [ROADMAP.md](https://api.pgxn.org/src/pg_gaps/pg_gaps-0.2.0/ROADMAP.md)
-- [doc/DESIGN.md](https://api.pgxn.org/src/pg_gaps/pg_gaps-0.2.0/doc/DESIGN.md)
-- [LICENSE](https://api.pgxn.org/src/pg_gaps/pg_gaps-0.2.0/LICENSE)
+- [ROADMAP.md](https://api.pgxn.org/src/pg_gaps/pg_gaps-0.2.1/ROADMAP.md)
+- [doc/DESIGN.md](https://api.pgxn.org/src/pg_gaps/pg_gaps-0.2.1/doc/DESIGN.md)
+- [LICENSE](https://api.pgxn.org/src/pg_gaps/pg_gaps-0.2.1/LICENSE)
 
-`pg_gaps` 是面向关系数据缺失值的实验性贝叶斯模型扩展。0.2.0 包含模型目录、精确推断、可选采样和条件概率学习。control、安装 SQL 与变更日志均标为 0.2.0，README 的状态标题仍停留在 0.1.0。它面向 PostgreSQL 17–19，安装在固定的 `gaps` 模式中。
+`pg_gaps` 是面向关系数据缺失值的实验性贝叶斯模型扩展。0.2.1 包含模型目录、精确推断、可选采样和条件概率学习。control、安装 SQL 与变更日志均标为 0.2.1，README 的状态标题仍停留在 0.1.0。它面向 PostgreSQL 17–19，安装在固定的 `gaps` 模式中。
 
 ### 定义简单模型
 
@@ -59,3 +60,7 @@ ALTER EXTENSION pg_gaps UPDATE TO '0.2.0';
 ```
 
 模型数据会保留。已有表级 REVOKE 不变，但重建的函数恢复 PUBLIC EXECUTE，须重新应用限制。从 d35680c 升级还会创建带默认授权的 `gaps.model_member`，可能需要收紧权限。完成升级前，新库会拒绝通过旧 SQL 执行不兼容的 C 操作。
+
+### 0.2.1 的采样变化
+
+即使 `gaps.samples` 很小，每条 Gibbs 链也会丢弃至少前 1,000 轮采样。安装新库后重连或重启，再在各库执行 `ALTER EXTENSION pg_gaps UPDATE`。此操作保留已有模型，并使目录版本与动态库一致。

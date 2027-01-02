@@ -2,14 +2,14 @@
 
 Sources:
 
-- [README.md](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.1/README.md)
-- [pg_pure.control](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.1/pg_pure.control)
-- [pg_pureu.control](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.1/pg_pureu.control)
-- [pg_pure--0.1.sql](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.1/pg_pure--0.1.sql)
-- [pg_pureu--0.1.sql](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.1/pg_pureu--0.1.sql)
-- [CHANGELOG.md](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.1/CHANGELOG.md)
+- [README.md](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.2/README.md)
+- [pg_pure.control](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.2/pg_pure.control)
+- [pg_pureu.control](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.2/pg_pureu.control)
+- [pg_pure--0.1.sql](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.2/pg_pure--0.1.sql)
+- [pg_pureu--0.1.sql](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.2/pg_pureu--0.1.sql)
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.2/CHANGELOG.md)
 
-`pg_pureu` executes untrusted Pure scalar functions inside PostgreSQL and exposes SPI database access. It belongs to distribution `pg_pure` 0.12.1, with SQL version 0.1. Only superusers may create functions in this language: Pure can call arbitrary native functions through `extern`.
+`pg_pureu` executes untrusted Pure scalar functions inside PostgreSQL and exposes SPI database access. It belongs to distribution `pg_pure` 0.12.2, with SQL version 0.1. Only superusers may create functions in this language: Pure can call arbitrary native functions through `extern`.
 
 ### Core Workflow
 
@@ -60,3 +60,7 @@ Version 0.12.0 fixes a use-after-free while reporting result-conversion errors. 
 ### Distribution 0.12.1
 
 The Nix flake now builds and runs both language regression suites for PostgreSQL 17, 18 and 19 with server JIT enabled. This is build support, not a claim of package availability in every repository. Set the server's `PURELIB` to the installed module directory for modules such as `gsl::linalg`; the prelude alone does not need it. The flake does not run the TAP suite. SQL version remains 0.1.
+
+### Distribution 0.12.2
+
+The untrusted language stays at SQL version 0.1. Install the matching patched `libpure` runtime with the shared library. The SQL 0.2 privilege change applies to the separate `pg_pure` extension.

@@ -2,6 +2,11 @@
 
 来源：
 
+- [README.md](https://api.pgxn.org/src/pg_pinecone/pg_pinecone-0.16.0/README.md)
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_pinecone/pg_pinecone-0.16.0/CHANGELOG.md)
+- [pg_pinecone/pg_pinecone.control](https://api.pgxn.org/src/pg_pinecone/pg_pinecone-0.16.0/pg_pinecone/pg_pinecone.control)
+- [pg_pinecone/Cargo.toml](https://api.pgxn.org/src/pg_pinecone/pg_pinecone-0.16.0/pg_pinecone/Cargo.toml)
+- [pg_pinecone/sql/pg_pinecone--0.15.0--0.16.0.sql](https://api.pgxn.org/src/pg_pinecone/pg_pinecone-0.16.0/pg_pinecone/sql/pg_pinecone--0.15.0--0.16.0.sql)
 - [PGSTY PG18 DEB（Debian 12）](https://repo.pigsty.io/apt/pgsql/bookworm/pool/main/p/pg-pinecone/postgresql-18-pg-pinecone_0.15.0-1PGSTY~bookworm_amd64.deb)
 - [PGSTY PG18 RPM（EL9）](https://repo.pigsty.io/yum/pgsql/el9.x86_64/pg_pinecone_18-0.15.0-1PGSTY.el9.x86_64.rpm)
 - [使用说明](https://github.com/pinecone-io/pg_pinecone/blob/v0.15.0/README.md)
@@ -12,7 +17,7 @@
 - [升级指南](https://github.com/pinecone-io/pg_pinecone/blob/v0.15.0/docs/runbook.md)
 - [托管嵌入教程](https://github.com/pinecone-io/pg_pinecone/blob/v0.15.0/docs/tutorial-gemini-document-search.md)
 
-`pg_pinecone` 0.15.0 支持向量、全文和混合检索。默认的 `native` 引擎在 PostgreSQL 内建索引和查询，无需 API 密钥。也可以选用本地 `pgvector` 引擎，或把索引同步到 Pinecone 的 `remote` 引擎。请以超级用户身份安装扩展，先启用 `vector` 以注册向量运算符类。
+`pg_pinecone` 0.16.0 支持向量、全文和混合检索。默认的 `native` 引擎在 PostgreSQL 内建索引和查询，无需 API 密钥。也可以选用本地 `pgvector` 引擎，或把索引同步到 Pinecone 的 `remote` 引擎。请以超级用户身份安装扩展，先启用 `vector` 以注册向量运算符类。
 
 ### 创建 Native 索引
 
@@ -29,7 +34,7 @@ SELECT id FROM items ORDER BY embedding <=> '[1,2,4]' LIMIT 2;
 
 ### 安装与升级
 
-上游 0.15.0 支持 PostgreSQL 17、18，使用 cargo-pgrx 0.19.2。PGSTY 使用 pgrx 0.20.1，为 EL9/10、Debian 12/13 和 Ubuntu 22.04/24.04/26.04 的 x86_64 和 ARM64 提供 PostgreSQL 17–19 软件包。以 PostgreSQL 18 为例，EL 安装 `pg_pinecone_18`，Debian 和 Ubuntu 安装 `postgresql-18-pg-pinecone`，同时安装对应主版本的 pgvector。
+上游 0.16.0 支持 PostgreSQL 17–19，使用 cargo-pgrx 0.20.1。PGSTY 使用 pgrx 0.20.1，为 EL9/10、Debian 12/13 和 Ubuntu 22.04/24.04/26.04 的 x86_64 和 ARM64 提供 PostgreSQL 17–19 软件包。以 PostgreSQL 18 为例，EL 安装 `pg_pinecone_18`，Debian 和 Ubuntu 安装 `postgresql-18-pg-pinecone`，同时安装对应主版本的 pgvector。
 
 从 0.10.0 或更高版本原地升级时，先安装新版本文件，重启 PostgreSQL 以加载新库，再在每个数据库运行 `ALTER EXTENSION pg_pinecone UPDATE`。用 `pinecone.worker_version()` 检查编译版本与已安装版本是否一致。对 0.11.0 之前创建的原生内积索引，还需单独执行 `REINDEX`。旧的 `pinegres` 扩展不支持原地升级。
 
@@ -67,3 +72,7 @@ SELECT * FROM pinecone.doctor(remote => false);
 ### 0.15.0 的变化
 
 应用程序应根据具体的 SQLSTATE 处理错误。许多错误原先统一返回 `XX000`，现在会区分参数错误、对象不存在等情况，修复建议放在 `HINT` 中。可以用 `\df+ pinecone.*` 查看函数说明和示例。对大型表建原生索引时，扩展会根据内存预算抽样训练，设置 `client_min_messages = debug1` 可查看各阶段的耗时。
+
+### 0.16.0 的变化
+
+若服务器无法预加载后台进程，表所有者可以定期调用 `pinecone.drain(tbl, max_steps)`，分批投递异步队列中的任务。调用者必须有权读取 `pinecone.secret`。队列已暂停或调用者受行安全策略约束时，投递会被拒绝。对于启用了 `FORCE ROW LEVEL SECURITY` 的表，即使是超级用户也不能投递。

@@ -2,29 +2,35 @@
 
 来源：
 
-- [CHANGELOG.md](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.7/CHANGELOG.md)
-- [pg_tre.control](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.7/pg_tre.control)
+- [pg_tre--4.6.8--4.6.9.sql](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/sql/pg_tre--4.6.8--4.6.9.sql)
+- [README.md](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/README.md)
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/CHANGELOG.md)
+- [pg_tre.control](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/pg_tre.control)
+- [sql/pg_tre--4.6.7--4.6.8.sql](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.8/sql/pg_tre--4.6.7--4.6.8.sql)
+- [sql/pg_tre--4.6.8.sql](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.8/sql/pg_tre--4.6.8.sql)
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/CHANGELOG.md)
+- [pg_tre.control](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/pg_tre.control)
 - [pg_tre--4.6.6--4.6.7.sql](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.7/sql/pg_tre--4.6.6--4.6.7.sql)
-- [README.md](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.6/README.md)
-- [pg_tre.control](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.6/pg_tre.control)
-- [CHANGELOG.md](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.6/CHANGELOG.md)
+- [README.md](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/README.md)
+- [pg_tre.control](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/pg_tre.control)
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/CHANGELOG.md)
 - [pg_tre--4.6.6.sql](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.6/sql/pg_tre--4.6.6.sql)
 
-- [当前版本资料](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.3/README.md)
-- [当前版本资料](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.3/pg_tre.control)
-- [当前版本资料](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.3/CHANGELOG.md)
+- [当前版本资料](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/README.md)
+- [当前版本资料](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/pg_tre.control)
+- [当前版本资料](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/CHANGELOG.md)
 - [当前版本资料](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.3/sql/pg_tre--4.6.3.sql)
 
-- [README.md](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.2/README.md)
-- [pg_tre.control](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.2/pg_tre.control)
+- [README.md](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/README.md)
+- [pg_tre.control](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/pg_tre.control)
 - [sql/pg_tre--4.6.2.sql](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.2/sql/pg_tre--4.6.2.sql)
-- [CHANGELOG.md](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.2/CHANGELOG.md)
-- [LIMITATIONS.md](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.2/LIMITATIONS.md)
-- [META.json](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.2/META.json)
-- [.github/workflows/ci.yml](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.2/.github/workflows/ci.yml)
-- [库初始化](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.2/src/module.c)
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/CHANGELOG.md)
+- [LIMITATIONS.md](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/LIMITATIONS.md)
+- [META.json](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/META.json)
+- [.github/workflows/ci.yml](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/.github/workflows/ci.yml)
+- [库初始化](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/src/module.c)
 
-`pg_tre` 4.6.7 提供 `tre` 原生索引访问方法，对文本执行近似正则表达式匹配。上游支持 PostgreSQL 17–19。它利用码点三元组与倒排表缩小候选范围，再到堆表核对匹配。适合需要显式编辑代价的容错标识符、日志消息与词法模式检索。
+`pg_tre` 4.6.9 提供 `tre` 原生索引访问方法，对文本执行近似正则表达式匹配。上游支持 PostgreSQL 17–19。它利用码点三元组与倒排表缩小候选范围，再到堆表核对匹配。适合需要显式编辑代价的容错标识符、日志消息与词法模式检索。
 
 ### 启用与查询
 
@@ -117,3 +123,11 @@ SELECT E'a\nfoo' %~~ tre_pattern('(?n)^foo', 0) AS line_start,
 ### 升级到 4.6.7
 
 本版更新内置的 sparsemap 实现以及 PostgreSQL 19 的构建与 CI 覆盖。安装匹配文件后执行 `ALTER EXTENSION pg_tre UPDATE TO '4.6.7'`。4.6.6 至 4.6.7 的磁盘格式未变，无需新增 REINDEX 操作。跨更早的格式版本仍应遵循上述重建要求。
+
+### 4.6.8 的变化
+
+用 1.6.0 至 2.x 创建的索引在 4.1.0 及后续版本上可能误报损坏。安装新文件后执行 `ALTER EXTENSION pg_tre UPDATE TO '4.6.8'`。修复针对旧索引记录的读取方式。从 4.6.7 升级无需 `REINDEX`。升级后仍有报错时应继续排查。
+
+### 旧索引漏查问题
+
+4.6.9 修复了崩溃问题和与 `VACUUM` 并发时可能漏查匹配行的问题。安装新库，让已加载旧库的会话重连，再执行 `ALTER EXTENSION pg_tre UPDATE`。索引格式与 4.6.8 相同。若索引已在合并时丢失条目，使用 `REINDEX` 重建。

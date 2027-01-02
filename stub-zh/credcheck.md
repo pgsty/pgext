@@ -2,6 +2,11 @@
 
 来源：
 
+- [README.md](https://github.com/HexaCluster/credcheck/blob/24e3777212c9117676203ebecf078e8a8cc9169c/README.md)
+- [ChangeLog](https://github.com/HexaCluster/credcheck/blob/24e3777212c9117676203ebecf078e8a8cc9169c/ChangeLog)
+- [credcheck.control](https://github.com/HexaCluster/credcheck/blob/24e3777212c9117676203ebecf078e8a8cc9169c/credcheck.control)
+- [updates/credcheck--6.0.0--6.1.0.sql](https://github.com/HexaCluster/credcheck/blob/24e3777212c9117676203ebecf078e8a8cc9169c/updates/credcheck--6.0.0--6.1.0.sql)
+- [event_trigger.sql](https://github.com/HexaCluster/credcheck/blob/24e3777212c9117676203ebecf078e8a8cc9169c/event_trigger.sql)
 - [v6.0 README](https://github.com/HexaCluster/credcheck/blob/ac9127dfe0892579a42bd2255638f9948074a151/README.md)
 - [v6.0 changelog](https://github.com/HexaCluster/credcheck/blob/ac9127dfe0892579a42bd2255638f9948074a151/ChangeLog)
 - [SQL objects 6.0.0](https://github.com/HexaCluster/credcheck/blob/ac9127dfe0892579a42bd2255638f9948074a151/sql/credcheck--6.0.0.sql)
@@ -91,3 +96,7 @@ ALTER ROLE app_user SET credcheck_internal.force_change_password = true;
 `credcheck.password_valid_min` 为新建角色设置较短的初始密码有效期，默认 0 表示关闭；既有角色修改密码仍使用原有效期策略。新函数 `pg_check_password(username, password)` 检查候选凭证，违规时报错、通过时返回 true，不检查密码重用历史。
 
 `credcheck.lastlog` 默认关闭，启用后可用 pg_lastlog 查看会话与服务器启动、关闭事件；可选 SQL 跟踪会记录查询文本，应明确访问权限和保留范围。PgBouncer 的失败次数和首次登录改密集成需要按官方文档配置额外 SQL 与连接池钩子，预加载扩展不会自动完成。`credcheck.no_password_logging` 现在遮蔽密码字面量而保留错误语句结构。此版还修复自助 ALTER ROLE 权限提升和内存缺陷。
+
+### 从 6.0.0 升级到 6.1.0
+
+先升级备库，再升级主库。安装对应文件，重启服务以加载新库。在启用该扩展的每个可写数据库执行 `ALTER EXTENSION credcheck UPDATE TO '6.1.0'`。升级会重建 `pg_banned_role`，请事先记录并在升级后恢复自定义授权。若安装了可选的登录事件触发器，还需按发行说明单独为 `warning_valid_until()` 固定 `search_path`。

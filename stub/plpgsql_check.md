@@ -2,10 +2,11 @@
 
 Sources:
 
-- [README.md](https://api.pgxn.org/src/plpgsql_check/plpgsql_check-2.12.1/README.md)
-- [plpgsql_check.control](https://api.pgxn.org/src/plpgsql_check/plpgsql_check-2.12.1/plpgsql_check.control)
-- [plpgsql_check--2.12.sql](https://api.pgxn.org/src/plpgsql_check/plpgsql_check-2.12.1/plpgsql_check--2.12.sql)
-- [v2.12.1 release](https://github.com/okbob/plpgsql_check/releases/tag/v2.12.1)
+- [README.md](https://api.pgxn.org/src/plpgsql_check/plpgsql_check-2.12.2/README.md)
+- [plpgsql_check.control](https://api.pgxn.org/src/plpgsql_check/plpgsql_check-2.12.2/plpgsql_check.control)
+- [plpgsql_check--2.12.sql](https://api.pgxn.org/src/plpgsql_check/plpgsql_check-2.12.2/plpgsql_check--2.12.sql)
+- [v2.12.2 release](https://github.com/okbob/plpgsql_check/releases/tag/v2.12.2)
+- [sql/plpgsql_check_stmtwalk.sql](https://github.com/okbob/plpgsql_check/blob/fe945c992c945635c12f31920771ff27fcc39cae/sql/plpgsql_check_stmtwalk.sql)
 - [2.11.3 distribution](https://pgxn.org/dist/plpgsql_check/2.11.3/)
 
 - [2.11.3 source](https://api.pgxn.org/src/plpgsql_check/plpgsql_check-2.11.3/README.md)
@@ -19,7 +20,7 @@ Sources:
 
 `plpgsql_check` is a PL/pgSQL checker, linter, profiler, tracer, and coverage tool. It analyzes PL/pgSQL function bodies with PostgreSQL's own parser and executor infrastructure, so many problems that would otherwise appear only at runtime can be found during development or CI.
 
-Upstream distribution 2.12.1 installs SQL extension version `2.12`. The README covers PostgreSQL 14–20, including development targets; this is not a binary-package availability claim.
+Upstream distribution 2.12.2 installs SQL extension version `2.12`. The README covers PostgreSQL 14–20, including development targets; this is not a binary-package availability claim.
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS plpgsql_check;
@@ -217,3 +218,7 @@ Distribution 2.11.3 fixes a possible crash while checking functions. The SQL ext
 ### Distribution 2.12.1
 
 This release installs SQL version `2.12`, supports PostgreSQL 14–20 per upstream, and adds the tabular branch profiler `plpgsql_profiler_function_branches_tb`. The distribution ships the installation script for SQL 2.12 only. When moving from SQL 2.11, review dependent objects and test extension recreation on a copy.
+
+### Distribution 2.12.2
+
+This release fixes a spurious performance warning for a `SELECT INTO` that reads from a common table expression. When reviewing a previous report, rerun `plpgsql_check_function()` with `performance_warnings` enabled after loading the updated library. The SQL extension version remains `2.12`.

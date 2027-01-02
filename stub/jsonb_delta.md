@@ -2,6 +2,10 @@
 
 Sources:
 
+- [CHANGELOG.md](https://github.com/evoludigit/jsonb_delta/blob/33066a3866b7f05cb5b450fba50977ffc9db8da3/CHANGELOG.md)
+- [jsonb_delta.control](https://github.com/evoludigit/jsonb_delta/blob/33066a3866b7f05cb5b450fba50977ffc9db8da3/jsonb_delta.control)
+- [sql/jsonb_delta--0.4.1--0.5.0.sql](https://github.com/evoludigit/jsonb_delta/blob/33066a3866b7f05cb5b450fba50977ffc9db8da3/sql/jsonb_delta--0.4.1--0.5.0.sql)
+- [sql/jsonb_delta--0.5.0.sql](https://github.com/evoludigit/jsonb_delta/blob/33066a3866b7f05cb5b450fba50977ffc9db8da3/sql/jsonb_delta--0.5.0.sql)
 - [CHANGELOG.md](https://github.com/evoludigit/jsonb_delta/blob/v0.4.1/CHANGELOG.md)
 - [jsonb_delta.control](https://github.com/evoludigit/jsonb_delta/blob/v0.4.1/jsonb_delta.control)
 - [jsonb_delta--0.4.1.sql](https://github.com/evoludigit/jsonb_delta/blob/v0.4.1/sql/jsonb_delta--0.4.1.sql)
@@ -15,7 +19,7 @@ Sources:
 - [Versioned SQL](https://github.com/evoludigit/jsonb_delta/blob/32e7fd6bc724ffec31350fc3d02dbf50050d832f/sql/jsonb_delta--0.3.2.sql)
 - [Changelog](https://github.com/evoludigit/jsonb_delta/blob/32e7fd6bc724ffec31350fc3d02dbf50050d832f/CHANGELOG.md)
 
-`jsonb_delta` 0.4.1 provides JSONB changesets, keyed array edits and merge helpers. Functions return new JSONB values; persisting a result still uses an ordinary PostgreSQL row update and MVCC.
+`jsonb_delta` 0.5.0 provides JSONB changesets, keyed array edits and merge helpers. Functions return new JSONB values; persisting a result still uses an ordinary PostgreSQL row update and MVCC.
 
 ### Core Workflow
 
@@ -49,8 +53,10 @@ The extension is not relocatable. Most transformation functions are immutable, s
 
 Version 0.3.0 corrected numeric-value matching, text/UUID batch keys and identifier precision. Version 0.3.2 adds a PostgreSQL 18 release build. Its SQL upgrade advances the version label and preserves the 0.3.1 function signatures and behavior. Earlier installations have an upgrade chain through 0.2.0 and 0.3.0. Install matching binaries before applying the SQL upgrade, and replace sessions that have loaded an older library.
 
-### 0.4.1 Compatibility
+### 0.5.0 Compatibility
 
-The current release uses pgrx 0.20.1 and supports PostgreSQL 15–19. PostgreSQL 14 deployments stay on 0.3.2. The 16 SQL function signatures remain compatible. After installing matching files on a supported major, apply `ALTER EXTENSION jsonb_delta UPDATE TO '0.4.1'`.
+The current release uses pgrx 0.20.1 and supports PostgreSQL 15–19. PostgreSQL 14 deployments stay on 0.3.2. The 16 SQL function signatures remain compatible. After installing matching files on a supported major, apply `ALTER EXTENSION jsonb_delta UPDATE TO '0.5.0'`.
 
 The release restores object-type validation for array edits and applies the documented depth cap to `jsonb_array_update_where`.
+
+Version 0.5.0 preserves untouched numbers in `jsonb_apply_changeset`. Recompute any previously rounded documents from their source data. `jsonb_merge_at_path` and `jsonb_smart_patch_nested` reject paths longer than 200 elements.

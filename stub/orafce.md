@@ -2,14 +2,16 @@
 
 Sources:
 
-- [README.asciidoc](https://github.com/orafce/orafce/blob/VERSION_4_17_3/README.asciidoc)
-- [orafce.control](https://github.com/orafce/orafce/blob/VERSION_4_17_3/orafce.control)
-- [orafce--4.17.sql](https://github.com/orafce/orafce/blob/VERSION_4_17_3/orafce--4.17.sql)
-- [orafce--4.16--4.17.sql](https://github.com/orafce/orafce/blob/VERSION_4_17_3/orafce--4.16--4.17.sql)
-- [file.c](https://github.com/orafce/orafce/blob/VERSION_4_17_3/file.c)
-- [PGXN 4.17.3](https://pgxn.org/dist/orafce/4.17.3/)
+- [README.asciidoc](https://github.com/orafce/orafce/blob/273288a02a6996882ff1b32b325241e9c85fc861/README.asciidoc)
+- [orafce.control](https://github.com/orafce/orafce/blob/273288a02a6996882ff1b32b325241e9c85fc861/orafce.control)
+- [orafce--4.17.sql](https://github.com/orafce/orafce/blob/273288a02a6996882ff1b32b325241e9c85fc861/orafce--4.17.sql)
+- [orafce--4.16--4.17.sql](https://github.com/orafce/orafce/blob/273288a02a6996882ff1b32b325241e9c85fc861/orafce--4.16--4.17.sql)
+- [file.c](https://github.com/orafce/orafce/blob/273288a02a6996882ff1b32b325241e9c85fc861/file.c)
+- [math.c](https://github.com/orafce/orafce/blob/273288a02a6996882ff1b32b325241e9c85fc861/math.c)
+- [sql/orafce.sql](https://github.com/orafce/orafce/blob/273288a02a6996882ff1b32b325241e9c85fc861/sql/orafce.sql)
+- [PGXN 4.17.4](https://pgxn.org/dist/orafce/4.17.4/)
 
-`orafce` provides Oracle-compatible functions, types and utility packages. Distribution 4.17.3 uses control and SQL extension version 4.17; the two numbers describe different layers.
+`orafce` provides Oracle-compatible functions, types and utility packages. Distribution 4.17.4 uses control and SQL extension version 4.17; the two numbers describe different layers.
 
 ### Core Workflow
 
@@ -42,3 +44,11 @@ Distribution 4.16.13 fixes additional possible `dbms_sql` crashes. The control v
 ### 4.17 Compatibility Objects
 
 Distribution 4.17.1 adds `utl_raw` byte operations, including `utl_raw.cast_to_raw`, `utl_raw.cast_to_varchar2`, `utl_raw.substr` and bitwise functions. `utl_raw.substr` rejects a null value, invalid start, nonpositive length or a range past the end. `oracle.hextoraw`, `oracle.rawtohex`, `oracle.empty_clob`, `oracle.empty_blob` and `oracle.from_tz` are also added. USER_TABLES and USER_TAB_COLUMNS now restrict their results to the current schema. After installing the new distribution, run `ALTER EXTENSION orafce UPDATE TO '4.17'` and reconnect to use the new library.
+
+### Rounding in 4.17.4
+
+When the quotient is halfway between integers, `oracle.remainder` now chooses the nearest even integer to compute the remainder. Verify applications that depend on the sign at a tie. The following calls return `1` and `-1` respectively.
+
+```sql
+SELECT oracle.remainder(5, 2), oracle.remainder(3, 2);
+```

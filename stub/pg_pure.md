@@ -2,14 +2,15 @@
 
 Sources:
 
-- [README.md](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.1/README.md)
-- [pg_pure.control](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.1/pg_pure.control)
-- [pg_pureu.control](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.1/pg_pureu.control)
-- [pg_pure--0.1.sql](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.1/pg_pure--0.1.sql)
-- [pg_pureu--0.1.sql](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.1/pg_pureu--0.1.sql)
-- [CHANGELOG.md](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.1/CHANGELOG.md)
+- [pg_pure--0.1--0.2.sql](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.2/pg_pure--0.1--0.2.sql)
+- [README.md](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.2/README.md)
+- [pg_pure.control](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.2/pg_pure.control)
+- [pg_pureu.control](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.2/pg_pureu.control)
+- [pg_pure--0.1.sql](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.2/pg_pure--0.1.sql)
+- [pg_pureu--0.1.sql](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.2/pg_pureu--0.1.sql)
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.2/CHANGELOG.md)
 
-`pg_pure` provides the trusted Pure procedural language and SPI database access. Distribution 0.12.1 retains SQL extension version 0.1. Since 0.2.0, trusted functions execute in a libpure safe-mode interpreter; the earlier execution refusal no longer applies.
+`pg_pure` provides the Pure procedural language and SPI access on PostgreSQL 17–19. Distribution 0.12.2 uses SQL version 0.2. Only a superuser may install this non-relocatable extension.
 
 ### Core Workflow
 
@@ -20,7 +21,7 @@ LANGUAGE pg_pure AS $$ foldl (*) 1L (1..n) $$;
 SELECT pure_factorial(30);
 ```
 
-The extension is trusted and non-relocatable. Ordinary roles with the required database and schema privileges may install it and define functions in the trusted language. PostgreSQL 17–19 and the upstream embeddable libpure fork at revision ab12de13 or later are required.
+PostgreSQL marks the language as trusted. Grant `USAGE` only to roles you trust with the server process.
 
 ### Types and Database Access
 
@@ -74,3 +75,7 @@ Version 0.12.0 fixes a use-after-free while reporting result-conversion errors. 
 ### Distribution 0.12.1
 
 The Nix flake now builds and runs both language regression suites for PostgreSQL 17, 18 and 19 with server JIT enabled. This is build support, not a claim of package availability in every repository. Set the server's `PURELIB` to the installed module directory for modules such as `gsl::linalg`; the prelude alone does not need it. The flake does not run the TAP suite. SQL version remains 0.1.
+
+### Upgrade to SQL 0.2
+
+Install the matching patched `libpure` build specified by distribution 0.12.2. Run `ALTER EXTENSION pg_pure UPDATE` to revoke language usage from `PUBLIC`. Review explicit grants separately. Safe mode cannot isolate hostile code.

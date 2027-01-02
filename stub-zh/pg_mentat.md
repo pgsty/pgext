@@ -2,7 +2,8 @@
 
 来源：
 
-- [pg_gaps.md](https://api.pgxn.org/src/pg_mentat/pg_mentat-1.22.0/docs/src/pg_gaps.md)
+- [pg_mentat--1.22.0--1.23.0.sql](https://api.pgxn.org/src/pg_mentat/pg_mentat-1.23.0/crates/pg/pg_mentat/sql/pg_mentat--1.22.0--1.23.0.sql)
+- [pg_gaps.md](https://api.pgxn.org/src/pg_mentat/pg_mentat-1.23.0/docs/src/pg_gaps.md)
 - [pg_mentat--1.21.1--1.22.0.sql](https://api.pgxn.org/src/pg_mentat/pg_mentat-1.22.0/crates/pg/pg_mentat/sql/pg_mentat--1.21.1--1.22.0.sql)
 
 - [v1.22.0 README](https://api.pgxn.org/src/pg_mentat/pg_mentat-1.22.0/README.md)
@@ -19,7 +20,7 @@
 - [1.18.0 查询函数](https://api.pgxn.org/src/pg_mentat/pg_mentat-1.22.0/crates/pg/pg_mentat/src/functions/query.rs)
 - [1.18.0 pull 函数](https://api.pgxn.org/src/pg_mentat/pg_mentat-1.22.0/crates/pg/pg_mentat/src/functions/pull.rs)
 
-`pg_mentat` 1.22.0 在 PostgreSQL 内实现与 Datomic 兼容的数据模型和 Datalog 查询引擎。它将不可变事实存储为有类型的 datom，并通过 SQL 函数提供模式事务、Datalog 查询、pull 表达式、时间旅行、事务历史和永久切除功能。它适用于需要这种模型的应用；并非关系表或 SQL 的透明替代品。
+`pg_mentat` 1.23.0 在 PostgreSQL 内实现与 Datomic 兼容的数据模型和 Datalog 查询引擎。它将不可变事实存储为有类型的 datom，并通过 SQL 函数提供模式事务、Datalog 查询、pull 表达式、时间旅行、事务历史和永久切除功能。它适用于需要这种模型的应用；并非关系表或 SQL 的透明替代品。
 
 ### 安装并定义模式
 
@@ -208,3 +209,7 @@ SELECT public.q(
 1.22.0 可在 PostgreSQL 17 及以上版本中与 `pg_gaps` 集成。`mentat.create_gaps_view()` 将当前基数为一的属性映射为文本列，缺失值使用 NULL；它无需安装另一个扩展即可工作，但由于采用调用者权限视图语义，要求 PostgreSQL 15 及以上版本。`mentat.gaps_declare()` 为模型声明属性的取值域与条带。Datalog 函数 `gaps-marginals` 和 `gaps-impute` 分别提供缺失值概率与最可能的补全结果。`mentat.has_pg_gaps()` 检查可用性，`mentat.gaps_column()` 确定属性对应的视图列。
 
 安装匹配的文件后，执行 `ALTER EXTENSION pg_mentat UPDATE TO '1.22.0';` 添加辅助函数。1.21.0 所述的 PostgreSQL 最低小版本要求仍然适用。该可选集成不会使 pg_gaps 成为普通 Datalog 查询的必需依赖。
+
+### 升级到 1.23.0
+
+先检查订阅查询和 `on_write` 视图。查询出错可能阻塞对应存储的所有写入。安装文件后让所有会话重连，若已预加载则重启。在新会话中执行 `ALTER EXTENSION pg_mentat UPDATE`。若使用订阅或写入触发的视图，再执行 `SELECT mentat.restore_triggers()`，并按发行说明刷新统计信息。

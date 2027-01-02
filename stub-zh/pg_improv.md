@@ -2,14 +2,15 @@
 
 来源：
 
-- [发行日志](https://api.pgxn.org/src/pg_improv/pg_improv-0.15.0/CHANGELOG.md)
+- [pg_improv--0.15.0--0.15.1.sql](https://api.pgxn.org/src/pg_improv/pg_improv-0.15.1/crates/pg_improv/sql/pg_improv--0.15.0--0.15.1.sql)
+- [发行日志](https://api.pgxn.org/src/pg_improv/pg_improv-0.15.1/CHANGELOG.md)
 
-- [官方资料](https://api.pgxn.org/src/pg_improv/pg_improv-0.15.0/crates/pg_improv/README.md)
-- [官方资料](https://api.pgxn.org/src/pg_improv/pg_improv-0.15.0/crates/pg_improv/pg_improv.control)
-- [官方资料](https://api.pgxn.org/src/pg_improv/pg_improv-0.15.0/crates/pg_improv/Cargo.toml)
-- [SQL 升级脚本](https://api.pgxn.org/src/pg_improv/pg_improv-0.15.0/crates/pg_improv/sql/pg_improv--0.13.0--0.14.0.sql)
+- [官方资料](https://api.pgxn.org/src/pg_improv/pg_improv-0.15.1/crates/pg_improv/README.md)
+- [官方资料](https://api.pgxn.org/src/pg_improv/pg_improv-0.15.1/crates/pg_improv/pg_improv.control)
+- [官方资料](https://api.pgxn.org/src/pg_improv/pg_improv-0.15.1/crates/pg_improv/Cargo.toml)
+- [SQL 升级脚本](https://api.pgxn.org/src/pg_improv/pg_improv-0.15.1/crates/pg_improv/sql/pg_improv--0.13.0--0.14.0.sql)
 
-`pg_improv` 0.15.0 将 PostgreSQL 表绑定到多维模型，计算公式并物化结果。它支持 PostgreSQL 15–19，安装需要超级用户。以下示例使用手工同步模式，无需预加载库。
+`pg_improv` 0.15.1 将 PostgreSQL 表绑定到多维模型，计算公式并物化结果。它支持 PostgreSQL 15–19，安装需要超级用户。以下示例使用手工同步模式，无需预加载库。
 
 ### 核心流程
 
@@ -68,3 +69,7 @@ ALTER EXTENSION pg_improv UPDATE TO '0.14.0';
 ### PostgreSQL 19
 
 0.15.0 增加 PostgreSQL 19 构建与测试，并验证从 PostgreSQL 18 升级到 19。同一发行版中的桌面、Android 和 DuckDB 功能属于独立组件，不改变 PostgreSQL 扩展的 SQL 使用流程。
+
+### 升级到 0.15.1 后复核模型
+
+执行 `ALTER EXTENSION pg_improv UPDATE` 并重启。若写入会话的 `DateStyle` 或 `TimeZone` 不同，对受影响的每个 `trigger` 或 `commit` 模型执行一次 `improv.recalc`。对分区表上的每个触发器模型重新执行 `improv.set_sync_mode('<model>', 'trigger')`。涉及缺失单元格的公式需重新核对汇总值。

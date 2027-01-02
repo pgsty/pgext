@@ -2,8 +2,10 @@
 
 Sources:
 
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_snowid/pg_snowid-3.5.0/CHANGELOG.md)
+- [pg_snowid--3.4.5--3.5.0.sql](https://api.pgxn.org/src/pg_snowid/pg_snowid-3.5.0/sql/pg_snowid--3.4.5--3.5.0.sql)
 - [README.md](https://github.com/rixlhq/snowid-postgres/blob/1c6dc7205c698a4b59d0117b5b32246260e53883/README.md)
-- [pg_snowid.control](https://github.com/rixlhq/snowid-postgres/blob/1c6dc7205c698a4b59d0117b5b32246260e53883/pg_snowid.control)
+- [pg_snowid.control](https://api.pgxn.org/src/pg_snowid/pg_snowid-3.5.0/pg_snowid.control)
 - [lib.rs](https://github.com/rixlhq/snowid-postgres/blob/1c6dc7205c698a4b59d0117b5b32246260e53883/src/lib.rs)
 - [generators.rs](https://github.com/rixlhq/snowid-postgres/blob/1c6dc7205c698a4b59d0117b5b32246260e53883/src/generators.rs)
 - [CHANGELOG.md](https://github.com/rixlhq/snowid-postgres/blob/1c6dc7205c698a4b59d0117b5b32246260e53883/CHANGELOG.md)
@@ -56,3 +58,7 @@ FROM event;
 ```
 
 Replace the preloaded library for the correct server major, restart, then check the installed SQL upgrade path. Reapply the node ID before the first write after every restart or failover.
+
+### CloudNativePG in 3.5.0
+
+The release adds a CloudNativePG extension image build and records the image digest. When using that delivery method, check the digest and PostgreSQL major version before rollout. An image alone does not configure `shared_preload_libraries` or assign a unique node ID.

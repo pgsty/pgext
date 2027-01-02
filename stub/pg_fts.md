@@ -2,13 +2,18 @@
 
 Sources:
 
+- [README.md](https://api.pgxn.org/src/pg_fts/pg_fts-1.19.0/README.md)
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_fts/pg_fts-1.19.0/CHANGELOG.md)
+- [pg_fts.control](https://api.pgxn.org/src/pg_fts/pg_fts-1.19.0/pg_fts.control)
+- [pg_fts--1.19.0.sql](https://api.pgxn.org/src/pg_fts/pg_fts-1.19.0/pg_fts--1.19.0.sql)
+- [pg_fts--1.18.8--1.19.0.sql](https://api.pgxn.org/src/pg_fts/pg_fts-1.19.0/pg_fts--1.18.8--1.19.0.sql)
 - [README.md](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.7/README.md)
 - [pg_fts.control](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.7/pg_fts.control)
 - [CHANGELOG.md](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.7/CHANGELOG.md)
 - [pg_fts--1.18.7.sql](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.7/pg_fts--1.18.7.sql)
 - [pg_fts--1.18.6--1.18.7.sql](https://api.pgxn.org/src/pg_fts/pg_fts-1.18.7/pg_fts--1.18.6--1.18.7.sql)
 
-`pg_fts` 1.18.7 provides full-text search with BM25/BM25F ranking and the dedicated fts inverted index. PostgreSQL 17, 18 and 19 are supported; 19 is tested against the 19.0 release. The control is trusted and relocatable, and basic use needs no shared preload. Correct first-query ranked planning has the preload requirement below.
+`pg_fts` 1.19.0 provides full-text search with BM25/BM25F ranking and the dedicated fts inverted index. PostgreSQL 17, 18 and 19 are supported; 19 is tested against the 19.0 release. The control is trusted and relocatable, and basic use needs no shared preload. Correct first-query ranked planning has the preload requirement below.
 
 ### Search and Rank
 
@@ -112,3 +117,7 @@ The vendored sparsemap fixes in 1.18.6 preserve SQL objects, the disk format and
 ### Upgrade to 1.18.7
 
 Version 1.18.7 updates the vendored sparsemap to 5.10.0. From 1.18.6 there are no SQL-object, index-format or scoring changes and no new REINDEX requirement. Install matching files, replace sessions holding the old library and run `ALTER EXTENSION pg_fts UPDATE TO '1.18.7'`. Historical data repairs described above still apply.
+
+### Changes in 1.19.0
+
+Install the library on physical standbys first, reconnect old sessions and run `ALTER EXTENSION pg_fts UPDATE TO '1.19.0'`. New wordless documents are indexed so that negated searches can find them. Run `REINDEX` to include older rows containing only stop words or empty text. Storing such a row raises the index format to 5. Never open these indexes with 1.14.0 or earlier. Restart the server when upgrading from those versions.

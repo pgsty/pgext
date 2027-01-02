@@ -2,20 +2,25 @@
 
 Sources:
 
-- [README.md](https://github.com/pranshu05/pgQuant/blob/v0.7.11/README.md)
-- [Cargo.toml](https://github.com/pranshu05/pgQuant/blob/v0.7.11/Cargo.toml)
-- [pgquant.control](https://github.com/pranshu05/pgQuant/blob/v0.7.11/pgquant.control)
-- [v0.7.11](https://github.com/pranshu05/pgQuant/releases/tag/v0.7.11)
-- [src/spi_helpers.rs](https://github.com/pranshu05/pgQuant/blob/v0.7.11/src/spi_helpers.rs)
-- [src/lib.rs](https://github.com/pranshu05/pgQuant/blob/v0.7.11/src/lib.rs)
-- [docs/returns.md](https://github.com/pranshu05/pgQuant/blob/v0.7.11/docs/returns.md)
-- [docs/risk.md](https://github.com/pranshu05/pgQuant/blob/v0.7.11/docs/risk.md)
-- [docs/volatility.md](https://github.com/pranshu05/pgQuant/blob/v0.7.11/docs/volatility.md)
-- [docs/covariance.md](https://github.com/pranshu05/pgQuant/blob/v0.7.11/docs/covariance.md)
-- [docs/factors.md](https://github.com/pranshu05/pgQuant/blob/v0.7.11/docs/factors.md)
-- [docs/optimization.md](https://github.com/pranshu05/pgQuant/blob/v0.7.11/docs/optimization.md)
+- [README.md](https://github.com/pranshu05/pgQuant/blob/197f20823dddf6b0a941a3e840d1091c951856f3/README.md)
+- [pgquant.control](https://github.com/pranshu05/pgQuant/blob/197f20823dddf6b0a941a3e840d1091c951856f3/pgquant.control)
+- [Cargo.toml](https://github.com/pranshu05/pgQuant/blob/197f20823dddf6b0a941a3e840d1091c951856f3/Cargo.toml)
+- [docs/optimization.md](https://github.com/pranshu05/pgQuant/blob/197f20823dddf6b0a941a3e840d1091c951856f3/docs/optimization.md)
+- [docs/returns.md](https://github.com/pranshu05/pgQuant/blob/197f20823dddf6b0a941a3e840d1091c951856f3/docs/returns.md)
+- [docs/risk.md](https://github.com/pranshu05/pgQuant/blob/197f20823dddf6b0a941a3e840d1091c951856f3/docs/risk.md)
+- [v0.16.0](https://github.com/pranshu05/pgQuant/releases/tag/v0.16.0)
+- [src/spi_helpers.rs](https://github.com/pranshu05/pgQuant/blob/197f20823dddf6b0a941a3e840d1091c951856f3/src/spi_helpers.rs)
+- [src/lib.rs](https://github.com/pranshu05/pgQuant/blob/197f20823dddf6b0a941a3e840d1091c951856f3/src/lib.rs)
+- [docs/volatility.md](https://github.com/pranshu05/pgQuant/blob/197f20823dddf6b0a941a3e840d1091c951856f3/docs/volatility.md)
+- [docs/covariance.md](https://github.com/pranshu05/pgQuant/blob/197f20823dddf6b0a941a3e840d1091c951856f3/docs/covariance.md)
+- [docs/factors.md](https://github.com/pranshu05/pgQuant/blob/197f20823dddf6b0a941a3e840d1091c951856f3/docs/factors.md)
+- [src/covariance/oas.rs](https://github.com/pranshu05/pgQuant/blob/197f20823dddf6b0a941a3e840d1091c951856f3/src/covariance/oas.rs)
+- [src/risk/var_es.rs](https://github.com/pranshu05/pgQuant/blob/197f20823dddf6b0a941a3e840d1091c951856f3/src/risk/var_es.rs)
+- [src/risk/es_backtest.rs](https://github.com/pranshu05/pgQuant/blob/197f20823dddf6b0a941a3e840d1091c951856f3/src/risk/es_backtest.rs)
+- [src/covariance/nearest_correlation_sql.rs](https://github.com/pranshu05/pgQuant/blob/197f20823dddf6b0a941a3e840d1091c951856f3/src/covariance/nearest_correlation_sql.rs)
+- [src/optimization/risk_decomposition.rs](https://github.com/pranshu05/pgQuant/blob/197f20823dddf6b0a941a3e840d1091c951856f3/src/optimization/risk_decomposition.rs)
 
-`pgquant` 0.7.11 computes portfolio returns, volatility, covariance, value at risk and expected shortfall in PostgreSQL. It also supports factor construction, long-only and unconstrained mean-variance optimization, and Black–Litterman models.
+`pgquant` 0.19.0 computes portfolio returns, volatility, covariance, value at risk and expected shortfall in PostgreSQL. It also supports factor construction, long-only and unconstrained mean-variance optimization, and Black–Litterman models.
 
 ### Core Workflow
 
@@ -28,7 +33,7 @@ SELECT pgquant_es_t(0.001, 0.015, 5.0, 0.95);
 
 ### Operational Boundaries
 
-Upstream documents PostgreSQL 14–17. The control file permits non-superuser installation but does not mark the extension trusted. No preload is specified. Return queries must select symbol, date and price in that order. The functions sort by symbol and date and skip the first observation for each symbol. In 0.7.11, query columns for prices, returns, characteristics and weights accept `DOUBLE PRECISION` or `NUMERIC`. The latter converts to double precision. Bucket columns still require `INTEGER`. Supply trusted SQL text. Confidence levels, distribution assumptions and input validation affect results; Student-t ES requires degrees of freedom greater than one.
+Upstream documents PostgreSQL 15–18. The control file permits non-superuser installation but does not mark the extension trusted. No preload is specified. Return queries must select symbol, date and price in that order. The functions sort by symbol and date and skip the first observation for each symbol. In 0.7.11, query columns for prices, returns, characteristics and weights accept `DOUBLE PRECISION` or `NUMERIC`. The latter converts to double precision. Bucket columns still require `INTEGER`. Supply trusted SQL text. Confidence levels, distribution assumptions and input validation affect results; Student-t ES requires degrees of freedom greater than one.
 
 ### Volatility and Covariance
 
@@ -88,3 +93,19 @@ Version 0.7.2 corrects the variance scaling factor used for Ledoit–Wolf shrink
 `pgquant_rolling_var_es` computes historical VaR and ES per symbol through the current observation. For a one-period out-of-sample backtest, use the preceding observation’s VaR for each symbol so the forecast excludes the return being tested.
 
 `pgquant_var_backtest` takes returns and positive loss forecasts aligned by period. It counts an exception only when `returns[i] < -var_forecast[i]`. It reports Kupiec unconditional coverage, Christoffersen independence and joint conditional coverage. Undefined statistics and their p-values are `NULL`.
+
+In 0.13.0, `pgquant_shrinkage_cov_oas(query)` estimates covariance with Oracle Approximating Shrinkage. Supply a query returning symbol, date and return in that order. It needs at least two symbols and three dates shared across all symbols. Missing observations reduce the usable sample.
+
+### Filtered risk and expected shortfall backtests
+
+Versions 0.14.0 and 0.15.0 add `pgquant_var_fhs` and `pgquant_es_fhs` for filtered historical simulation, and `pgquant_es_backtest` for comparing forecasts with realized returns. Supply three equal-length arrays in the same date order, followed by the confidence level. Use signed returns and positive loss forecasts, with expected shortfall at least as large as VaR. Without exceptions, `z1` is `NULL`.
+
+`pgquant_nearest_correlation` approximates a nearby correlation matrix and reports the distance to the input. `pgquant_risk_decomposition` now rejects asymmetric covariance matrices.
+
+### Portfolio inputs in 0.16.0
+
+`pgquant_mdp_optimize` takes a covariance matrix and maximizes the diversification ratio. `pgquant_risk_budget_optimize` takes the same matrix plus an array of risk budgets in asset order. Validate portfolio inputs before calling either routine. The release rejects null portfolio inputs, non-finite returns for covariance estimates and too few common dates for portfolio returns.
+
+### Time series and covariance in 0.19.0
+
+Use `pgquant_rolling_sharpe` to track the Sharpe ratio across successive windows. For distribution diagnostics, `pgquant_jarque_bera` reports skewness and excess kurtosis. Use `pgquant_rmt_spectrum` to inspect the eigenvalues before cleaning a covariance matrix with `pgquant_cov_rmt`.

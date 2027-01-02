@@ -2,14 +2,14 @@
 
 来源：
 
-- [README.md](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.1/README.md)
-- [pg_pure.control](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.1/pg_pure.control)
-- [pg_pureu.control](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.1/pg_pureu.control)
-- [pg_pure--0.1.sql](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.1/pg_pure--0.1.sql)
-- [pg_pureu--0.1.sql](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.1/pg_pureu--0.1.sql)
-- [CHANGELOG.md](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.1/CHANGELOG.md)
+- [README.md](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.2/README.md)
+- [pg_pure.control](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.2/pg_pure.control)
+- [pg_pureu.control](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.2/pg_pureu.control)
+- [pg_pure--0.1.sql](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.2/pg_pure--0.1.sql)
+- [pg_pureu--0.1.sql](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.2/pg_pureu--0.1.sql)
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_pure/pg_pure-0.12.2/CHANGELOG.md)
 
-`pg_pureu` 在 PostgreSQL 中执行非受信任的 Pure 标量函数，并提供 SPI 数据库访问能力。它属于 `pg_pure` 0.12.1 分发，SQL 版本为 0.1。只有超级用户才能用该语言创建函数，因为 Pure 可以通过 `extern` 调用任意原生函数。
+`pg_pureu` 在 PostgreSQL 中执行非受信任的 Pure 标量函数，并提供 SPI 数据库访问能力。它属于 `pg_pure` 0.12.2 分发，SQL 版本为 0.1。只有超级用户才能用该语言创建函数，因为 Pure 可以通过 `extern` 调用任意原生函数。
 
 ### 核心流程
 
@@ -60,3 +60,7 @@ SQL 版本仍为 0.1。参数化的 `sql::query` 与 `sql::exec` 现在透明缓
 ### 分发版本 0.12.1
 
 Nix flake 现在为 PostgreSQL 17、18、19 构建扩展，并在服务器启用 JIT 时运行两种语言的回归测试。这表示构建支持，并不代表所有软件仓库都有对应包。使用 `gsl::linalg` 等模块时，须把服务器的 `PURELIB` 指向已安装模块目录；仅使用前导库不需要此设置。flake 不运行 TAP 测试。SQL 版本仍为 0.1。
+
+### 发行版 0.12.2
+
+非受信任语言的 SQL 版本仍为 0.1。更新共享库时一并安装配套的已修补 `libpure` 运行时。SQL 0.2 的权限调整仅适用于同包的 `pg_pure` 扩展。

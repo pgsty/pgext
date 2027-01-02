@@ -2,23 +2,30 @@
 
 Sources:
 
-- [CHANGELOG.md](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.17.1/CHANGELOG.md)
-- [pg_turbovec.control](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.17.1/pg_turbovec.control)
-- [Cargo.toml](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.17.1/Cargo.toml)
+- [pg_turbovec--2.20.1--2.21.0.sql](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.21.0/sql/pg_turbovec--2.20.1--2.21.0.sql)
+- [README.md](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.21.0/README.md)
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.21.0/CHANGELOG.md)
+- [pg_turbovec.control](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.21.0/pg_turbovec.control)
+- [Cargo.toml](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.21.0/Cargo.toml)
+- [sql/pg_turbovec--2.20.0.sql](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.20.0/sql/pg_turbovec--2.20.0.sql)
+- [sql/pg_turbovec--2.19.0--2.20.0.sql](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.20.0/sql/pg_turbovec--2.19.0--2.20.0.sql)
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.21.0/CHANGELOG.md)
+- [pg_turbovec.control](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.21.0/pg_turbovec.control)
+- [Cargo.toml](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.21.0/Cargo.toml)
 - [2.17.0 filtering](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.17.0/docs/FILTERING.md)
 
 
 - [2.17.0 changelog](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.17.0/CHANGELOG.md)
 - [2.17.0 control](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.17.0/pg_turbovec.control)
 - [2.17.0 README](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.17.0/README.md)
-- [Threads per query](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.16.0/docs/PRODUCTION.md)
+- [Threads per query](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.21.0/docs/PRODUCTION.md)
 - [v2.16.0 README](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.16.0/README.md)
 - [v2.16.0 changelog](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.16.0/CHANGELOG.md)
-- [Upgrade matrix](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.16.0/docs/UPGRADING.md)
-- [Control file](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.16.0/pg_turbovec.control)
-- [Filtering guide](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.16.0/docs/FILTERING.md)
+- [Upgrade matrix](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.21.0/docs/UPGRADING.md)
+- [Control file](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.21.0/pg_turbovec.control)
+- [Filtering guide](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.21.0/docs/FILTERING.md)
 
-`pg_turbovec` 2.17.1 provides the `turbovec.vector` type and compact vector indexes with candidate reranking against the original heap vectors. Flat search scans quantized codes; IVF additionally searches selected cells. Both are approximate unless the candidate set contains every true neighbour. **Upgrading any 1.x index to 2.x requires rebuilding it.**
+`pg_turbovec` 2.21.0 provides the `turbovec.vector` type and compact vector indexes with candidate reranking against the original heap vectors. Flat search scans quantized codes; IVF additionally searches selected cells. Both are approximate unless the candidate set contains every true neighbour. **Upgrading any 1.x index to 2.x requires rebuilding it.**
 
 ### Create and Query Vectors
 
@@ -159,3 +166,11 @@ IVF training now responds promptly to cancellation. This release adds SQL object
 ### Upgrade to 2.17.1
 
 This patch fixes commit-time index writes when DDL follows an insert in the same transaction. It also fixes PostgreSQL 19 `REPACK (CONCURRENTLY)` under concurrent writes. The index format and SQL surface are unchanged from 2.17.0. The patch does not require `REINDEX`.
+
+### Changes in 2.20.0
+
+After installing the new library, run `ALTER EXTENSION pg_turbovec UPDATE TO '2.20.0'`. Reconnect pooled sessions and restart if the library is preloaded. For a column of type `vector` from pgvector, a superuser can run `SELECT turbovec.enable_pgvector()` once per database after enabling pgvector. This registers operator classes for direct indexing without converting the column. Remove these indexes before downgrading. The older library cannot read them.
+
+### IVF scans in 2.21.0
+
+Large IVF indexes using `turbovec.out_of_core` spend less time reading candidates. The release also improves candidate selection on ARM. The index format is unchanged from 2.20.0, so this update alone does not require `REINDEX`.

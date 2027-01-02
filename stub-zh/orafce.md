@@ -2,14 +2,16 @@
 
 来源：
 
-- [README.asciidoc](https://github.com/orafce/orafce/blob/VERSION_4_17_3/README.asciidoc)
-- [orafce.control](https://github.com/orafce/orafce/blob/VERSION_4_17_3/orafce.control)
-- [orafce--4.17.sql](https://github.com/orafce/orafce/blob/VERSION_4_17_3/orafce--4.17.sql)
-- [orafce--4.16--4.17.sql](https://github.com/orafce/orafce/blob/VERSION_4_17_3/orafce--4.16--4.17.sql)
-- [file.c](https://github.com/orafce/orafce/blob/VERSION_4_17_3/file.c)
-- [PGXN 4.17.3](https://pgxn.org/dist/orafce/4.17.3/)
+- [README.asciidoc](https://github.com/orafce/orafce/blob/273288a02a6996882ff1b32b325241e9c85fc861/README.asciidoc)
+- [orafce.control](https://github.com/orafce/orafce/blob/273288a02a6996882ff1b32b325241e9c85fc861/orafce.control)
+- [orafce--4.17.sql](https://github.com/orafce/orafce/blob/273288a02a6996882ff1b32b325241e9c85fc861/orafce--4.17.sql)
+- [orafce--4.16--4.17.sql](https://github.com/orafce/orafce/blob/273288a02a6996882ff1b32b325241e9c85fc861/orafce--4.16--4.17.sql)
+- [file.c](https://github.com/orafce/orafce/blob/273288a02a6996882ff1b32b325241e9c85fc861/file.c)
+- [math.c](https://github.com/orafce/orafce/blob/273288a02a6996882ff1b32b325241e9c85fc861/math.c)
+- [sql/orafce.sql](https://github.com/orafce/orafce/blob/273288a02a6996882ff1b32b325241e9c85fc861/sql/orafce.sql)
+- [PGXN 4.17.4](https://pgxn.org/dist/orafce/4.17.4/)
 
-`orafce` 提供兼容 Oracle 的函数、类型与工具包。发行版 4.17.3 使用控制文件和 SQL 扩展版本 4.17；两个版本号分别描述不同层次。
+`orafce` 提供兼容 Oracle 的函数、类型与工具包。发行版 4.17.4 使用控制文件和 SQL 扩展版本 4.17；两个版本号分别描述不同层次。
 
 ### 核心工作流
 
@@ -42,3 +44,11 @@ SELECT * FROM dbms_output.get_line();
 ### 4.17 兼容对象
 
 发行版 4.17.1 新增 `utl_raw` 字节操作，包括 `utl_raw.cast_to_raw`、`utl_raw.cast_to_varchar2`、`utl_raw.substr` 和按位函数。`utl_raw.substr` 会拒绝空值、非法起点、非正长度及越过末尾的范围。还新增 `oracle.hextoraw`、`oracle.rawtohex`、`oracle.empty_clob`、`oracle.empty_blob` 和 `oracle.from_tz`。USER_TABLES 与 USER_TAB_COLUMNS 现仅返回当前模式的对象。安装新发行版后执行 `ALTER EXTENSION orafce UPDATE TO '4.17'`，并重新连接以使用新库。
+
+### 4.17.4 的舍入规则
+
+当商恰好位于两个整数的中点时，`oracle.remainder` 现在选择相邻的偶数来计算余数。依赖这种情况下余数符号的应用应复核结果。下面两个调用依次返回 `1` 和 `-1`。
+
+```sql
+SELECT oracle.remainder(5, 2), oracle.remainder(3, 2);
+```

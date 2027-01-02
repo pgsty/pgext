@@ -2,16 +2,15 @@
 
 Sources:
 
-- [0.2.3](https://crates.io/crates/pg_wildcard/0.2.3)
-- [pg_wildcard/README.md](https://github.com/f1b0-gh/pg_wildcard/blob/v0.2.3/pg_wildcard/README.md)
-- [pg_wildcard/pg_wildcard.control](https://github.com/f1b0-gh/pg_wildcard/blob/v0.2.3/pg_wildcard/pg_wildcard.control)
-- [pg_wildcard/Cargo.toml](https://github.com/f1b0-gh/pg_wildcard/blob/v0.2.3/pg_wildcard/Cargo.toml)
-- [docs/sql-api.md](https://github.com/f1b0-gh/pg_wildcard/blob/v0.2.3/docs/sql-api.md)
-- [docs/fdw.md](https://github.com/f1b0-gh/pg_wildcard/blob/v0.2.3/docs/fdw.md)
-- [docs/operations.md](https://github.com/f1b0-gh/pg_wildcard/blob/v0.2.3/docs/operations.md)
-- [pg_wildcard/sql/pg_wildcard--0.2.2--0.2.3.sql](https://github.com/f1b0-gh/pg_wildcard/blob/v0.2.3/pg_wildcard/sql/pg_wildcard--0.2.2--0.2.3.sql)
+- [pg_wildcard/README.md](https://github.com/f1b0-gh/pg_wildcard/blob/99a15121f8ba0ae67e1c1db1c2dccf156414deb1/pg_wildcard/README.md)
+- [pg_wildcard/pg_wildcard.control](https://github.com/f1b0-gh/pg_wildcard/blob/99a15121f8ba0ae67e1c1db1c2dccf156414deb1/pg_wildcard/pg_wildcard.control)
+- [pg_wildcard/Cargo.toml](https://github.com/f1b0-gh/pg_wildcard/blob/99a15121f8ba0ae67e1c1db1c2dccf156414deb1/pg_wildcard/Cargo.toml)
+- [docs/sql-api.md](https://github.com/f1b0-gh/pg_wildcard/blob/99a15121f8ba0ae67e1c1db1c2dccf156414deb1/docs/sql-api.md)
+- [docs/fdw.md](https://github.com/f1b0-gh/pg_wildcard/blob/99a15121f8ba0ae67e1c1db1c2dccf156414deb1/docs/fdw.md)
+- [docs/operations.md](https://github.com/f1b0-gh/pg_wildcard/blob/99a15121f8ba0ae67e1c1db1c2dccf156414deb1/docs/operations.md)
+- [pg_wildcard/sql/pg_wildcard--0.2.3--0.2.4.sql](https://github.com/f1b0-gh/pg_wildcard/blob/99a15121f8ba0ae67e1c1db1c2dccf156414deb1/pg_wildcard/sql/pg_wildcard--0.2.3--0.2.4.sql)
 
-`pg_wildcard` 0.2.3 searches telemetry strings with wildcard and regular-expression predicates, derives indicators and generates ClickHouse/Antalya queries. It also supplies the scan-only `wildcard_fdw`. The published crate uses `antalya-rs` 0.1.1; PostgreSQL 18 and 19 are qualified server majors. Declared PostgreSQL 14–17 build features require separate qualification.
+`pg_wildcard` 0.2.4 searches telemetry with wildcard and regular expressions. The default PostgreSQL 19 build uses Quickwit to find candidates and PostgreSQL to recheck the original messages. Enable `antalya` for ClickHouse SQL generation and the read-only `wildcard_fdw`.
 
 ### Local String Search
 
@@ -39,12 +38,13 @@ The wrapper pushes supported predicates but retains local checks. Joins and aggr
 
 `pg_wildcard.matcher_cache_entries` and `pg_wildcard.matcher_cache_kb` bound retained patterns per backend; `wc_matcher_cache_stats()` reports this cache. These limits do not cap total backend memory.
 
-From 0.2.0, 0.2.1 or 0.2.2, install the matching 0.2.3 library and SQL files, reconnect, then run:
+Upgrading from 0.2.0–0.2.3 requires preserving the Antalya functions. Install the matching files with `--features antalya` on PostgreSQL 19 or `--no-default-features --features pg18,quickwit-native,antalya` on PostgreSQL 18. Reconnect and run the following commands.
 
 ```sql
-ALTER EXTENSION pg_wildcard UPDATE TO '0.2.3';
+ALTER EXTENSION pg_wildcard UPDATE TO '0.2.4';
+SELECT wc_backend_enabled('antalya'), wc_backend_enabled('quickwit');
 ```
 
-The update preserves SQL signatures and records the new extension version. Standalone library, lake CLI and remote-engine configuration are separate components.
+Check that both backends are enabled before using existing foreign tables.
 
 Optional batching and staged sweeps run outside the FDW; callers own execution, admission limits and cleanup. The FDW does not automatically parallelize queries, and compression is not exposed as a production FDW option.

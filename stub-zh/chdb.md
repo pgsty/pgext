@@ -2,14 +2,16 @@
 
 来源：
 
-- [doc/chdb.md](https://api.pgxn.org/src/chdb/chdb-0.1.4/doc/chdb.md)
-- [doc/chdb_hook.md](https://api.pgxn.org/src/chdb/chdb-0.1.4/doc/chdb_hook.md)
-- [chdb.control](https://api.pgxn.org/src/chdb/chdb-0.1.4/chdb.control)
-- [sql/chdb.sql](https://api.pgxn.org/src/chdb/chdb-0.1.4/sql/chdb.sql)
-- [CHANGELOG.md](https://api.pgxn.org/src/chdb/chdb-0.1.4/CHANGELOG.md)
-- [LICENSE.md](https://api.pgxn.org/src/chdb/chdb-0.1.4/LICENSE.md)
+- [doc/chdb.md](https://github.com/ClickHouse/pg_chdb/blob/69b2f9393c74470f783fc3eacb14656365df3a4f/doc/chdb.md)
+- [doc/chdb_hook.md](https://github.com/ClickHouse/pg_chdb/blob/69b2f9393c74470f783fc3eacb14656365df3a4f/doc/chdb_hook.md)
+- [chdb.control](https://github.com/ClickHouse/pg_chdb/blob/69b2f9393c74470f783fc3eacb14656365df3a4f/chdb.control)
+- [sql/chdb.sql](https://github.com/ClickHouse/pg_chdb/blob/69b2f9393c74470f783fc3eacb14656365df3a4f/sql/chdb.sql)
+- [README.md](https://github.com/ClickHouse/pg_chdb/blob/69b2f9393c74470f783fc3eacb14656365df3a4f/README.md)
+- [Makefile](https://github.com/ClickHouse/pg_chdb/blob/69b2f9393c74470f783fc3eacb14656365df3a4f/Makefile)
+- [CHANGELOG.md](https://github.com/ClickHouse/pg_chdb/blob/69b2f9393c74470f783fc3eacb14656365df3a4f/CHANGELOG.md)
+- [LICENSE.md](https://github.com/ClickHouse/pg_chdb/blob/69b2f9393c74470f783fc3eacb14656365df3a4f/LICENSE.md)
 
-`chdb` 在隔离的辅助进程中执行 chDB 查询。发行版 0.1.4 保留 SQL/control 版本 0.1，在 Linux 或 macOS 上支持 PostgreSQL 15 及以上，依赖配套辅助程序和兼容的 libchdb。
+`chdb` 在隔离的辅助进程中执行 chDB 查询。发行版 0.1.5 保留 SQL/control 版本 0.1，在 Linux 或 macOS 上支持 PostgreSQL 15 及以上，依赖配套辅助程序和兼容的 libchdb。
 
 ### 查询流程
 
@@ -35,4 +37,8 @@ SELECT pgchdb_version();
 
 查询能访问 chDB 可达的数据源，应审查端点权限、显式凭据和返回类型。复杂数组、映射、嵌套值及编码转换需要匹配 PostgreSQL 类型，并用代表性数据检验往返转换。辅助进程的内存与 PostgreSQL 隔离，但仍消耗主机 CPU、内存、磁盘和网络资源。
 
-`pgchdb_version()` 返回完整动态库版本。已有 SQL 版本 0.1 在更新到 0.1.4 动态库时无需 SQL 升级；安装匹配的库及辅助程序后，使用新会话加载新二进制。本版还为 `chdb_hook` 增加了可选扩展包装，详见其独立文档。
+通过 `pgchdb_version()` 核对已加载库的版本。安装匹配的库和辅助程序，重新连接以加载新文件。
+
+### 0.1.5 的库要求
+
+发行版 0.1.5 要求 `libchdb` 26.7.3 或更高版本。SQL 扩展版本仍为 `0.1`。使用 `NO_FILE_ACCESS=1` 构建时，会采用 26.12.0 引入的本地文件访问限制，同时从 `chdb_hook` 中移除 `file://` 支持。依赖本地文件的工作流应先核对库版本和构建参数。

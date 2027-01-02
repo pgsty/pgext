@@ -2,18 +2,19 @@
 
 Sources:
 
-- [CHANGELOG.md](https://api.pgxn.org/src/pg_gaps/pg_gaps-0.2.0/CHANGELOG.md)
+- [pg_gaps--0.2.0--0.2.1.sql](https://api.pgxn.org/src/pg_gaps/pg_gaps-0.2.1/pg_gaps--0.2.0--0.2.1.sql)
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_gaps/pg_gaps-0.2.1/CHANGELOG.md)
 - [pg_gaps--0.1.0--0.2.0.sql](https://api.pgxn.org/src/pg_gaps/pg_gaps-0.2.0/pg_gaps--0.1.0--0.2.0.sql)
-- [README.md](https://api.pgxn.org/src/pg_gaps/pg_gaps-0.2.0/README.md)
+- [README.md](https://api.pgxn.org/src/pg_gaps/pg_gaps-0.2.1/README.md)
 
 
-- [pg_gaps.control](https://api.pgxn.org/src/pg_gaps/pg_gaps-0.2.0/pg_gaps.control)
+- [pg_gaps.control](https://api.pgxn.org/src/pg_gaps/pg_gaps-0.2.1/pg_gaps.control)
 - [pg_gaps--0.2.0.sql](https://api.pgxn.org/src/pg_gaps/pg_gaps-0.2.0/pg_gaps--0.2.0.sql)
-- [ROADMAP.md](https://api.pgxn.org/src/pg_gaps/pg_gaps-0.2.0/ROADMAP.md)
-- [doc/DESIGN.md](https://api.pgxn.org/src/pg_gaps/pg_gaps-0.2.0/doc/DESIGN.md)
-- [LICENSE](https://api.pgxn.org/src/pg_gaps/pg_gaps-0.2.0/LICENSE)
+- [ROADMAP.md](https://api.pgxn.org/src/pg_gaps/pg_gaps-0.2.1/ROADMAP.md)
+- [doc/DESIGN.md](https://api.pgxn.org/src/pg_gaps/pg_gaps-0.2.1/doc/DESIGN.md)
+- [LICENSE](https://api.pgxn.org/src/pg_gaps/pg_gaps-0.2.1/LICENSE)
 
-`pg_gaps` is an experimental Bayesian-model extension for incomplete relational data. Version 0.2.0 contains model catalogs, exact inference, optional sampling and conditional-probability learning. The control, installation SQL and changelog identify 0.2.0; the README status heading still says 0.1.0. It targets PostgreSQL 17–19 and installs in the fixed `gaps` schema.
+`pg_gaps` is an experimental Bayesian-model extension for incomplete relational data. Version 0.2.1 contains model catalogs, exact inference, optional sampling and conditional-probability learning. The control, installation SQL and changelog identify 0.2.1; the README status heading still says 0.1.0. It targets PostgreSQL 17–19 and installs in the fixed `gaps` schema.
 
 ### Define a Small Model
 
@@ -59,3 +60,7 @@ ALTER EXTENSION pg_gaps UPDATE TO '0.2.0';
 ```
 
 Model data is retained. Existing table REVOKEs survive, but recreated functions regain PUBLIC EXECUTE, so reapply restrictions. Upgrading d35680c also creates `gaps.model_member` with default grants that may need restriction. The new library refuses incompatible old SQL for C operations until the update is complete.
+
+### Sampling in 0.2.1
+
+Each Gibbs chain now discards at least 1,000 initial sweeps even for small `gaps.samples` values. After installing the new library, reconnect or restart, then run `ALTER EXTENSION pg_gaps UPDATE` in each database. This preserves existing models and aligns the catalog version with the library.

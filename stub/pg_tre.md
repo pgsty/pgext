@@ -2,29 +2,35 @@
 
 Sources:
 
-- [CHANGELOG.md](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.7/CHANGELOG.md)
-- [pg_tre.control](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.7/pg_tre.control)
+- [pg_tre--4.6.8--4.6.9.sql](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/sql/pg_tre--4.6.8--4.6.9.sql)
+- [README.md](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/README.md)
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/CHANGELOG.md)
+- [pg_tre.control](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/pg_tre.control)
+- [sql/pg_tre--4.6.7--4.6.8.sql](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.8/sql/pg_tre--4.6.7--4.6.8.sql)
+- [sql/pg_tre--4.6.8.sql](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.8/sql/pg_tre--4.6.8.sql)
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/CHANGELOG.md)
+- [pg_tre.control](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/pg_tre.control)
 - [pg_tre--4.6.6--4.6.7.sql](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.7/sql/pg_tre--4.6.6--4.6.7.sql)
-- [README.md](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.6/README.md)
-- [pg_tre.control](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.6/pg_tre.control)
-- [CHANGELOG.md](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.6/CHANGELOG.md)
+- [README.md](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/README.md)
+- [pg_tre.control](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/pg_tre.control)
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/CHANGELOG.md)
 - [pg_tre--4.6.6.sql](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.6/sql/pg_tre--4.6.6.sql)
 
-- [Current version source](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.3/README.md)
-- [Current version source](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.3/pg_tre.control)
-- [Current version source](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.3/CHANGELOG.md)
+- [Current version source](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/README.md)
+- [Current version source](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/pg_tre.control)
+- [Current version source](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/CHANGELOG.md)
 - [Current version source](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.3/sql/pg_tre--4.6.3.sql)
 
-- [README.md](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.2/README.md)
-- [pg_tre.control](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.2/pg_tre.control)
+- [README.md](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/README.md)
+- [pg_tre.control](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/pg_tre.control)
 - [sql/pg_tre--4.6.2.sql](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.2/sql/pg_tre--4.6.2.sql)
-- [CHANGELOG.md](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.2/CHANGELOG.md)
-- [LIMITATIONS.md](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.2/LIMITATIONS.md)
-- [META.json](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.2/META.json)
-- [.github/workflows/ci.yml](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.2/.github/workflows/ci.yml)
-- [Library initialization](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.2/src/module.c)
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/CHANGELOG.md)
+- [LIMITATIONS.md](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/LIMITATIONS.md)
+- [META.json](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/META.json)
+- [.github/workflows/ci.yml](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/.github/workflows/ci.yml)
+- [Library initialization](https://api.pgxn.org/src/pg_tre/pg_tre-4.6.9/src/module.c)
 
-`pg_tre` 4.6.7 provides the `tre` native index access method for approximate regular-expression matching over text. Upstream supports PostgreSQL 17–19. It narrows candidates with codepoint trigrams and postings, then checks matches against the heap. Use it for typo-tolerant identifiers, log messages and lexical patterns with explicit edit costs.
+`pg_tre` 4.6.9 provides the `tre` native index access method for approximate regular-expression matching over text. Upstream supports PostgreSQL 17–19. It narrows candidates with codepoint trigrams and postings, then checks matches against the heap. Use it for typo-tolerant identifiers, log messages and lexical patterns with explicit edit costs.
 
 ### Enable and Search
 
@@ -117,3 +123,11 @@ Versions 4.6.0 through 4.6.5 could omit matching rows when a character class occ
 ### Upgrade to 4.6.7
 
 This release updates the vendored sparsemap implementation and PostgreSQL 19 build and CI coverage. After installing matching files, run `ALTER EXTENSION pg_tre UPDATE TO '4.6.7'`. The 4.6.6-to-4.6.7 transition needs no new REINDEX because the disk format is unchanged. Older format transitions still follow the rebuild rules above.
+
+### Changes in 4.6.8
+
+Indexes built with versions 1.6.0 through 2.x could trigger a false corruption report on 4.1.0 and later. After installing the new files, run `ALTER EXTENSION pg_tre UPDATE TO '4.6.8'`. The fix changes how old postings are read. Upgrading from 4.6.7 requires no `REINDEX`. Investigate any errors that persist after the upgrade.
+
+### Missing rows in older indexes
+
+Version 4.6.9 fixes crashes and a race with `VACUUM` that could hide matching rows. Install the library, reconnect sessions that loaded it, and run `ALTER EXTENSION pg_tre UPDATE`. The format is unchanged from 4.6.8. Use `REINDEX` for indexes that already lost entries during a merge.

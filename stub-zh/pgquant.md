@@ -2,20 +2,25 @@
 
 来源：
 
-- [README.md](https://github.com/pranshu05/pgQuant/blob/v0.7.11/README.md)
-- [Cargo.toml](https://github.com/pranshu05/pgQuant/blob/v0.7.11/Cargo.toml)
-- [pgquant.control](https://github.com/pranshu05/pgQuant/blob/v0.7.11/pgquant.control)
-- [v0.7.11](https://github.com/pranshu05/pgQuant/releases/tag/v0.7.11)
-- [src/spi_helpers.rs](https://github.com/pranshu05/pgQuant/blob/v0.7.11/src/spi_helpers.rs)
-- [src/lib.rs](https://github.com/pranshu05/pgQuant/blob/v0.7.11/src/lib.rs)
-- [docs/returns.md](https://github.com/pranshu05/pgQuant/blob/v0.7.11/docs/returns.md)
-- [docs/risk.md](https://github.com/pranshu05/pgQuant/blob/v0.7.11/docs/risk.md)
-- [docs/volatility.md](https://github.com/pranshu05/pgQuant/blob/v0.7.11/docs/volatility.md)
-- [docs/covariance.md](https://github.com/pranshu05/pgQuant/blob/v0.7.11/docs/covariance.md)
-- [docs/factors.md](https://github.com/pranshu05/pgQuant/blob/v0.7.11/docs/factors.md)
-- [docs/optimization.md](https://github.com/pranshu05/pgQuant/blob/v0.7.11/docs/optimization.md)
+- [README.md](https://github.com/pranshu05/pgQuant/blob/197f20823dddf6b0a941a3e840d1091c951856f3/README.md)
+- [pgquant.control](https://github.com/pranshu05/pgQuant/blob/197f20823dddf6b0a941a3e840d1091c951856f3/pgquant.control)
+- [Cargo.toml](https://github.com/pranshu05/pgQuant/blob/197f20823dddf6b0a941a3e840d1091c951856f3/Cargo.toml)
+- [docs/optimization.md](https://github.com/pranshu05/pgQuant/blob/197f20823dddf6b0a941a3e840d1091c951856f3/docs/optimization.md)
+- [docs/returns.md](https://github.com/pranshu05/pgQuant/blob/197f20823dddf6b0a941a3e840d1091c951856f3/docs/returns.md)
+- [docs/risk.md](https://github.com/pranshu05/pgQuant/blob/197f20823dddf6b0a941a3e840d1091c951856f3/docs/risk.md)
+- [v0.16.0](https://github.com/pranshu05/pgQuant/releases/tag/v0.16.0)
+- [src/spi_helpers.rs](https://github.com/pranshu05/pgQuant/blob/197f20823dddf6b0a941a3e840d1091c951856f3/src/spi_helpers.rs)
+- [src/lib.rs](https://github.com/pranshu05/pgQuant/blob/197f20823dddf6b0a941a3e840d1091c951856f3/src/lib.rs)
+- [docs/volatility.md](https://github.com/pranshu05/pgQuant/blob/197f20823dddf6b0a941a3e840d1091c951856f3/docs/volatility.md)
+- [docs/covariance.md](https://github.com/pranshu05/pgQuant/blob/197f20823dddf6b0a941a3e840d1091c951856f3/docs/covariance.md)
+- [docs/factors.md](https://github.com/pranshu05/pgQuant/blob/197f20823dddf6b0a941a3e840d1091c951856f3/docs/factors.md)
+- [src/covariance/oas.rs](https://github.com/pranshu05/pgQuant/blob/197f20823dddf6b0a941a3e840d1091c951856f3/src/covariance/oas.rs)
+- [src/risk/var_es.rs](https://github.com/pranshu05/pgQuant/blob/197f20823dddf6b0a941a3e840d1091c951856f3/src/risk/var_es.rs)
+- [src/risk/es_backtest.rs](https://github.com/pranshu05/pgQuant/blob/197f20823dddf6b0a941a3e840d1091c951856f3/src/risk/es_backtest.rs)
+- [src/covariance/nearest_correlation_sql.rs](https://github.com/pranshu05/pgQuant/blob/197f20823dddf6b0a941a3e840d1091c951856f3/src/covariance/nearest_correlation_sql.rs)
+- [src/optimization/risk_decomposition.rs](https://github.com/pranshu05/pgQuant/blob/197f20823dddf6b0a941a3e840d1091c951856f3/src/optimization/risk_decomposition.rs)
 
-`pgquant` 0.7.11 在 PostgreSQL 中计算投资组合收益率、波动率、协方差、风险价值和预期损失，也提供因子构建、仅做多及无约束均值–方差优化，以及 Black–Litterman 模型。
+`pgquant` 0.19.0 在 PostgreSQL 中计算投资组合收益率、波动率、协方差、风险价值和预期损失，也提供因子构建、仅做多及无约束均值–方差优化，以及 Black–Litterman 模型。
 
 ### 核心用法
 
@@ -28,7 +33,7 @@ SELECT pgquant_es_t(0.001, 0.015, 5.0, 0.95);
 
 ### 运行边界
 
-上游文档列出 PostgreSQL 14–17。控制文件允许非超级用户安装，但未将扩展标记为可信；没有预加载要求。收益率查询依次返回标的、日期和价格三列。函数按标的和日期排序，跳过每个标的的第一条记录。自 0.7.11 起，查询中的价格、收益率、特征值和权重列都可以是 `DOUBLE PRECISION` 或 `NUMERIC`。后者会转换为双精度，分桶列仍需使用 `INTEGER`。查询文本应来自可信来源。置信水平、分布假设和输入校验会影响结果；Student-t ES 要求自由度大于一。
+上游文档列出 PostgreSQL 15–18。控制文件允许非超级用户安装，但未将扩展标记为可信；没有预加载要求。收益率查询依次返回标的、日期和价格三列。函数按标的和日期排序，跳过每个标的的第一条记录。自 0.7.11 起，查询中的价格、收益率、特征值和权重列都可以是 `DOUBLE PRECISION` 或 `NUMERIC`。后者会转换为双精度，分桶列仍需使用 `INTEGER`。查询文本应来自可信来源。置信水平、分布假设和输入校验会影响结果；Student-t ES 要求自由度大于一。
 
 ### 波动率与协方差
 
@@ -88,3 +93,19 @@ SELECT pgquant_risk_parity_optimize(
 `pgquant_rolling_var_es` 按标的计算历史 VaR 和 ES，窗口包含当天观测值。做单期样本外回测时，请用每个标的上一期的 VaR 预测本期风险，避免把本期收益纳入预测。
 
 `pgquant_var_backtest` 要求按期对齐收益率与以正数表示的预测损失。仅当 `returns[i] < -var_forecast[i]` 时才记为一次超限。函数返回 Kupiec 无条件覆盖检验、Christoffersen 独立性检验及联合条件覆盖检验的结果，无法计算的统计量和对应的 p 值为 `NULL`。
+
+从 0.13.0 起，`pgquant_shrinkage_cov_oas(query)` 使用 Oracle Approximating Shrinkage 估算协方差。输入查询应依次返回标的、日期和收益率。至少需要两个标的和三个共有观测日，缺失数据会减少有效样本。
+
+### 过滤历史模拟与预期损失回测
+
+0.14.0 和 0.15.0 增加了用于过滤历史模拟的 `pgquant_var_fhs` 和 `pgquant_es_fhs`，以及用于比较预测值和实际收益的 `pgquant_es_backtest`。依次传入三个按同一日期顺序排列的等长数组，最后传入置信水平。收益率保留正负号，风险价值和预期损失预测值均为正数，且预期损失不能低于风险价值。没有超限事件时，`z1` 为 `NULL`。
+
+`pgquant_nearest_correlation` 近似求解邻近的相关矩阵，返回结果与输入之间的距离。`pgquant_risk_decomposition` 现在会拒绝非对称协方差矩阵。
+
+### 0.16.0 的投资组合参数
+
+`pgquant_mdp_optimize` 接收协方差矩阵，求使分散化比率最大的权重。`pgquant_risk_budget_optimize` 还需要一个与资产顺序一致的风险预算数组。调用前先检查输入。此版本拒绝空值组合输入、用于协方差估计的非有限收益率，以及计算组合收益率时共同日期不足的样本。
+
+### 0.19.0 的时间序列与协方差分析
+
+使用 `pgquant_rolling_sharpe` 跟踪连续窗口的夏普比率。检查分布时，`pgquant_jarque_bera` 返回偏度和超额峰度。可先用 `pgquant_rmt_spectrum` 检查特征值，再用 `pgquant_cov_rmt` 对协方差矩阵降噪。

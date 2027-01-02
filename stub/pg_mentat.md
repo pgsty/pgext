@@ -2,7 +2,8 @@
 
 Sources:
 
-- [pg_gaps.md](https://api.pgxn.org/src/pg_mentat/pg_mentat-1.22.0/docs/src/pg_gaps.md)
+- [pg_mentat--1.22.0--1.23.0.sql](https://api.pgxn.org/src/pg_mentat/pg_mentat-1.23.0/crates/pg/pg_mentat/sql/pg_mentat--1.22.0--1.23.0.sql)
+- [pg_gaps.md](https://api.pgxn.org/src/pg_mentat/pg_mentat-1.23.0/docs/src/pg_gaps.md)
 - [pg_mentat--1.21.1--1.22.0.sql](https://api.pgxn.org/src/pg_mentat/pg_mentat-1.22.0/crates/pg/pg_mentat/sql/pg_mentat--1.21.1--1.22.0.sql)
 
 - [v1.22.0 README](https://api.pgxn.org/src/pg_mentat/pg_mentat-1.22.0/README.md)
@@ -19,7 +20,7 @@ Sources:
 - [1.18.0 query functions](https://api.pgxn.org/src/pg_mentat/pg_mentat-1.22.0/crates/pg/pg_mentat/src/functions/query.rs)
 - [1.18.0 pull functions](https://api.pgxn.org/src/pg_mentat/pg_mentat-1.22.0/crates/pg/pg_mentat/src/functions/pull.rs)
 
-`pg_mentat` 1.22.0 implements a Datomic-compatible data model and Datalog query engine inside PostgreSQL. It stores immutable facts as typed datoms and exposes schema transactions, Datalog queries, pull expressions, time travel, transaction history, and permanent excision through SQL functions. Use it for applications that need this model; it is not a transparent replacement for relational tables or SQL.
+`pg_mentat` 1.23.0 implements a Datomic-compatible data model and Datalog query engine inside PostgreSQL. It stores immutable facts as typed datoms and exposes schema transactions, Datalog queries, pull expressions, time travel, transaction history, and permanent excision through SQL functions. Use it for applications that need this model; it is not a transparent replacement for relational tables or SQL.
 
 ### Install and Define a Schema
 
@@ -208,3 +209,7 @@ An explicit entity ID asserting another entity's unique value now fails with `:d
 Version 1.22.0 adds optional integration with `pg_gaps` on PostgreSQL 17 or later. `mentat.create_gaps_view()` exposes current cardinality-one attributes as text columns, using NULL for missing values; it works without the other extension and requires PostgreSQL 15 or later because the view uses security-invoker semantics. `mentat.gaps_declare()` declares an attribute's domain and stripe for a model. Datalog functions `gaps-marginals` and `gaps-impute` expose missing-value probabilities and the most likely completion. `mentat.has_pg_gaps()` checks availability and `mentat.gaps_column()` resolves an attribute's view column.
 
 After installing matching files, `ALTER EXTENSION pg_mentat UPDATE TO '1.22.0';` adds the helper functions. The PostgreSQL minimum minor releases documented for 1.21.0 still apply. The optional integration does not make pg_gaps a mandatory dependency of ordinary Datalog queries.
+
+### Upgrade to 1.23.0
+
+Check subscription queries and `on_write` views first. An invalid query can block all writes to its store. Install the files and reconnect every session, or restart if preloaded. In a fresh session run `ALTER EXTENSION pg_mentat UPDATE`. If you use subscriptions or write-triggered views, run `SELECT mentat.restore_triggers()` and follow the release notes to refresh statistics.

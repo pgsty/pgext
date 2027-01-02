@@ -2,10 +2,11 @@
 
 来源：
 
-- [README.md](https://api.pgxn.org/src/plpgsql_check/plpgsql_check-2.12.1/README.md)
-- [plpgsql_check.control](https://api.pgxn.org/src/plpgsql_check/plpgsql_check-2.12.1/plpgsql_check.control)
-- [plpgsql_check--2.12.sql](https://api.pgxn.org/src/plpgsql_check/plpgsql_check-2.12.1/plpgsql_check--2.12.sql)
-- [v2.12.1 release](https://github.com/okbob/plpgsql_check/releases/tag/v2.12.1)
+- [README.md](https://api.pgxn.org/src/plpgsql_check/plpgsql_check-2.12.2/README.md)
+- [plpgsql_check.control](https://api.pgxn.org/src/plpgsql_check/plpgsql_check-2.12.2/plpgsql_check.control)
+- [plpgsql_check--2.12.sql](https://api.pgxn.org/src/plpgsql_check/plpgsql_check-2.12.2/plpgsql_check--2.12.sql)
+- [v2.12.2 release](https://github.com/okbob/plpgsql_check/releases/tag/v2.12.2)
+- [sql/plpgsql_check_stmtwalk.sql](https://github.com/okbob/plpgsql_check/blob/fe945c992c945635c12f31920771ff27fcc39cae/sql/plpgsql_check_stmtwalk.sql)
 - [2.11.3 distribution](https://pgxn.org/dist/plpgsql_check/2.11.3/)
 
 - [2.11.3 资料](https://api.pgxn.org/src/plpgsql_check/plpgsql_check-2.11.3/README.md)
@@ -19,7 +20,7 @@
 
 `plpgsql_check` 是面向 PL/pgSQL 的检查器、代码规范检查器、性能分析器、跟踪器和覆盖率工具。它利用 PostgreSQL 自身的解析器和执行器基础设施分析 PL/pgSQL 函数体，因此许多原本只会在运行时出现的问题，可以在开发或 CI 阶段被发现。
 
-上游发行版 2.12.1 安装 SQL 扩展版本 `2.12`。README 覆盖 PostgreSQL 14–20，其中包含开发版本；这不代表对应二进制软件包已经可用。
+上游发行版 2.12.2 安装 SQL 扩展版本 `2.12`。README 覆盖 PostgreSQL 14–20，其中包含开发版本；这不代表对应二进制软件包已经可用。
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS plpgsql_check;
@@ -217,3 +218,7 @@ SET plpgsql_check.profiler_show_dynquery_query_id = on;
 ### 发行版 2.12.1
 
 这一发行版安装 SQL 版本 `2.12`。上游声明支持 PostgreSQL 14–20，并新增表格形式的分支分析函数 `plpgsql_profiler_function_branches_tb`。发行包仅提供 SQL 2.12 的安装脚本。从 SQL 2.11 迁移时，先检查依赖对象，并在副本上验证扩展重建。
+
+### 发行版 2.12.2
+
+此版本修复了从公共表表达式读取数据的 `SELECT INTO` 可能出现的性能误报。复查旧报告时，载入更新后的库，启用 `performance_warnings` 并重新运行 `plpgsql_check_function()`。SQL 扩展版本仍为 `2.12`。

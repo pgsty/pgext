@@ -2,6 +2,11 @@
 
 Sources:
 
+- [README.md](https://github.com/HexaCluster/credcheck/blob/24e3777212c9117676203ebecf078e8a8cc9169c/README.md)
+- [ChangeLog](https://github.com/HexaCluster/credcheck/blob/24e3777212c9117676203ebecf078e8a8cc9169c/ChangeLog)
+- [credcheck.control](https://github.com/HexaCluster/credcheck/blob/24e3777212c9117676203ebecf078e8a8cc9169c/credcheck.control)
+- [updates/credcheck--6.0.0--6.1.0.sql](https://github.com/HexaCluster/credcheck/blob/24e3777212c9117676203ebecf078e8a8cc9169c/updates/credcheck--6.0.0--6.1.0.sql)
+- [event_trigger.sql](https://github.com/HexaCluster/credcheck/blob/24e3777212c9117676203ebecf078e8a8cc9169c/event_trigger.sql)
 - [v6.0 README](https://github.com/HexaCluster/credcheck/blob/ac9127dfe0892579a42bd2255638f9948074a151/README.md)
 - [v6.0 changelog](https://github.com/HexaCluster/credcheck/blob/ac9127dfe0892579a42bd2255638f9948074a151/ChangeLog)
 - [SQL objects 6.0.0](https://github.com/HexaCluster/credcheck/blob/ac9127dfe0892579a42bd2255638f9948074a151/sql/credcheck--6.0.0.sql)
@@ -91,3 +96,7 @@ Strength and reuse checks need plaintext at password-change time. Already hashed
 `credcheck.password_valid_min` sets a short initial password lifetime for new roles; the default 0 disables it. Existing roles changing their password retain the previous lifetime policy. New `pg_check_password(username, password)` checks candidate credentials, raising an error on a violation and returning true on acceptance; it does not evaluate password reuse history.
 
 `credcheck.lastlog` defaults off. When enabled, pg_lastlog exposes sessions and server startup/shutdown events; optional SQL tracking records query text, so define access and retention deliberately. PgBouncer integration for failed-attempt limits and first-login password changes needs the documented extra SQL and pooler hooks; preload alone does not configure it. `credcheck.no_password_logging` now masks password literals while retaining the error statement structure. This release also fixes self-ALTER ROLE privilege escalation and memory defects.
+
+### Upgrade from 6.0.0 to 6.1.0
+
+Upgrade standbys before the primary. Install matching files and restart the servers to load the new library. Run `ALTER EXTENSION credcheck UPDATE TO '6.1.0'` in each writable database using the extension. The update recreates `pg_banned_role`, so record and restore custom grants. Where the optional login trigger is installed, follow the release instructions to set a fixed `search_path` for `warning_valid_until()` separately.

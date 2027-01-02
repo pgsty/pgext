@@ -2,12 +2,13 @@
 
 来源：
 
-- [doc/chdb_hook.md](https://api.pgxn.org/src/chdb/chdb-0.1.4/doc/chdb_hook.md)
-- [chdb_hook.control](https://api.pgxn.org/src/chdb/chdb-0.1.4/chdb_hook.control)
-- [sql/chdb_hook.sql](https://api.pgxn.org/src/chdb/chdb-0.1.4/sql/chdb_hook.sql)
-- [Makefile](https://api.pgxn.org/src/chdb/chdb-0.1.4/Makefile)
-- [CHANGELOG.md](https://api.pgxn.org/src/chdb/chdb-0.1.4/CHANGELOG.md)
-- [LICENSE.md](https://api.pgxn.org/src/chdb/chdb-0.1.4/LICENSE.md)
+- [doc/chdb_hook.md](https://github.com/ClickHouse/pg_chdb/blob/69b2f9393c74470f783fc3eacb14656365df3a4f/doc/chdb_hook.md)
+- [chdb_hook.control](https://github.com/ClickHouse/pg_chdb/blob/69b2f9393c74470f783fc3eacb14656365df3a4f/chdb_hook.control)
+- [sql/chdb_hook.sql](https://github.com/ClickHouse/pg_chdb/blob/69b2f9393c74470f783fc3eacb14656365df3a4f/sql/chdb_hook.sql)
+- [README.md](https://github.com/ClickHouse/pg_chdb/blob/69b2f9393c74470f783fc3eacb14656365df3a4f/README.md)
+- [Makefile](https://github.com/ClickHouse/pg_chdb/blob/69b2f9393c74470f783fc3eacb14656365df3a4f/Makefile)
+- [CHANGELOG.md](https://github.com/ClickHouse/pg_chdb/blob/69b2f9393c74470f783fc3eacb14656365df3a4f/CHANGELOG.md)
+- [LICENSE.md](https://github.com/ClickHouse/pg_chdb/blob/69b2f9393c74470f783fc3eacb14656365df3a4f/LICENSE.md)
 
 `chdb_hook` 拦截基于 URL 的 `COPY` 和扩展 `CREATE TABLE` 命令，通过 chDB 搬运数据。发行版 0.1.4 新增控制文件和 SQL 版本 0.1，提供 `chdb_hook_version()`。仍可直接加载模块，因此钩子流程不强制创建扩展。
 
@@ -43,3 +44,7 @@ FROM 's3://datasets-documentation/my-test-bucket-768/some_prefix/some_file_1.csv
 ### 维护边界
 
 该模块在 Linux 或 macOS 上支持 PostgreSQL 15 及以上，需要匹配的辅助程序及 libchdb。受支持的转换会保留声明的时间戳精度和会话 `TimeZone`。应验证复杂类型及编码的往返转换，并避免凭据进入 SQL 日志，尤其是调试输出。已有直接加载方式可继续不创建 SQL 对象，版本函数则需要安装新的 SQL 包装。
+
+### 0.1.5 的库要求
+
+发行版 0.1.5 要求 `libchdb` 26.7.3 或更高版本。SQL 扩展版本仍为 `0.1`。使用 `NO_FILE_ACCESS=1` 构建时，会采用 26.12.0 引入的本地文件访问限制，同时从 `chdb_hook` 中移除 `file://` 支持。依赖本地文件的工作流应先核对库版本和构建参数。

@@ -2,14 +2,16 @@
 
 Sources:
 
-- [doc/chdb.md](https://api.pgxn.org/src/chdb/chdb-0.1.4/doc/chdb.md)
-- [doc/chdb_hook.md](https://api.pgxn.org/src/chdb/chdb-0.1.4/doc/chdb_hook.md)
-- [chdb.control](https://api.pgxn.org/src/chdb/chdb-0.1.4/chdb.control)
-- [sql/chdb.sql](https://api.pgxn.org/src/chdb/chdb-0.1.4/sql/chdb.sql)
-- [CHANGELOG.md](https://api.pgxn.org/src/chdb/chdb-0.1.4/CHANGELOG.md)
-- [LICENSE.md](https://api.pgxn.org/src/chdb/chdb-0.1.4/LICENSE.md)
+- [doc/chdb.md](https://github.com/ClickHouse/pg_chdb/blob/69b2f9393c74470f783fc3eacb14656365df3a4f/doc/chdb.md)
+- [doc/chdb_hook.md](https://github.com/ClickHouse/pg_chdb/blob/69b2f9393c74470f783fc3eacb14656365df3a4f/doc/chdb_hook.md)
+- [chdb.control](https://github.com/ClickHouse/pg_chdb/blob/69b2f9393c74470f783fc3eacb14656365df3a4f/chdb.control)
+- [sql/chdb.sql](https://github.com/ClickHouse/pg_chdb/blob/69b2f9393c74470f783fc3eacb14656365df3a4f/sql/chdb.sql)
+- [README.md](https://github.com/ClickHouse/pg_chdb/blob/69b2f9393c74470f783fc3eacb14656365df3a4f/README.md)
+- [Makefile](https://github.com/ClickHouse/pg_chdb/blob/69b2f9393c74470f783fc3eacb14656365df3a4f/Makefile)
+- [CHANGELOG.md](https://github.com/ClickHouse/pg_chdb/blob/69b2f9393c74470f783fc3eacb14656365df3a4f/CHANGELOG.md)
+- [LICENSE.md](https://github.com/ClickHouse/pg_chdb/blob/69b2f9393c74470f783fc3eacb14656365df3a4f/LICENSE.md)
 
-`chdb` runs chDB queries in an isolated helper process. Distribution 0.1.4 retains SQL/control version 0.1. It supports PostgreSQL 15 and later on Linux or macOS, using the supplied helper and a compatible libchdb.
+`chdb` runs chDB queries in an isolated helper process. Distribution 0.1.5 retains SQL/control version 0.1. It supports PostgreSQL 15 and later on Linux or macOS, using the supplied helper and a compatible libchdb.
 
 ### Query Workflow
 
@@ -35,4 +37,8 @@ Version 0.1.4 changes access to host cloud credentials. `chdb.host_credentials_r
 
 Queries can reach data sources accessible to chDB. Review endpoint access, explicit credentials and result types. Complex arrays, maps, nested values and encoding conversions require matching PostgreSQL types; use representative round-trip checks. The helper isolates its memory from PostgreSQL, but still consumes host CPU, memory, disk and network resources.
 
-The library reports its full version through `pgchdb_version()`. Existing SQL version 0.1 needs no SQL upgrade for the 0.1.4 library update. Install matching library/helper files and use fresh sessions to load the new binaries. The release also adds an optional extension wrapper for `chdb_hook`, documented separately.
+Check the loaded library with `pgchdb_version()`. Install the matching library and helper and reconnect to pick up the new files.
+
+### Library requirements in 0.1.5
+
+Distribution 0.1.5 requires `libchdb` 26.7.3 or later. The SQL extension version stays at `0.1`. Builds with `NO_FILE_ACCESS=1` use the local file restriction introduced in 26.12.0 and omit `file://` support from `chdb_hook`. Check the library version and build flags before relying on local file access.

@@ -2,23 +2,30 @@
 
 来源：
 
-- [CHANGELOG.md](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.17.1/CHANGELOG.md)
-- [pg_turbovec.control](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.17.1/pg_turbovec.control)
-- [Cargo.toml](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.17.1/Cargo.toml)
+- [pg_turbovec--2.20.1--2.21.0.sql](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.21.0/sql/pg_turbovec--2.20.1--2.21.0.sql)
+- [README.md](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.21.0/README.md)
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.21.0/CHANGELOG.md)
+- [pg_turbovec.control](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.21.0/pg_turbovec.control)
+- [Cargo.toml](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.21.0/Cargo.toml)
+- [sql/pg_turbovec--2.20.0.sql](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.20.0/sql/pg_turbovec--2.20.0.sql)
+- [sql/pg_turbovec--2.19.0--2.20.0.sql](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.20.0/sql/pg_turbovec--2.19.0--2.20.0.sql)
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.21.0/CHANGELOG.md)
+- [pg_turbovec.control](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.21.0/pg_turbovec.control)
+- [Cargo.toml](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.21.0/Cargo.toml)
 - [2.17.0 filtering](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.17.0/docs/FILTERING.md)
 
 
 - [2.17.0 变更日志](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.17.0/CHANGELOG.md)
 - [2.17.0 控制文件](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.17.0/pg_turbovec.control)
 - [2.17.0 README](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.17.0/README.md)
-- [Threads per query](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.16.0/docs/PRODUCTION.md)
+- [Threads per query](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.21.0/docs/PRODUCTION.md)
 - [v2.16.0 README](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.16.0/README.md)
 - [v2.16.0 变更日志](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.16.0/CHANGELOG.md)
-- [升级矩阵](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.16.0/docs/UPGRADING.md)
-- [控制文件](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.16.0/pg_turbovec.control)
-- [过滤指南](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.16.0/docs/FILTERING.md)
+- [升级矩阵](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.21.0/docs/UPGRADING.md)
+- [控制文件](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.21.0/pg_turbovec.control)
+- [过滤指南](https://api.pgxn.org/src/pg_turbovec/pg_turbovec-2.21.0/docs/FILTERING.md)
 
-`pg_turbovec` 2.17.1 提供 `turbovec.vector` 类型和紧凑向量索引，并用堆中的原始向量对候选项重新排序。平坦搜索扫描量化编码，IVF 则进一步只搜索选定的单元；除非候选集覆盖所有真实近邻，两者都属于近似搜索。**任何 1.x 索引升级到 2.x 都必须重建。**
+`pg_turbovec` 2.21.0 提供 `turbovec.vector` 类型和紧凑向量索引，并用堆中的原始向量对候选项重新排序。平坦搜索扫描量化编码，IVF 则进一步只搜索选定的单元；除非候选集覆盖所有真实近邻，两者都属于近似搜索。**任何 1.x 索引升级到 2.x 都必须重建。**
 
 ### 创建和查询向量
 
@@ -159,3 +166,11 @@ IVF 训练现在能及时响应取消。本版新增 SQL 对象，保留格式 8
 ### 升级至 2.17.1
 
 这一补丁修复同一事务中先插入后执行 DDL 时的提交期索引写入，也修复了 PostgreSQL 19 在并发写入时的 `REPACK (CONCURRENTLY)`。索引格式与 SQL 接口和 2.17.0 相同。这个补丁无需 `REINDEX`。
+
+### 2.20.0 的变化
+
+安装新库文件后执行 `ALTER EXTENSION pg_turbovec UPDATE TO '2.20.0'`。重连连接池中的旧会话，若已预加载该库则重启服务器。对于 pgvector 的 `vector` 列，启用 pgvector 后可由超级用户在每个数据库执行一次 `SELECT turbovec.enable_pgvector()`。该函数会注册直接建索引所需的操作符类，原列无需转换。降级前须移除这类索引，旧库无法读取它们。
+
+### 2.21.0 的 IVF 扫描
+
+大型 IVF 索引启用 `turbovec.out_of_core` 时，读取候选项的耗时更短。此版还改进了 ARM 上的候选筛选。从 2.20.0 升级时索引格式不变，无需为此执行 `REINDEX`。

@@ -2,6 +2,11 @@
 
 Sources:
 
+- [README.md](https://api.pgxn.org/src/pg_pinecone/pg_pinecone-0.16.0/README.md)
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_pinecone/pg_pinecone-0.16.0/CHANGELOG.md)
+- [pg_pinecone/pg_pinecone.control](https://api.pgxn.org/src/pg_pinecone/pg_pinecone-0.16.0/pg_pinecone/pg_pinecone.control)
+- [pg_pinecone/Cargo.toml](https://api.pgxn.org/src/pg_pinecone/pg_pinecone-0.16.0/pg_pinecone/Cargo.toml)
+- [pg_pinecone/sql/pg_pinecone--0.15.0--0.16.0.sql](https://api.pgxn.org/src/pg_pinecone/pg_pinecone-0.16.0/pg_pinecone/sql/pg_pinecone--0.15.0--0.16.0.sql)
 - [PGSTY PG18 DEB for Debian 12](https://repo.pigsty.io/apt/pgsql/bookworm/pool/main/p/pg-pinecone/postgresql-18-pg-pinecone_0.15.0-1PGSTY~bookworm_amd64.deb)
 - [PGSTY PG18 RPM for EL9](https://repo.pigsty.io/yum/pgsql/el9.x86_64/pg_pinecone_18-0.15.0-1PGSTY.el9.x86_64.rpm)
 - [README](https://github.com/pinecone-io/pg_pinecone/blob/v0.15.0/README.md)
@@ -12,7 +17,7 @@ Sources:
 - [Upgrade runbook](https://github.com/pinecone-io/pg_pinecone/blob/v0.15.0/docs/runbook.md)
 - [Hosted embedding tutorial](https://github.com/pinecone-io/pg_pinecone/blob/v0.15.0/docs/tutorial-gemini-document-search.md)
 
-`pg_pinecone` 0.15.0 supports vector, full-text and hybrid search. The default `native` engine builds and searches indexes inside PostgreSQL without an API key. You can also use the local `pgvector` engine or sync an index to Pinecone with the `remote` engine. Install as a superuser and enable `vector` first to register the vector operator classes.
+`pg_pinecone` 0.16.0 supports vector, full-text and hybrid search. The default `native` engine builds and searches indexes inside PostgreSQL without an API key. You can also use the local `pgvector` engine or sync an index to Pinecone with the `remote` engine. Install as a superuser and enable `vector` first to register the vector operator classes.
 
 ### Create a Native Index
 
@@ -29,7 +34,7 @@ SELECT id FROM items ORDER BY embedding <=> '[1,2,4]' LIMIT 2;
 
 ### Installation and Upgrade
 
-Upstream 0.15.0 targets PostgreSQL 17 and 18 with cargo-pgrx 0.19.2. PGSTY uses pgrx 0.20.1 and supplies packages for PostgreSQL 17–19 on EL9/10, Debian 12/13 and Ubuntu 22.04/24.04/26.04 on x86_64 and ARM64. For PostgreSQL 18, install `pg_pinecone_18` on EL or `postgresql-18-pg-pinecone` on Debian and Ubuntu, along with pgvector for the same major.
+Upstream 0.16.0 targets PostgreSQL 17–19 with cargo-pgrx 0.20.1. PGSTY uses pgrx 0.20.1 and supplies packages for PostgreSQL 17–19 on EL9/10, Debian 12/13 and Ubuntu 22.04/24.04/26.04 on x86_64 and ARM64. For PostgreSQL 18, install `pg_pinecone_18` on EL or `postgresql-18-pg-pinecone` on Debian and Ubuntu, along with pgvector for the same major.
 
 For an in-place upgrade from 0.10.0 or later, install the new files, restart PostgreSQL to load the new library, then run `ALTER EXTENSION pg_pinecone UPDATE` in each database. Check `pinecone.worker_version()` for matching compiled and installed versions. Run `REINDEX` separately for native inner-product indexes created before 0.11.0. The older `pinegres` extension has no in-place upgrade path.
 
@@ -67,3 +72,7 @@ Control-plane and data-plane URLs must use HTTPS, except loopback HTTP. Redirect
 ### Changes in 0.15.0
 
 Handle errors by their specific SQLSTATE. Many cases that previously returned `XX000` now distinguish invalid arguments, missing objects and other conditions, with corrective advice in `HINT`. Use `\df+ pinecone.*` to see function descriptions and examples. Large native index builds can train on a sample to stay within the memory budget. Set `client_min_messages = debug1` to see timings for each build phase.
+
+### Changes in 0.16.0
+
+If the server cannot preload a worker, the table owner can schedule `pinecone.drain(tbl, max_steps)` to deliver a bounded batch from an asynchronous queue. The caller must be able to read `pinecone.secret`. Delivery refuses parked queues and tables where row security applies to the caller. A table with `FORCE ROW LEVEL SECURITY` is refused even for superusers.
