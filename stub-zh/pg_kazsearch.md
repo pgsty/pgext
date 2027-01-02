@@ -2,12 +2,18 @@
 
 来源：
 
-- [官方 v2.3.0 README](https://github.com/darkhanakh/pg-kazsearch/blob/v2.3.0/README.md)
-- [v2.3.0 发行版](https://github.com/darkhanakh/pg-kazsearch/releases/tag/v2.3.0)
-- [PostgreSQL 扩展控制文件](https://github.com/darkhanakh/pg-kazsearch/blob/v2.3.0/pg_ext/pg_kazsearch.control)
-- [从 v2.2.0 到 v2.3.0 的升级 SQL](https://github.com/darkhanakh/pg-kazsearch/blob/v2.3.0/pg_ext/sql/pg_kazsearch--2.2.0--2.3.0.sql)
+- [pg_kazsearch--2.6.0--2.7.0.sql](https://api.pgxn.org/src/pg_kazsearch/pg_kazsearch-2.7.0/pg_ext/sql/pg_kazsearch--2.6.0--2.7.0.sql)
+- [README.md](https://api.pgxn.org/src/pg_kazsearch/pg_kazsearch-2.7.0/README.md)
+- [CHANGELOG.md](https://api.pgxn.org/src/pg_kazsearch/pg_kazsearch-2.7.0/CHANGELOG.md)
+- [pg_ext/pg_kazsearch.control](https://api.pgxn.org/src/pg_kazsearch/pg_kazsearch-2.7.0/pg_ext/pg_kazsearch.control)
+- [pg_ext/sql/pg_kazsearch--2.4.0--2.5.0.sql](https://api.pgxn.org/src/pg_kazsearch/pg_kazsearch-2.5.0/pg_ext/sql/pg_kazsearch--2.4.0--2.5.0.sql)
+- [pg_ext/Cargo.toml](https://api.pgxn.org/src/pg_kazsearch/pg_kazsearch-2.7.0/pg_ext/Cargo.toml)
+- [README.md](https://github.com/darkhanakh/pg-kazsearch/blob/2c63b707b2fbc5f98591cdf8f6d0552684b5deda/README.md)
+- [CHANGELOG.md](https://github.com/darkhanakh/pg-kazsearch/blob/2c63b707b2fbc5f98591cdf8f6d0552684b5deda/CHANGELOG.md)
+- [pg_ext/pg_kazsearch.control](https://api.pgxn.org/src/pg_kazsearch/pg_kazsearch-2.7.0/pg_ext/pg_kazsearch.control)
+- [pg_ext/sql/pg_kazsearch--2.3.0--2.4.0.sql](https://github.com/darkhanakh/pg-kazsearch/blob/2c63b707b2fbc5f98591cdf8f6d0552684b5deda/pg_ext/sql/pg_kazsearch--2.3.0--2.4.0.sql)
 
-`pg_kazsearch` 为 PostgreSQL 16 至 18 提供了哈萨克语全文词干提取。它安装了一个现成的 `kazakh_cfg` 配置和 `pg_kazsearch_dict` 字典。使用支持的现代拉丁字母书写法的西里尔文和哈萨克语会转换为标准的西里尔文词干，从而使文档和查询能够在不同书写系统之间匹配。
+`pg_kazsearch` 为 PostgreSQL 16 至 19 提供了哈萨克语全文词干提取。它安装了一个现成的 `kazakh_cfg` 配置和 `pg_kazsearch_dict` 字典。使用支持的现代拉丁字母书写法的西里尔文和哈萨克语会转换为标准的西里尔文词干，从而使文档和查询能够在不同书写系统之间匹配。
 
 ### 核心工作流程
 
@@ -59,7 +65,7 @@ ALTER TEXT SEARCH DICTIONARY pg_kazsearch_dict
 
 ### 升级和搜索注意事项
 
-- 在升级到 `2.3.0` 后，重新计算存储的 `tsvector` 列或重新填充触发器维护的向量，然后对表执行 `VACUUM (ANALYZE)`。
+- 在升级到 `2.4.0` 后，重新计算存储的 `tsvector` 列或重新填充触发器维护的向量，然后对表执行 `VACUUM (ANALYZE)`。
 
 ```sql
 ALTER EXTENSION pg_kazsearch UPDATE;
@@ -70,3 +76,13 @@ VACUUM (ANALYZE) articles;
 - 升级前长时间运行的会话应重新连接以加载新的字典。
 - 拉丁字母支持针对现代书写法。混合书写系统的输入、过时的撇号/重音符/双字符拼写以及低置信度的 ASCII 词素可能保持不变。
 - `websearch_to_tsquery` 使用严格的 AND 语义处理普通词项。需要更广泛召回的应用程序应故意实现并衡量一个备选查询，而不是默默地将所有搜索都改为 OR 操作。
+
+若词干提取规则变化影响了索引词项，应重建相应的表达式索引。要识别俄语键盘输入的哈萨克语，请安装词库，并为词典启用 `keyboard = restore`。默认值为 `keyboard = exact`。
+
+### 2.5.0 的变化
+
+使用 `keyboard = restore` 时，升级后须重建受影响的索引。该模式现在也能处理不带变音符号的拉丁字母输入。默认的 `keyboard = exact` 沿用 2.4.0 的词干。可选的 `kazakh_search_index` 和 `kazakh_search` 辅助函数需要 PostgreSQL 17 或 18 及 `pg_textsearch`。
+
+### 从 2.5.0 升级
+
+执行 `ALTER EXTENSION pg_kazsearch UPDATE` 并重连。2.6.0 改变了词干提取规则，需要重新生成存储的 `tsvector` 值，重建相关索引，并在使用 `kazakh_search` 的每张表上重新运行 `kazakh_search_index`，否则可能漏查文档。仅从 2.6.0 升至 2.7.0 无需重建。

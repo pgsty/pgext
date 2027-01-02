@@ -2,6 +2,8 @@
 
 Sources:
 
+- [docs/project/changelog/0.28.5.mdx](https://api.pgxn.org/src/pg_search/pg_search-0.28.5/docs/project/changelog/0.28.5.mdx)
+- [pg_search/sql/pg_search--0.28.4--0.28.5.sql](https://api.pgxn.org/src/pg_search/pg_search-0.28.5/pg_search/sql/pg_search--0.28.4--0.28.5.sql)
 - [0.28.4.mdx](https://api.pgxn.org/src/pg_search/pg_search-0.28.4/docs/project/changelog/0.28.4.mdx)
 - [pg_search.control](https://api.pgxn.org/src/pg_search/pg_search-0.28.4/pg_search/pg_search.control)
 - [Cargo.toml](https://api.pgxn.org/src/pg_search/pg_search-0.28.4/pg_search/Cargo.toml)
@@ -50,7 +52,7 @@ Sources:
 - [Query vectors](https://github.com/paradedb/paradedb/blob/v0.25.11/docs/documentation/vector/querying.mdx)
 - [Hybrid-search overview](https://github.com/paradedb/paradedb/blob/v0.25.11/docs/documentation/hybrid/overview.mdx)
 
-`pg_search` 0.28.4 adds ParadeDB's full-text, structured, vector, and hybrid search index to PostgreSQL. Version 0.25 uses the `paradedb` index access method; the older `bm25` access-method name remains a compatibility alias. The extension must load through `shared_preload_libraries`. Version 0.28.4 supports building on PostgreSQL 15–19, with prebuilt availability tracked separately. Install `vector` for examples that use pgvector columns.
+`pg_search` 0.28.5 adds ParadeDB's full-text, structured, vector, and hybrid search index to PostgreSQL. Version 0.25 uses the `paradedb` index access method; the older `bm25` access-method name remains a compatibility alias. The extension must load through `shared_preload_libraries`. Version 0.28.4 supports building on PostgreSQL 15–19, with prebuilt availability tracked separately. Install `vector` for examples that use pgvector columns.
 
 ### Install and Build an Index
 
@@ -214,3 +216,9 @@ Version 0.28.2 restores the SQL upgrade path from 0.27.2 to 0.28.x. It fixes cas
 Version 0.28.4 adds `pdb.json_dynamic`. Use `match_key` or `match_path` to assign types and tokenizers to JSON fields, including keys added after index creation. The default table created by `pdb.create_paradedb_test_table()` changed from `bm25_test_table` to `paradedb_test_table`. Update scripts that refer to the old name.
 
 When upgrading from 0.28.2, install the matching library and both SQL upgrade scripts through 0.28.3. Restart PostgreSQL and run `ALTER EXTENSION pg_search UPDATE TO '0.28.4'` in each affected database.
+
+### Upgrade to 0.28.5
+
+Install the matching library and SQL upgrade file, restart PostgreSQL and run `ALTER EXTENSION pg_search UPDATE TO '0.28.5'` in each database using 0.28.4. During index cleanup, `VACUUM` can now wait for earlier searches and merges even when it removes no entries.
+
+Use `pdb.agg('{"count":{"up_to":1000}}')` for a capped count. Check `relation` before displaying it. The value `eq` indicates an exact count and `gte` indicates a lower bound.
