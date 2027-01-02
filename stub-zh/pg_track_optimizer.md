@@ -1,74 +1,35 @@
-
-
-
 ## 用法
 
-> [pg_track_optimizer: 通过基数估计误差检测次优查询计划](https://github.com/danolivo/pg_track_optimizer)
+来源：
 
-pg_track_optimizer 通过比较规划器预测与实际执行结果，自动检测具有较差基数估计的查询。它使用对数刻度计算多种误差指标。
+- [README.md](https://github.com/danolivo/pg_track_optimizer/blob/9db1abae89bd7ac238d04b6cf5774b8a58f47384/README.md)
+- [pg_track_optimizer.control](https://github.com/danolivo/pg_track_optimizer/blob/9db1abae89bd7ac238d04b6cf5774b8a58f47384/pg_track_optimizer.control)
+- [pg_track_optimizer--0.9.2.sql](https://github.com/danolivo/pg_track_optimizer/blob/9db1abae89bd7ac238d04b6cf5774b8a58f47384/pg_track_optimizer--0.9.2.sql)
+- [0.9.3](https://github.com/danolivo/pg_track_optimizer/blob/d697db76e6ca6f232f7b53da31313b36a5d26cac/README.md)
+- [0.9.3 release](https://github.com/danolivo/pg_track_optimizer/releases/tag/v0.9.3)
 
-### 启用追踪
+`pg_track_optimizer` 比较计划估算行数和实际执行行数。使用 0.9.2 时，将 `pg_track_optimizer` 追加到 `shared_preload_libraries` 并重启。以超级用户在目标库中安装扩展，运行代表性负载后再按平均估算误差查看查询。
 
 ```sql
--- 生产环境仅追踪有问题的查询
-SET pg_track_optimizer.mode = 'normal';
-
--- 调试时追踪所有查询
+CREATE EXTENSION pg_track_optimizer;
 SET pg_track_optimizer.mode = 'forced';
-
--- 当误差超过阈值时记录 EXPLAIN
-SET pg_track_optimizer.log_min_error = 2.0;
-```
-
-### 查看追踪的查询
-
-```sql
-SELECT queryid, query,
-       avg_avg, avg_min, avg_max,
-       rms_avg, rms_min, rms_max,
-       time_avg, blks_avg, nexecs
-FROM pg_track_optimizer
-ORDER BY avg_avg DESC
-LIMIT 10;
-
--- 直接使用 RStats 类型
-SELECT queryid, query,
-       wca_error -> 'mean' AS avg_wca_error,
-       blks_accessed -> 'mean' AS avg_blocks
-FROM pg_track_optimizer()
-WHERE blks_accessed -> 'mean' > 1000
-ORDER BY wca_error -> 'mean' DESC;
-```
-
-### 误差指标
-
-| 指标 | 描述 |
-|--------|-------------|
-| `avg_error` | 计划节点对数刻度误差的简单平均值 |
-| `rms_error` | 均方根误差，强调大误差 |
-| `twa_error` | 时间加权平均，突出慢节点 |
-| `wca_error` | 代价加权平均，突出高代价节点 |
-| `f_join_filter` | JOIN 过滤开销因子 |
-| `f_scan_filter` | 扫描过滤开销因子 |
-
-### 管理统计信息
-
-```sql
--- 将统计信息保存到磁盘
-SELECT pg_track_optimizer_flush();
-
--- 清除所有追踪的统计信息
-SELECT pg_track_optimizer_reset();
-
--- 检查扩展状态
+SELECT count(*) FROM pg_class WHERE relkind = 'r';
 SELECT * FROM pg_track_optimizer_status;
+SELECT queryid, avg_avg, nexecs
+FROM pg_track_optimizer
+ORDER BY avg_avg DESC NULLS LAST
+LIMIT 10;
+RESET pg_track_optimizer.mode;
 ```
 
-### 配置
+`nexecs` 表示观测次数。估算偏差大时，还要结合计划和负载判断是否存在性能问题。查询文本可能包含敏感信息，应限制统计数据的访问权限。
 
-| 参数 | 默认值 | 描述 |
-|-----------|---------|-------------|
-| `pg_track_optimizer.mode` | `disabled` | `disabled`、`normal`、`forced` |
-| `pg_track_optimizer.log_min_error` | (无) | 触发 EXPLAIN 日志的误差阈值 |
-| `pg_track_optimizer.hash_mem` | (默认) | 共享内存限制（KB） |
-| `pg_track_optimizer.auto_flush` | `on` | 后端关闭时自动保存统计 |
+### 0.9.2 的跟踪与保留策略
+
+默认模式为 `disabled`。短时诊断可用 `forced` 跟踪所有查询。在 `normal` 模式下，`pg_track_optimizer.log_min_error` 设置计划误差阈值。扩大使用范围前应评估日志开销和执行计划的可见范围。
+
+开启 `pg_track_optimizer.auto_flush` 后，后端正常退出时会保存统计。超级用户也可用 `pg_track_optimizer_flush()` 手动保存。用 `pg_track_optimizer_reset()` 清空累计统计前，先导出要保留的历史记录。
+
+### 测试版 0.9.3
+
+该版本要求 PostgreSQL 17 或更高版本。从 0.9.2 无法原地升级。替换库文件前先导出需要保留的历史记录，按上游流程重建扩展，统计将重新开始。对象现在位于 `pgto` 模式，请使用 `pgto.pg_track_optimizer_status` 等限定名称，并复核监控角色的授权。

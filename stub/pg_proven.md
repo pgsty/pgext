@@ -2,13 +2,14 @@
 
 Sources:
 
-
-- [README.md](https://github.com/devanshuDesai/pg_proven/blob/b26d97fc7cb7249ef03e53f002374601a92905a1/README.md)
-- [pg_proven.control](https://github.com/devanshuDesai/pg_proven/blob/b26d97fc7cb7249ef03e53f002374601a92905a1/pg_proven.control)
-- [Cargo.toml](https://github.com/devanshuDesai/pg_proven/blob/b26d97fc7cb7249ef03e53f002374601a92905a1/Cargo.toml)
-- [src/lib.rs](https://github.com/devanshuDesai/pg_proven/blob/b26d97fc7cb7249ef03e53f002374601a92905a1/src/lib.rs)
-- [src/am.rs](https://github.com/devanshuDesai/pg_proven/blob/b26d97fc7cb7249ef03e53f002374601a92905a1/src/am.rs)
-- [sql/check.sql](https://github.com/devanshuDesai/pg_proven/blob/b26d97fc7cb7249ef03e53f002374601a92905a1/sql/check.sql)
+- [pg_calipers 0.6.0](https://github.com/devanshuDesai/pg_calipers/blob/80088c0d288f2b7992fe94c625ca33572f2dcaaf/README.md)
+- [pg_proven 0.4.0](https://github.com/devanshuDesai/pg_calipers/blob/80caed7eeb4744d982ef511119b19246e674e481/README.md)
+- [README.md](https://github.com/devanshuDesai/pg_calipers/blob/b26d97fc7cb7249ef03e53f002374601a92905a1/README.md)
+- [pg_proven.control](https://github.com/devanshuDesai/pg_calipers/blob/b26d97fc7cb7249ef03e53f002374601a92905a1/pg_proven.control)
+- [Cargo.toml](https://github.com/devanshuDesai/pg_calipers/blob/b26d97fc7cb7249ef03e53f002374601a92905a1/Cargo.toml)
+- [src/lib.rs](https://github.com/devanshuDesai/pg_calipers/blob/b26d97fc7cb7249ef03e53f002374601a92905a1/src/lib.rs)
+- [src/am.rs](https://github.com/devanshuDesai/pg_calipers/blob/b26d97fc7cb7249ef03e53f002374601a92905a1/src/am.rs)
+- [sql/check.sql](https://github.com/devanshuDesai/pg_calipers/blob/b26d97fc7cb7249ef03e53f002374601a92905a1/sql/check.sql)
 
 `pg_proven` 0.1.0 provides the `proven` index access method for `vector` and `vector[]` values. The reviewed source targets PostgreSQL 17/18 with pgvector. Its control file and pgrx SQL declarations define a superuser-only, nonrelocatable extension; shared preload is not required.
 
@@ -45,3 +46,7 @@ SELECT proven_fold('items_proven'::regclass);
 ```
 
 Build working memory is not bounded by `maintenance_work_mem`. Verify plans and compare results against sequential scans before relying on this early implementation. Returned `ctid` values are unsuitable as stable identifiers, including the documented reorder-queue limitation.
+
+### Migration to pg_calipers
+
+The last release under `pg_proven` was 0.4.0. The project changed its extension name to `pg_calipers` in 0.5.0. PostgreSQL cannot rename an installed extension with `ALTER EXTENSION UPDATE`. Version 0.6.0 also changes the index and cache format. Save definitions from `pg_indexes`, check all dependent objects and plan a maintenance window for a fresh installation and index rebuild. Update settings, functions and the access method from `proven` to `calipers`. Restart servers that preload the library. Existing table rows and pgvector columns can remain in place.
