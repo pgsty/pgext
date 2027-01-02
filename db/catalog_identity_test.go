@@ -112,7 +112,7 @@ func TestCatalogPackageIdentityInvariant(t *testing.T) {
 		t.Fatal("universe.csv:", err)
 	}
 
-	const wantPackages = 2694
+	const wantPackages = 2722
 	if got := len(uniquePackages(universe)); got != wantPackages {
 		t.Fatalf("universe package count = %d, want %d", got, wantPackages)
 	}
